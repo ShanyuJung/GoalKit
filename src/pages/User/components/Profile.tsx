@@ -1,16 +1,8 @@
-import { FormEvent, useEffect, useRef, useState } from "react";
-import {
-  getStorage,
-  uploadBytes,
-  getDownloadURL,
-  ref,
-  list,
-} from "firebase/storage";
+import { FormEvent, useRef, useState } from "react";
 import { useAuth } from "../../../contexts/AuthContext";
 import AuthInput from "../../../components/input/AuthInput";
 import styled from "styled-components";
 import ReactLoading from "react-loading";
-import { ReactComponent as editIcon } from "../../../assets/edit-svgrepo-com.svg";
 
 const Wrapper = styled.div`
   padding: 50px 10px;
@@ -71,18 +63,6 @@ const ImageWrapper = styled.div`
   flex-direction: column;
   align-items: center;
   justify-content: center;
-`;
-
-const Image = styled.div<{ $background: string }>`
-  width: 150px;
-  height: 150px;
-  font-size: 48px;
-  border-radius: 50%;
-  border: 4px solid #658da6;
-  overflow: hidden;
-  background-image: ${(props) => `url(${props.$background})`};
-  background-size: cover;
-  margin-bottom: 20px;
 `;
 
 const DefaultImage = styled.div`
@@ -164,37 +144,6 @@ const EndEdit = styled.div`
   }
 `;
 
-const ImageInputWrapper = styled.div`
-  height: 0px;
-  width: 100%;
-  display: flex;
-  justify-content: center;
-`;
-
-const ImageInput = styled.input`
-  display: none;
-`;
-
-const ImageInputLabel = styled.label`
-  position: relative;
-  top: -65px;
-  right: -85px;
-`;
-
-const EditIcon = styled(editIcon)`
-  width: 36px;
-  height: 36px;
-  opacity: 0.4;
-  cursor: pointer;
-  path {
-    fill: #2c4859;
-  }
-
-  &:hover {
-    opacity: 0.7;
-  }
-`;
-
 const ErrorMessageWrapper = styled.div`
   border: 1px solid #e74c3c;
   border-radius: 5px;
@@ -230,11 +179,10 @@ const Loading = styled(ReactLoading)`
 const Profile = () => {
   const [isEdit, setIsEdit] = useState<boolean>(false);
   const [isLoading, setIsLoading] = useState<boolean>(false);
-  const [imageUpload, setImageUpload] = useState<File | null>(null);
   const nameRef = useRef<HTMLInputElement>(null);
   const [errorMessage, setErrorMessage] = useState<string>("");
   const [message, setMessage] = useState<string>("");
-  const { currentUser, updatePhotoURL, updateUserDisplayName } = useAuth();
+  const { currentUser, updateUserDisplayName } = useAuth();
 
   const onSubmitHandler = async (event: FormEvent) => {
     event.preventDefault();
@@ -269,59 +217,6 @@ const Profile = () => {
     setIsLoading(false);
   };
 
-  useEffect(() => {
-    const uploadUserPhotoHandler = async () => {
-      if (imageUpload === null) return;
-      if (imageUpload.size > 2097152) {
-        return setErrorMessage("Maximum size of photo is 2MB.");
-      }
-
-      const uploadUserPhoto = async (userPhoto: File) => {
-        if (!userPhoto || !currentUser) return;
-        const authUID = currentUser.uid;
-        const storage = getStorage();
-        const imageRef = ref(storage, `users/${authUID}/userPhoto`);
-        await uploadBytes(imageRef, userPhoto);
-        const pathRef = ref(storage, `users/${authUID}`);
-        const hasPhoto = await list(pathRef, { maxResults: 1 });
-        if (hasPhoto.items.length === 0) return;
-        const result = await getDownloadURL(imageRef);
-        await updatePhotoURL(result);
-        setImageUpload(null);
-      };
-
-      setIsLoading(true);
-      setMessage("");
-      setErrorMessage("");
-      try {
-        await uploadUserPhoto(imageUpload);
-        setMessage("Update user photo succeed.");
-        setTimeout(() => {
-          setMessage("");
-        }, 3000);
-      } catch {
-        setErrorMessage("Fail to upload image.");
-      }
-      setIsLoading(false);
-    };
-
-    uploadUserPhotoHandler();
-  }, [imageUpload]);
-
-  const renderUserIcon = () => {
-    return (
-      <>
-        {currentUser && currentUser.photoURL ? (
-          <Image $background={currentUser.photoURL} />
-        ) : (
-          <DefaultImage>
-            {currentUser ? currentUser.displayName.charAt(0) : ""}
-          </DefaultImage>
-        )}
-      </>
-    );
-  };
-
   const renderProfileCard = () => {
     return (
       <>
@@ -331,26 +226,18 @@ const Profile = () => {
               <Loading />
             </DefaultImage>
           )}
-          {!isLoading && renderUserIcon()}
-          <ImageInputWrapper>
-            <ImageInputLabel>
-              <ImageInput
-                type="file"
-                accept=".jpg,.jpeg,.png,.webp"
-                onChange={(event) => {
-                  if (!event.target.files) return;
-                  setImageUpload(event.target.files[0]);
-                }}
-                disabled={isLoading}
-              />
-              <EditIcon />
-            </ImageInputLabel>
-          </ImageInputWrapper>
+          {!isLoading && <DefaultImage>{currentUser?.displayName.charAt(0) || "?"}</DefaultImage>}
+
         </ImageWrapper>
         <ProfileTextWrapper>
           <ProfileTitle>Name:</ProfileTitle>
           <ProfileText>{currentUser && currentUser.displayName}</ProfileText>
         </ProfileTextWrapper>
+        <ProfileTextWrapper>
+          <ProfileTitle>Member ID:</ProfileTitle>
+          <input aria-label="Member ID" readOnly value={currentUser?.uid || ""} onFocus={event => event.target.select()} />
+        </ProfileTextWrapper>
+        <p>Share your Member ID with a workspace owner to join their workspace.</p>
         <ProfileTextWrapper>
           <ProfileTitle>Email:</ProfileTitle>
           <ProfileText>{currentUser && currentUser.email}</ProfileText>
@@ -374,6 +261,7 @@ const Profile = () => {
       <Form onSubmit={onSubmitHandler}>
         <AuthInput
           labelText="Name"
+          maxLength={80}
           type="text"
           defaultValue={currentUser ? currentUser.displayName : ""}
           ref={nameRef}

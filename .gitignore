@@ -2,6 +2,9 @@
 
 # dependencies
 /node_modules
+**/node_modules/
+.firebase/
+*-debug.log
 /.pnp
 .pnp.js
 
