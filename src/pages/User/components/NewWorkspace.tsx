@@ -1,7 +1,7 @@
 import React, { useRef, useState } from "react";
 import { useOnClickOutside } from "../../../utils/hooks";
 import styled from "styled-components";
-import Swal from "sweetalert2";
+import { showAlert } from "../../../utils/showAlert";
 import closeIcon from "../../../assets/close-svgrepo-com.svg?react";
 
 const Wrapper = styled.div<{ $isEdit: boolean }>`
@@ -133,7 +133,7 @@ const NewWorkspace = ({ onSubmit }: Props) => {
   const onSubmitHandler = (event: React.FormEvent) => {
     event.preventDefault();
     if (!textRef.current?.value.trim()) {
-      Swal.fire(
+      showAlert(
         "Invalid workspace name",
         "Workspace name must contain at least one characters.",
         "warning"
@@ -141,7 +141,7 @@ const NewWorkspace = ({ onSubmit }: Props) => {
       return;
     }
     if (textRef.current.value.trim().length > 40) {
-      Swal.fire(
+      showAlert(
         "Invalid workspace name",
         "Workspace name must not contain over 40 characters.",
         "warning"

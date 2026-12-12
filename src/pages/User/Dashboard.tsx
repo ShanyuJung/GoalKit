@@ -18,7 +18,7 @@ import Profile from "./components/Profile";
 import SidebarButton from "../../components/layout/sidebar/SidebarButton";
 import styled from "styled-components";
 import produce from "immer";
-import Swal from "sweetalert2";
+import { showAlert } from "../../utils/showAlert";
 import ReactLoading from "react-loading";
 import { WorkspaceInterface } from "../../types";
 
@@ -239,7 +239,7 @@ const Dashboard = () => {
         await getWorkspaceHandler();
         await getGuestWorkspaceHandler();
       } catch (error) {
-        Swal.fire("Could not load workspaces", firestoreErrorMessage(error), "warning");
+        showAlert("Could not load workspaces", firestoreErrorMessage(error), "warning");
       }
       setIsLoading(false);
     };

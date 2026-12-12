@@ -1,7 +1,7 @@
 import { FormEvent, useEffect, useRef, useState } from "react";
 import { useParams } from "react-router-dom";
 import styled from "styled-components";
-import Swal from "sweetalert2";
+import { showAlert } from "../../../../utils/showAlert";
 import dateIcon from "../../../../assets/clock-svgrepo-com.svg?react";
 
 const Form = styled.form`
@@ -158,7 +158,7 @@ const Time: React.FC<Props> = ({
       const newStartTime = new Date(`${startTime}:00Z`).getTime();
       const newDeadline = new Date(`${deadline}:00Z`).getTime();
       if (newStartTime >= newDeadline) {
-        Swal.fire(
+        showAlert(
           "Error!",
           "Start time must not be later than deadline!",
           "warning"
@@ -180,7 +180,7 @@ const Time: React.FC<Props> = ({
     if (event.target.checked && !isUnDoneTodo) {
       onCheck(true);
     } else if (event.target.checked && isUnDoneTodo) {
-      Swal.fire(
+      showAlert(
         "You have undone tasks in your todo list!",
         "Check out all todo before complete task.",
         "warning"

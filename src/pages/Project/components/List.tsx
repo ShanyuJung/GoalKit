@@ -4,7 +4,7 @@ import Card from "./Card";
 import NewCard from "./NewCard";
 import DropdownButton from "../../../components/button/DropdownButton";
 import styled from "styled-components";
-import Swal from "sweetalert2";
+import { showAlert } from "../../../utils/showAlert";
 import { Droppable, Draggable } from "react-beautiful-dnd";
 import moreIcon from "../../../assets/more-svgrepo-com.svg?react";
 import trashIcon from "../../../assets/trash-svgrepo-com.svg?react";
@@ -254,22 +254,22 @@ const List = ({
   }, [cards, isFilter, keyword]);
 
   const checkDeleteListHandler = () => {
-    Swal.fire({
-      title: "Confirm to delete selected list",
+    showAlert({
+      titleText: "Confirm to delete selected list",
       text: "You won't be able to revert this!",
-      type: "warning",
+      icon: "warning",
       showCancelButton: true,
       cancelButtonColor: "#658da6b4",
       confirmButtonText: "Yes, delete it!",
       confirmButtonColor: "#e74d3ce3",
     }).then(async (result) => {
-      if (result.value === true) {
+      if (result.isConfirmed) {
         const checkIsDraggingHandler = () => {
           if (!draggingLists && !draggingCards) return false;
 
           const draggingListsID = draggingLists?.map((list) => list.listID);
           if (draggingListsID && draggingListsID.includes(id)) {
-            Swal.fire(
+            showAlert(
               "Warning!",
               "Selected list is dragging by other user, deleting failed.",
               "warning"
@@ -285,7 +285,7 @@ const List = ({
             (r) => draggingCardsID.indexOf(r) >= 0
           );
           if (isChildDragging) {
-            Swal.fire(
+            showAlert(
               "Warning!",
               "Child of selected list is dragging by other user, deleting failed.",
               "warning"
@@ -299,7 +299,7 @@ const List = ({
         const isDeleteValid = checkIsDraggingHandler();
         if (isDeleteValid) return;
         if (await deleteList(id, cards.map(card => card.id))) {
-          Swal.fire("Deleted!", "Selected list has been deleted.", "success");
+          showAlert("Deleted!", "Selected list has been deleted.", "success");
         }
       }
     });
