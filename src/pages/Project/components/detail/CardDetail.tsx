@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useParams } from "react-router-dom";
 import { CardEdit, updateCard } from "../../updateCard";
+import { CardFieldError } from "../../cardFields";
 import Description from "./Description";
 import Time from "./Time";
 import Tags from "./Tags";
@@ -136,8 +137,9 @@ const CardDetail: React.FC<Props> = ({
     if (!projectID || !card) return;
     try {
       await updateCard(projectID, card.id, edit);
-    } catch {
-      Swal.fire("Failed to update card!", "Reload the card and try again.", "warning");
+    } catch (error) {
+      const message = error instanceof CardFieldError ? error.message : "Reload the card and try again.";
+      Swal.fire("Failed to update card!", message, "warning");
     }
   };
 

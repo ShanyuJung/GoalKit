@@ -1,5 +1,6 @@
 import type { CardInterface } from "../../types";
 import { updateProjectLists } from "./updateProjectLists";
+import { validateCardChanges } from "./cardFields";
 
 export type CardEdit = (card: Readonly<CardInterface>) => Partial<Omit<CardInterface, "id">>;
 
@@ -13,6 +14,7 @@ export const updateCard = (projectID: string, cardID: string, edit: CardEdit) =>
     const card = list.cards[cardIndex];
     const patch = edit(card);
     if (Object.keys(patch).length === 0) return lists;
+    validateCardChanges(patch);
 
     const cards = list.cards.slice();
     cards[cardIndex] = { ...card, ...patch };
