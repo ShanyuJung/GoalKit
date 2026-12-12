@@ -56,6 +56,11 @@ test("two members can edit and move the same card without losing either change",
     const moverPage = await moverContext.newPage();
     await Promise.all([login(editorPage, owner.email, boardPath), login(moverPage, mover.email, boardPath)]);
     await editorPage.getByText("Original card", { exact: true }).click();
+    await editorPage.getByRole("button", { name: "Delete Card" }).click();
+    const deleteDialog = editorPage.getByRole("dialog", { name: "Confirm to delete selected card" });
+    await expect(deleteDialog).toBeVisible();
+    await deleteDialog.getByRole("button", { name: "Cancel" }).click();
+    await expect(deleteDialog).toBeHidden();
     const title = editorPage.locator('input[value="Original card"]');
     await expect(title).toBeVisible();
 
@@ -83,6 +88,13 @@ test("two members can edit and move the same card without losing either change",
       await expect(done.getByText("Edited while dragging", { exact: true })).toBeVisible();
       await expect(done.getByText("Existing card", { exact: true })).toBeVisible();
     }
+
+    await editorPage.getByText("Existing card", { exact: true }).click();
+    await editorPage.getByRole("button", { name: "Delete Card" }).click();
+    await editorPage.getByRole("dialog", { name: "Confirm to delete selected card" })
+      .getByRole("button", { name: "Yes, delete it!" }).click();
+    await expect(moverPage.getByText("Existing card", { exact: true })).toHaveCount(0);
+    await expect(moverPage.getByText("Edited while dragging", { exact: true })).toBeVisible();
   } finally {
     await Promise.all([editorContext.close(), moverContext.close(), deleteApp(ownerApp), deleteApp(moverApp)]);
   }

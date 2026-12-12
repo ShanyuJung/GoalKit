@@ -1,6 +1,6 @@
 import { useAuth } from "../../../contexts/AuthContext";
 import styled from "styled-components";
-import Swal from "sweetalert2";
+import { showAlert } from "../../../utils/showAlert";
 import projectIcon from "../../../assets/board-svgrepo-com.svg?react";
 import userIcon from "../../../assets/user-svgrepo-com.svg?react";
 import logoutIcon from "../../../assets/logout-svgrepo-com.svg?react";
@@ -135,15 +135,15 @@ const DashboardSidebar: React.FC<Props> = ({
   const { logout } = useAuth();
 
   const logoutHandler = () => {
-    Swal.fire({
-      title: "Confirm to logout",
-      type: "warning",
+    showAlert({
+      titleText: "Confirm to logout",
+      icon: "warning",
       showCancelButton: true,
       cancelButtonColor: "#658da6b4",
       confirmButtonText: "Logout",
       confirmButtonColor: "#e74d3ce3",
     }).then((result) => {
-      if (result.value === true) {
+      if (result.isConfirmed) {
         logout();
       }
     });

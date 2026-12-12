@@ -29,7 +29,7 @@ import WorkspaceSidebar from "./components/WorkspaceSidebar";
 import styled from "styled-components";
 import produce from "immer";
 import { v4 as uuidv4 } from "uuid";
-import Swal from "sweetalert2";
+import { showAlert } from "../../utils/showAlert";
 import sendIcon from "../../assets/send-svgrepo-com.svg?react";
 import closeIcon from "../../assets/close-svgrepo-com.svg?react";
 import deleteIcon from "../../assets/remove-user-svgrepo-com.svg?react";
@@ -409,10 +409,10 @@ export const getProjectsHandler = async ({ params }: LoaderFunctionArgs) => {
       const response = docSnap.data();
       return response;
     }
-    Swal.fire("Error", "Workspace is not exist!", "warning");
+    showAlert("Error", "Workspace is not exist!", "warning");
     return null;
   } catch (error) {
-    Swal.fire("Could not load the workspace", firestoreErrorMessage(error), "warning");
+    showAlert("Could not load the workspace", firestoreErrorMessage(error), "warning");
     return null;
   }
 };
@@ -441,7 +441,7 @@ const Workspace = () => {
   const newProjectHandler = async (projectTitle: string) => {
     if (!workspaceID || isLoading) return;
     if (currentUser?.uid !== ownerID) {
-      Swal.fire(
+      showAlert(
         "Permission Error!",
         "Only workspace owner can create new project.",
         "warning"
@@ -466,10 +466,10 @@ const Workspace = () => {
         title: projectTitle,
       };
       await updateDoc(docRef, { projects: arrayUnion(newObj) });
-      Swal.fire("Succeed!", "Build new project succeed!", "success");
+      showAlert("Succeed!", "Build new project succeed!", "success");
       navigate(`/workspace/${workspaceID}`);
     } catch (e) {
-      Swal.fire(
+      showAlert(
         "Failed to create project!",
         "Please check your internet connection and try again later",
         "warning"
@@ -498,7 +498,7 @@ const Workspace = () => {
       const memberID = memberRef.current.value.trim();
       const searchedUser = await getMemberProfile(memberID);
       if (!searchedUser) {
-        Swal.fire("Member not found", "Ask this member to sign in once and share their Member ID from Profile.", "warning");
+        showAlert("Member not found", "Ask this member to sign in once and share their Member ID from Profile.", "warning");
         setIsLoading(false);
         return;
       }
@@ -510,9 +510,9 @@ const Workspace = () => {
         await getMemberInfo(response.members);
       }
       memberRef.current.value = "";
-      Swal.fire("Succeed!", "Add User to workspace.", "success");
+      showAlert("Succeed!", "Add User to workspace.", "success");
     } catch (e) {
-      Swal.fire(
+      showAlert(
         "Failed to add member",
         "Please check your internet connection and try again later",
         "warning"
@@ -534,9 +534,9 @@ const Workspace = () => {
         const response = docSnap.data() as WorkspaceInterface;
         await getMemberInfo(response.members);
       }
-      Swal.fire("Succeed!", "Remove User to workspace.", "success");
+      showAlert("Succeed!", "Remove User to workspace.", "success");
     } catch {
-      Swal.fire(
+      showAlert(
         "Failed to remove member",
         "Please check your internet connection and try again later",
         "warning"
@@ -549,15 +549,15 @@ const Workspace = () => {
     userDisplayName: string,
     userID: string
   ) => {
-    Swal.fire({
+    showAlert({
       titleText: `Confirm to remove ${userDisplayName} from workspace`,
-      type: "warning",
+      icon: "warning",
       showCancelButton: true,
       cancelButtonColor: "#658da6b4",
       confirmButtonText: "Yes, delete it!",
       confirmButtonColor: "#e74d3ce3",
     }).then((result) => {
-      if (result.value === true) {
+      if (result.isConfirmed) {
         removeMemberHandler(userID);
       }
     });
@@ -592,7 +592,7 @@ const Workspace = () => {
       });
       if (messageRef.current?.value.trim() === newMessage) messageRef.current.value = "";
     } catch (error) {
-      Swal.fire("Failed to send message", firestoreErrorMessage(error), "warning");
+      showAlert("Failed to send message", firestoreErrorMessage(error), "warning");
     }
     setIsSending(false);
   };
@@ -623,7 +623,7 @@ const Workspace = () => {
           await getMemberInfo(response.members);
         } catch (error) {
           setIsLoading(false);
-          Swal.fire("Could not load workspace members", firestoreErrorMessage(error), "warning");
+          showAlert("Could not load workspace members", firestoreErrorMessage(error), "warning");
         }
         setIsLoading(false);
       }

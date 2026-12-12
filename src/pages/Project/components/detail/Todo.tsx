@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import styled from "styled-components";
 import produce from "immer";
-import Swal from "sweetalert2";
+import { showAlert } from "../../../../utils/showAlert";
 import toDoIcon from "../../../../assets/checkbox-svgrepo-com.svg?react";
 import closeIcon from "../../../../assets/close-svgrepo-com.svg?react";
 
@@ -121,17 +121,17 @@ const Todo: React.FC<Props> = ({ todo, onCheck, onDelete }) => {
   };
 
   const onDeleteHandler = (todoID: string) => {
-    Swal.fire({
-      title: "Confirm to remove selected task from todo list.",
+    showAlert({
+      titleText: "Confirm to remove selected task from todo list.",
       text: "You won't be able to revert this!",
-      type: "warning",
+      icon: "warning",
       showCancelButton: true,
       cancelButtonColor: "#d33",
       confirmButtonText: "Yes, remove it!",
     }).then((result) => {
-      if (result.value === true) {
+      if (result.isConfirmed) {
         onDelete(todoID);
-        Swal.fire("Removed!", "Selected task has been removed.", "success");
+        showAlert("Removed!", "Selected task has been removed.", "success");
       }
     });
   };

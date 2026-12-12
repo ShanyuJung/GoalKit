@@ -29,7 +29,7 @@ import { PrivateRoute } from "../../components/route/PrivateRoute";
 import ProjectSidebar from "./components/ProjectSidebar";
 import SidebarButton from "../../components/layout/sidebar/SidebarButton";
 import styled from "styled-components";
-import Swal from "sweetalert2";
+import { showAlert } from "../../utils/showAlert";
 import {
   DragDropContext,
   Droppable,
@@ -118,7 +118,7 @@ export const checkPermissionHandler = async ({
     const workspaceRef = doc(db, "workspaces", params.workspaceID);
     const workspaceDocSnap = await getDoc(workspaceRef);
     if (!workspaceDocSnap.exists()) {
-      Swal.fire("Error", "Workspace is not exist!", "warning");
+      showAlert("Error", "Workspace is not exist!", "warning");
       return null;
     }
     const workspaceResponse = workspaceDocSnap.data() as WorkspaceInterface;
@@ -127,14 +127,14 @@ export const checkPermissionHandler = async ({
     });
 
     if (!projectIDs.includes(params.projectID)) {
-      Swal.fire("Error", "Project is not exist!", "warning");
+      showAlert("Error", "Project is not exist!", "warning");
       return null;
     }
 
     const response = workspaceResponse;
     return response;
   } catch (error) {
-    Swal.fire("Could not open the project", firestoreErrorMessage(error), "warning");
+    showAlert("Could not open the project", firestoreErrorMessage(error), "warning");
     return null;
   }
 };
@@ -165,7 +165,7 @@ const Project = () => {
       return true;
     } catch (error) {
       const message = firestoreErrorMessage(error, error instanceof Error ? error.message : "Please try again.");
-      Swal.fire({ titleText: "Could not save the change", text: message, type: "warning" });
+      showAlert({ titleText: "Could not save the change", text: message, icon: "warning" });
       return false;
     }
   };
@@ -191,7 +191,7 @@ const Project = () => {
       await drag.finish(move ?? undefined);
     } catch (error) {
       const title = move ? "Could not save the move" : "Could not clear the drag indicator";
-      Swal.fire(title, firestoreErrorMessage(error, "The board may have changed. Please try again."), "warning");
+      showAlert(title, firestoreErrorMessage(error, "The board may have changed. Please try again."), "warning");
     } finally {
       if (activeDrag.current === drag) {
         activeDrag.current = undefined;
@@ -215,7 +215,7 @@ const Project = () => {
 
   const moveAllCardsHandler = async (fromID: string, toID: string) => {
     if (await saveBoardAction({ type: "moveAll", fromID, toID })) {
-      Swal.fire("Cards moved", "The cards were moved to the selected list.", "success");
+      showAlert("Cards moved", "The cards were moved to the selected list.", "success");
     }
   };
 
@@ -258,7 +258,7 @@ const Project = () => {
           await getMembersHandler(response.members);
         } catch (error) {
           setIsLoading(false);
-          Swal.fire("Could not load workspace members", firestoreErrorMessage(error), "warning");
+          showAlert("Could not load workspace members", firestoreErrorMessage(error), "warning");
         }
         setIsLoading(false);
       }

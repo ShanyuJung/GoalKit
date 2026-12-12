@@ -3,7 +3,7 @@ import { useNavigate, useParams } from "react-router-dom";
 import DropdownButton from "../../../../components/button/DropdownButton";
 import TagsEditor from "./TagsEditor";
 import styled from "styled-components";
-import Swal from "sweetalert2";
+import { showAlert } from "../../../../utils/showAlert";
 import trashIcon from "../../../../assets/trash-svgrepo-com.svg?react";
 import toDoIcon from "../../../../assets/checkbox-svgrepo-com.svg?react";
 import dateIcon from "../../../../assets/clock-svgrepo-com.svg?react";
@@ -209,16 +209,16 @@ const CardDetailSideBar: React.FC<Props> = ({
 
   const checkDeleteCardHandler = () => {
     if (!cardID) return;
-    Swal.fire({
-      title: "Confirm to delete selected card",
+    showAlert({
+      titleText: "Confirm to delete selected card",
       text: "You won't be able to revert this!",
-      type: "warning",
+      icon: "warning",
       showCancelButton: true,
       cancelButtonColor: "#658da6b4",
       confirmButtonText: "Yes, delete it!",
       confirmButtonColor: "#e74d3ce3",
     }).then((result) => {
-      if (result.value === true) {
+      if (result.isConfirmed) {
         onDelete(cardID);
         navigate(`/workspace/${workspaceID}/project/${projectID}`);
       }

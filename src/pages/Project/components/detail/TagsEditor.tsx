@@ -3,7 +3,7 @@ import { useParams } from "react-router-dom";
 import { ProjectTag, TagAction, saveProjectTag } from "../../projectTags";
 import styled from "styled-components";
 import { v4 as uuidv4 } from "uuid";
-import Swal from "sweetalert2";
+import { showAlert } from "../../../../utils/showAlert";
 import editIcon from "../../../../assets/edit-svgrepo-com.svg?react";
 
 const TagSelectorList = styled.div`
@@ -269,7 +269,7 @@ const TagsEditor: React.FC<Props> = ({
       return true;
     } catch (error) {
       const message = error instanceof Error ? error.message : "Please try again.";
-      Swal.fire({ titleText: "Could not save tag changes", text: message, type: "warning" });
+      showAlert({ titleText: "Could not save tag changes", text: message, icon: "warning" });
       return false;
     } finally {
       saving.current = false;
