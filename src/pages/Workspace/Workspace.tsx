@@ -5,6 +5,7 @@ import {
   useParams,
   LoaderFunctionArgs,
 } from "react-router-dom";
+import { firestoreErrorMessage } from "../../utils/firestoreErrorMessage";
 import { authReady } from "../../utils/authReady";
 import { useChatMessages } from "./useChatMessages";
 import { db } from "../../firebase";
@@ -410,22 +411,9 @@ export const getProjectsHandler = async ({ params }: LoaderFunctionArgs) => {
     }
     Swal.fire("Error", "Workspace is not exist!", "warning");
     return null;
-  } catch (e) {
-    if (e instanceof Error) {
-      if (e.message === "Missing or insufficient permissions.") {
-        Swal.fire(
-          "Authentication Error!",
-          "Please login before start your work.",
-          "warning"
-        );
-        return;
-      }
-    }
-    Swal.fire(
-      "Failed to connect server!",
-      "Please check your internet connection and try again later.",
-      "warning"
-    );
+  } catch (error) {
+    Swal.fire("Could not load the workspace", firestoreErrorMessage(error), "warning");
+    return null;
   }
 };
 
@@ -602,14 +590,10 @@ const Workspace = () => {
         time: serverTimestamp(),
         id: newId,
       });
-    } catch {
-      Swal.fire(
-        "Failed to send message",
-        "Please check your internet connection and try again later",
-        "warning"
-      );
+      if (messageRef.current?.value.trim() === newMessage) messageRef.current.value = "";
+    } catch (error) {
+      Swal.fire("Failed to send message", firestoreErrorMessage(error), "warning");
     }
-    messageRef.current.value = "";
     setIsSending(false);
   };
 
@@ -637,13 +621,9 @@ const Workspace = () => {
           setTitle(response.title);
           setOwnerID(response.owner);
           await getMemberInfo(response.members);
-        } catch {
+        } catch (error) {
           setIsLoading(false);
-          Swal.fire(
-            "Failed to fetch data",
-            "Please check your internet connection and try again later",
-            "warning"
-          );
+          Swal.fire("Could not load workspace members", firestoreErrorMessage(error), "warning");
         }
         setIsLoading(false);
       }

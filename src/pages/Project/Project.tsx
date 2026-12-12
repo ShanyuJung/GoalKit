@@ -5,6 +5,7 @@ import {
   LoaderFunctionArgs,
   useLoaderData,
 } from "react-router-dom";
+import { firestoreErrorMessage } from "../../utils/firestoreErrorMessage";
 import { authReady } from "../../utils/authReady";
 import { db } from "../../firebase";
 import {
@@ -134,29 +135,16 @@ export const checkPermissionHandler = async ({
 
     const response = workspaceResponse;
     return response;
-  } catch (e) {
-    if (
-      e instanceof Error &&
-      e.message === "Missing or insufficient permissions."
-    ) {
-      Swal.fire(
-        "Authentication Error!",
-        "Please login before start your work.",
-        "warning"
-      );
-      return;
-    }
-    Swal.fire(
-      "Failed to connect server!",
-      "Please check your internet connection and try again later",
-      "warning"
-    );
+  } catch (error) {
+    Swal.fire("Could not open the project", firestoreErrorMessage(error), "warning");
+    return null;
   }
 };
 
 const Project = () => {
   const [isExist, setIsExist] = useState<boolean | undefined>(undefined);
   const [isPermission, setIsPermission] = useState<boolean>(false);
+  const [boardError, setBoardError] = useState<{ projectID: string; text: string }>();
   const [lists, setLists] = useState<ListInterface[]>([]);
   const latestLists = useRef<ListInterface[]>([]);
   const activeDrag = useRef<{ id: string; visible: ListInterface[]; mark: Promise<void> }>();
@@ -178,7 +166,7 @@ const Project = () => {
       await updateProjectLists(projectID, current => applyBoardAction(current, action));
       return true;
     } catch (error) {
-      const message = error instanceof Error ? error.message : "Please try again.";
+      const message = firestoreErrorMessage(error, error instanceof Error ? error.message : "Please try again.");
       Swal.fire({ titleText: "Could not save the change", text: message, type: "warning" });
       return false;
     }
@@ -248,8 +236,8 @@ const Project = () => {
           if (!moved) throw new Error("The card or list changed while dragging.");
           return moved;
         });
-      } catch {
-        Swal.fire("Could not save the move", "The board may have changed. Please try again.", "warning");
+      } catch (error) {
+        Swal.fire("Could not save the move", firestoreErrorMessage(error, "The board may have changed. Please try again."), "warning");
       } finally {
         setIsLoading(false);
       }
@@ -317,13 +305,9 @@ const Project = () => {
           setIsExist(true);
           setIsPermission(true);
           await getMembersHandler(response.members);
-        } catch {
+        } catch (error) {
           setIsLoading(false);
-          Swal.fire(
-            "Failed to fetch data",
-            "Please check your internet connection and try again later",
-            "warning"
-          );
+          Swal.fire("Could not load workspace members", firestoreErrorMessage(error), "warning");
         }
         setIsLoading(false);
       }
@@ -336,6 +320,7 @@ const Project = () => {
     if (!projectID || !isPermission) return;
     const projectRef = doc(db, "projects", projectID);
     const unsubscribe = onSnapshot(projectRef, (snapshot) => {
+      setBoardError(undefined);
       if (snapshot.data()) {
         setIsExist(true);
         const newProject = snapshot.data() as ProjectInterface;
@@ -345,7 +330,8 @@ const Project = () => {
       } else {
         setIsExist(false);
       }
-    }, () => {
+    }, error => {
+      setBoardError({ projectID, text: firestoreErrorMessage(error) });
       setIsPermission(false);
       setProject(undefined);
       latestLists.current = [];
@@ -470,7 +456,8 @@ const Project = () => {
               {isExist === false && (
                 <ErrorText>Project is not exist.</ErrorText>
               )}
-              {isExist && !isPermission && (
+              {boardError && boardError.projectID === projectID && <ErrorText role="alert">{boardError.text}</ErrorText>}
+              {isExist && !isPermission && boardError?.projectID !== projectID && (
                 <ErrorText>
                   You do not have permission to enter this workspace.
                 </ErrorText>

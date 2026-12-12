@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { firestoreErrorMessage } from "../../utils/firestoreErrorMessage";
 import { db } from "../../firebase";
 import {
   collection,
@@ -237,12 +238,8 @@ const Dashboard = () => {
         setIsLoading(true);
         await getWorkspaceHandler();
         await getGuestWorkspaceHandler();
-      } catch {
-        Swal.fire(
-          "Failed to connect server!",
-          "Please check your internet connection and try again later",
-          "warning"
-        );
+      } catch (error) {
+        Swal.fire("Could not load workspaces", firestoreErrorMessage(error), "warning");
       }
       setIsLoading(false);
     };
