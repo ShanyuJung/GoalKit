@@ -9,18 +9,16 @@ import { firestoreErrorMessage } from "../../utils/firestoreErrorMessage";
 import { authReady } from "../../utils/authReady";
 import { db } from "../../firebase";
 import {
-  arrayRemove,
-  arrayUnion,
   doc,
   getDoc,
   onSnapshot,
-  updateDoc,
 } from "firebase/firestore";
 import { getMemberProfiles } from "../../utils/memberProfiles";
 import { useAuth } from "../../contexts/AuthContext";
 import { BoardAction, applyBoardAction } from "./boardActions";
 import { updateProjectLists } from "./updateProjectLists";
 import { prepareBoardDrag } from "./boardDrag";
+import { FinishDrag, startBoardDrag } from "./saveBoardDrag";
 import CardDetail from "./components/detail/CardDetail";
 import CardFilter from "./components/CardFilter";
 import List from "./components/List";
@@ -147,7 +145,7 @@ const Project = () => {
   const [boardError, setBoardError] = useState<{ projectID: string; text: string }>();
   const [lists, setLists] = useState<ListInterface[]>([]);
   const latestLists = useRef<ListInterface[]>([]);
-  const activeDrag = useRef<{ id: string; visible: ListInterface[]; mark: Promise<void> }>();
+  const activeDrag = useRef<{ id: string; visible: ListInterface[]; finish: FinishDrag; ending?: boolean }>();
   const [project, setProject] =
     useState<ProjectInterface | undefined>(undefined);
   const [members, setMembers] = useState<MemberInterface[]>([]);
@@ -172,82 +170,35 @@ const Project = () => {
     }
   };
 
-  const isDraggingHandler = async ({ draggableId, type }: DragStart) => {
-    if (!projectID || isLoading || !currentUser) return;
-    const projectRef = doc(db, "projects", projectID);
-    if (type === "BOARD") {
-      const draggingObj = {
-        listID: draggableId,
-        displayName: currentUser.displayName,
-      };
-      await updateDoc(projectRef, { draggingLists: arrayUnion(draggingObj) });
-    }
-    if (type === "LIST") {
-      const draggingObj = {
-        cardID: draggableId,
-        displayName: currentUser.displayName,
-      };
-      await updateDoc(projectRef, { draggingCards: arrayUnion(draggingObj) });
-    }
-  };
-
-  const isDroppedHandler = async (draggableId: string, type: string) => {
-    if (!projectID || !currentUser) return;
-    const projectRef = doc(db, "projects", projectID);
-    if (type === "BOARD") {
-      const draggingObj = {
-        listID: draggableId,
-        displayName: currentUser.displayName,
-      };
-      await updateDoc(projectRef, { draggingLists: arrayRemove(draggingObj) });
-    }
-    if (type === "LIST") {
-      const draggingObj = {
-        cardID: draggableId,
-        displayName: currentUser.displayName,
-      };
-      await updateDoc(projectRef, { draggingCards: arrayRemove(draggingObj) });
-    }
-  };
-
   const onDragStartHandler = (result: DragStart) => {
-    if (isLoading || activeDrag.current) return;
-    activeDrag.current = {
-      id: result.draggableId,
-      visible: lists,
-      mark: isDraggingHandler(result).catch(() => undefined),
-    };
+    if (!projectID || !currentUser || isLoading || activeDrag.current) return;
+    const finish = startBoardDrag(projectID, result.draggableId, result.type, currentUser.displayName);
+    if (finish) activeDrag.current = { id: result.draggableId, visible: lists, finish };
   };
 
   const onDragEndHandler = async (result: DropResult) => {
     const drag = activeDrag.current;
-    if (!drag || drag.id !== result.draggableId) return;
+    if (!drag || drag.ending || drag.id !== result.draggableId) return;
+    drag.ending = true;
     const move = prepareBoardDrag(drag.visible, result);
-    if (move && !isLoading) {
+    if (move) {
       const optimisticLists = move(latestLists.current);
       if (optimisticLists) setLists(optimisticLists);
+      setIsLoading(true);
     }
 
-    if (move && projectID && !isLoading) {
-      setIsLoading(true);
-      try {
-        await updateProjectLists(projectID, current => {
-          const moved = move(current);
-          if (!moved) throw new Error("The card or list changed while dragging.");
-          return moved;
-        });
-      } catch (error) {
-        Swal.fire("Could not save the move", firestoreErrorMessage(error, "The board may have changed. Please try again."), "warning");
-      } finally {
-        setIsLoading(false);
+    try {
+      await drag.finish(move ?? undefined);
+    } catch (error) {
+      const title = move ? "Could not save the move" : "Could not clear the drag indicator";
+      Swal.fire(title, firestoreErrorMessage(error, "The board may have changed. Please try again."), "warning");
+    } finally {
+      if (activeDrag.current === drag) {
+        activeDrag.current = undefined;
+        setLists(latestLists.current);
       }
+      if (move) setIsLoading(false);
     }
-    if (activeDrag.current === drag) {
-      activeDrag.current = undefined;
-      setLists(latestLists.current);
-    }
-    await drag.mark;
-    await isDroppedHandler(result.draggableId, result.type).catch(() => undefined);
   };
 
   const newCardHandler = (title: string, listID: string) =>
@@ -319,6 +270,11 @@ const Project = () => {
   useEffect(() => {
     if (!projectID || !isPermission) return;
     const projectRef = doc(db, "projects", projectID);
+    const stopActiveDrag = () => {
+      const drag = activeDrag.current;
+      activeDrag.current = undefined;
+      if (drag && !drag.ending) void drag.finish().catch(() => undefined);
+    };
     const unsubscribe = onSnapshot(projectRef, (snapshot) => {
       setBoardError(undefined);
       if (snapshot.data()) {
@@ -335,12 +291,12 @@ const Project = () => {
       setIsPermission(false);
       setProject(undefined);
       latestLists.current = [];
-      activeDrag.current = undefined;
+      stopActiveDrag();
       setLists([]);
     });
 
     return () => {
-      activeDrag.current = undefined;
+      stopActiveDrag();
       unsubscribe();
     };
   }, [isPermission, projectID]);
