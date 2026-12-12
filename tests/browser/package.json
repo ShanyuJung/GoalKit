@@ -1,0 +1,10 @@
+{
+  "name": "goalkit-browser-tests",
+  "private": true,
+  "scripts": {
+    "test": "node ../security/node_modules/firebase-tools/lib/bin/firebase.js emulators:exec --only auth,firestore --project demo-goalkit-browser --config ../../firebase.json \"playwright test\""
+  },
+  "devDependencies": {
+    "@playwright/test": "1.66.0"
+  }
+}

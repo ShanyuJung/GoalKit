@@ -95,6 +95,17 @@ npm test
 
 測試涵蓋跨工作區存取、拖曳寫入、移除成員後撤權、私人資料與名片欄位限制、聊天作者與分頁限制，以及前端名片同步、舊資料 fallback、聊天切換與錯誤處理。
 
+### 本機雙帳號瀏覽器測試
+
+先安裝根目錄與 `tests/security` 的相依套件，並準備 Java 21 和 Chrome。從根目錄執行：
+
+```sh
+npm ci --ignore-scripts --prefix tests/browser
+npm test --prefix tests/browser
+```
+
+這個測試會啟動本機網站和 Firebase Authentication／Firestore 模擬器，使用 `demo-goalkit-browser` 及兩個獨立的 Chrome 工作階段。它會在第一位成員拖曳時，讓第二位成員修改同一張卡片，最後確認兩邊重新載入後的位置和標題都正確。模擬器使用本機測試資料，不需正式帳密。若使用 Microsoft Edge，將環境變數 `GOALKIT_BROWSER_CHANNEL` 設為 `msedge`。
+
 ### 正式站驗收
 
 使用可寫入的測試工作區和兩個不同帳號。帳號 A 是工作區擁有者，帳號 B 起初沒有成員資格。
