@@ -1,4 +1,4 @@
-import { useNavigate } from "react-router-dom";
+import { useNavigate } from "react-router";
 import styled from "styled-components";
 import projectIcon from "../../../assets/board-svgrepo-com.svg?react";
 import memberIcon from "../../../assets/user-svgrepo-com.svg?react";

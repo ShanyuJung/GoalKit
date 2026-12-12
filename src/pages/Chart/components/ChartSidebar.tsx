@@ -1,4 +1,4 @@
-import { Link, useParams } from "react-router-dom";
+import { Link, useParams } from "react-router";
 import styled from "styled-components";
 import projectIcon from "../../../assets/board-svgrepo-com.svg?react";
 import ganttIcon from "../../../assets/chart-gantt-svgrepo-com.svg?react";

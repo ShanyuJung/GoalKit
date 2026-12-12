@@ -3,9 +3,9 @@ import {
   Navigate,
   Route,
   createBrowserRouter,
-  RouterProvider,
   createRoutesFromElements,
-} from "react-router-dom";
+} from "react-router";
+import { RouterProvider } from "react-router/dom";
 import App from "./App";
 import Chart from "./pages/Chart/Chart";
 import Dashboard from "./pages/User/Dashboard";
@@ -22,7 +22,7 @@ const root = ReactDOM.createRoot(
 
 const router = createBrowserRouter(
   createRoutesFromElements(
-    <Route path="/" element={<App />}>
+    <Route path="/" element={<App />} hydrateFallbackElement={<div role="status">Loading GoalKit…</div>}>
       <Route index element={<Home />} />
       <Route path="signup" element={<Signup />} />
       <Route path="login" element={<Login />} />
