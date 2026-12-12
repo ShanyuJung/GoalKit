@@ -1,9 +1,10 @@
+import type { Mock } from "vitest";
 import type { ProjectInterface } from "../../types";
 import { runTransaction } from "firebase/firestore";
 import { applyTagAction, saveProjectTag } from "./projectTags";
 
-jest.mock("../../firebase", () => ({ db: {} }));
-jest.mock("firebase/firestore", () => ({ doc: jest.fn(), runTransaction: jest.fn() }));
+vi.mock("../../firebase", () => ({ db: {} }));
+vi.mock("firebase/firestore", () => ({ doc: vi.fn(), runTransaction: vi.fn() }));
 
 const project: ProjectInterface = {
   id: "p", title: "Project", workspaceID: "w",
@@ -57,8 +58,8 @@ test("creating a tag works for old boards without a tags field", () => {
 });
 
 test("a tag and its card references are committed in the same transaction", async () => {
-  const update = jest.fn();
-  (runTransaction as jest.Mock).mockImplementation((_db, callback) =>
+  const update = vi.fn();
+  (runTransaction as Mock).mockImplementation((_db, callback) =>
     callback({ get: async () => ({ data: () => project }), update })
   );
   await saveProjectTag(project.id, { type: "delete", tagID: "red" });

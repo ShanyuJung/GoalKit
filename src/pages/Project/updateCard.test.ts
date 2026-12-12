@@ -1,9 +1,10 @@
+import type { Mock } from "vitest";
 import { runTransaction } from "firebase/firestore";
 import { ListInterface } from "../../types";
 import { updateCard } from "./updateCard";
 
-jest.mock("../../firebase", () => ({ db: {} }));
-jest.mock("firebase/firestore", () => ({ doc: jest.fn(), runTransaction: jest.fn() }));
+vi.mock("../../firebase", () => ({ db: {} }));
+vi.mock("firebase/firestore", () => ({ doc: vi.fn(), runTransaction: vi.fn() }));
 
 const snapshot = (lists: ListInterface[]) => ({
   data: () => ({ lists }),
@@ -17,9 +18,9 @@ test("a transaction retry preserves another member's edit and follows a moved ca
     { id: "todo", title: "To do", cards: [{ id: "b", title: "B edited" }] },
     { id: "done", title: "Done", cards: [{ id: "a", title: "A", description: "Other edit" }] },
   ];
-  const firstUpdate = jest.fn();
-  const retryUpdate = jest.fn();
-  (runTransaction as jest.Mock).mockImplementation(async (_db, callback) => {
+  const firstUpdate = vi.fn();
+  const retryUpdate = vi.fn();
+  (runTransaction as Mock).mockImplementation(async (_db, callback) => {
     await callback({ get: async () => snapshot(original), update: firstUpdate });
     await callback({ get: async () => snapshot(latest), update: retryUpdate });
   });
@@ -34,8 +35,8 @@ test("a transaction retry preserves another member's edit and follows a moved ca
 });
 
 test("a card deleted by another member is never recreated", async () => {
-  const update = jest.fn();
-  (runTransaction as jest.Mock).mockImplementation((_db, callback) =>
+  const update = vi.fn();
+  (runTransaction as Mock).mockImplementation((_db, callback) =>
     callback({ get: async () => snapshot([]), update })
   );
 
@@ -47,8 +48,8 @@ test("a card deleted by another member is never recreated", async () => {
 test("editing a title still works when an unchanged legacy date is incomplete", async () => {
   const card = { id: "a", title: "Old title", time: { start: 100 } };
   const list = { id: "l", title: "List", cards: [card] };
-  const update = jest.fn();
-  (runTransaction as jest.Mock).mockImplementation((_db, callback) =>
+  const update = vi.fn();
+  (runTransaction as Mock).mockImplementation((_db, callback) =>
     callback({ get: async () => snapshot([list]), update })
   );
   await updateCard("project", "a", () => ({ title: "New title" }));
@@ -58,8 +59,8 @@ test("editing a title still works when an unchanged legacy date is incomplete", 
 });
 
 test("invalid changes are rejected before the transaction writes", async () => {
-  const update = jest.fn();
-  (runTransaction as jest.Mock).mockImplementation((_db, callback) =>
+  const update = vi.fn();
+  (runTransaction as Mock).mockImplementation((_db, callback) =>
     callback({ get: async () => snapshot([
       { id: "l", title: "List", cards: [{ id: "a", title: "A" }] },
     ]), update })

@@ -6,9 +6,9 @@ import DropdownButton from "../../../components/button/DropdownButton";
 import styled from "styled-components";
 import Swal from "sweetalert2";
 import { Droppable, Draggable } from "react-beautiful-dnd";
-import { ReactComponent as moreIcon } from "../../../assets/more-svgrepo-com.svg";
-import { ReactComponent as trashIcon } from "../../../assets/trash-svgrepo-com.svg";
-import { ReactComponent as moveIcon } from "../../../assets/move-arrows-svgrepo-com.svg";
+import moreIcon from "../../../assets/more-svgrepo-com.svg?react";
+import trashIcon from "../../../assets/trash-svgrepo-com.svg?react";
+import moveIcon from "../../../assets/move-arrows-svgrepo-com.svg?react";
 import { CardInterface, ListInterface, MemberInterface } from "../../../types";
 
 interface IsDraggingProps {

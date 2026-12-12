@@ -2,8 +2,8 @@ import { useEffect, useState } from "react";
 import styled from "styled-components";
 import produce from "immer";
 import Swal from "sweetalert2";
-import { ReactComponent as toDoIcon } from "../../../../assets/checkbox-svgrepo-com.svg";
-import { ReactComponent as closeIcon } from "../../../../assets/close-svgrepo-com.svg";
+import toDoIcon from "../../../../assets/checkbox-svgrepo-com.svg?react";
+import closeIcon from "../../../../assets/close-svgrepo-com.svg?react";
 
 const Wrapper = styled.div`
   margin: 10px;

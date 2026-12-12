@@ -1,7 +1,7 @@
 import { useNavigate, useParams, Link } from "react-router-dom";
 import styled from "styled-components";
-import { ReactComponent as ganttIcon } from "../../../assets/chart-gantt-svgrepo-com.svg";
-import { ReactComponent as pieChartIcon } from "../../../assets/pie-chart-svgrepo-com.svg";
+import ganttIcon from "../../../assets/chart-gantt-svgrepo-com.svg?react";
+import pieChartIcon from "../../../assets/pie-chart-svgrepo-com.svg?react";
 
 interface StylesProps {
   isShow: boolean;

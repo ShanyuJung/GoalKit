@@ -1,18 +1,19 @@
+import type { Mock } from "vitest";
 import { User } from "firebase/auth";
 import { getDoc, writeBatch } from "firebase/firestore";
 import { getMemberProfiles, syncMemberProfile } from "./memberProfiles";
 
-jest.mock("../firebase", () => ({ db: {} }));
-jest.mock("firebase/firestore", () => ({
+vi.mock("../firebase", () => ({ db: {} }));
+vi.mock("firebase/firestore", () => ({
   doc: (_db: unknown, collection: string, uid: string) => `${collection}/${uid}`,
-  getDoc: jest.fn(), writeBatch: jest.fn(),
+  getDoc: vi.fn(), writeBatch: vi.fn(),
 }));
-const read = getDoc as jest.Mock;
-const batchSet = jest.fn();
-const commit = jest.fn().mockResolvedValue(undefined);
+const read = getDoc as Mock;
+const batchSet = vi.fn();
+const commit = vi.fn().mockResolvedValue(undefined);
 beforeEach(() => {
-  jest.clearAllMocks();
-  (writeBatch as jest.Mock).mockReturnValue({ set: batchSet, commit });
+  vi.clearAllMocks();
+  (writeBatch as Mock).mockReturnValue({ set: batchSet, commit });
 });
 const user = { uid: "member", email: "private@example.test", displayName: "Member Name" } as User;
 test("sync writes only name and UID to shared profile and merges private fields", async () => {

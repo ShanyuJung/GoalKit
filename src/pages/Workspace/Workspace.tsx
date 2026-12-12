@@ -30,9 +30,9 @@ import styled from "styled-components";
 import produce from "immer";
 import { v4 as uuidv4 } from "uuid";
 import Swal from "sweetalert2";
-import { ReactComponent as sendIcon } from "../../assets/send-svgrepo-com.svg";
-import { ReactComponent as closeIcon } from "../../assets/close-svgrepo-com.svg";
-import { ReactComponent as deleteIcon } from "../../assets/remove-user-svgrepo-com.svg";
+import sendIcon from "../../assets/send-svgrepo-com.svg?react";
+import closeIcon from "../../assets/close-svgrepo-com.svg?react";
+import deleteIcon from "../../assets/remove-user-svgrepo-com.svg?react";
 import { MemberInterface, WorkspaceInterface } from "../../types";
 
 const Wrapper = styled.div`

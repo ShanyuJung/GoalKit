@@ -12,14 +12,11 @@ module.exports = defineConfig({
     viewport: { width: 1440, height: 900 },
   },
   webServer: {
-    command: "npm start",
+    command: "npm run dev -- --host 127.0.0.1 --port 3010 --strictPort",
     cwd: path.resolve(__dirname, "../.."),
     url: "http://127.0.0.1:3010",
     timeout: 60_000,
     env: {
-      BROWSER: "none",
-      HOST: "127.0.0.1",
-      PORT: "3010",
       REACT_APP_FIREBASE_API_KEY: "demo-goalkit-browser",
       REACT_APP_FIREBASE_AUTH_DOMAIN: "demo-goalkit-browser.firebaseapp.com",
       REACT_APP_FIREBASE_PROJECT_ID: "demo-goalkit-browser",

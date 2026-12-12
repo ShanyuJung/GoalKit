@@ -11,8 +11,8 @@ import Todo from "./Todo";
 import styled from "styled-components";
 import { v4 as uuidv4 } from "uuid";
 import Swal from "sweetalert2";
-import { ReactComponent as cardIcon } from "../../../../assets/details-svgrepo-com.svg";
-import { ReactComponent as closeIcon } from "../../../../assets/close-svgrepo-com.svg";
+import cardIcon from "../../../../assets/details-svgrepo-com.svg?react";
+import closeIcon from "../../../../assets/close-svgrepo-com.svg?react";
 import {
   CardInterface,
   ListInterface,
