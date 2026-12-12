@@ -5,6 +5,8 @@ import {
   useParams,
   LoaderFunctionArgs,
 } from "react-router-dom";
+import { authReady } from "../../utils/authReady";
+import { useChatMessages } from "./useChatMessages";
 import { db } from "../../firebase";
 import {
   getDoc,
@@ -13,15 +15,10 @@ import {
   doc,
   updateDoc,
   arrayUnion,
-  query,
-  where,
-  getDocs,
-  onSnapshot,
   serverTimestamp,
-  Timestamp,
-  orderBy,
   arrayRemove,
 } from "firebase/firestore";
+import { getMemberProfile, getMemberProfiles } from "../../utils/memberProfiles";
 import { useAuth } from "../../contexts/AuthContext";
 import Message from "./components/Message";
 import NewProject from "./components/NewProject";
@@ -393,13 +390,6 @@ const PlaceholderBlock = styled.div`
   height: 16px;
 `;
 
-interface MessageInterface {
-  userID: string;
-  time: Timestamp;
-  message: string;
-  id: string;
-}
-
 interface Response {
   id: string;
   title: string;
@@ -411,6 +401,7 @@ interface Response {
 export const getProjectsHandler = async ({ params }: LoaderFunctionArgs) => {
   if (!params.workspaceID) return null;
   try {
+    await authReady();
     const workspaceRef = doc(db, "workspaces", params.workspaceID);
     const docSnap = await getDoc(workspaceRef);
     if (docSnap.exists()) {
@@ -447,7 +438,6 @@ const Workspace = () => {
   const [ownerID, setOwnerID] = useState<string>("");
   const [title, setTitle] = useState<string>("");
   const [isShowSidebar, setIsShowSidebar] = useState<boolean>(true);
-  const [messages, setMessages] = useState<MessageInterface[]>([]);
   const [isShowChatRoom, setIsShowChatRoom] = useState<boolean>(false);
   const memberRef = useRef<HTMLInputElement>(null);
   const messageRef = useRef<HTMLInputElement>(null);
@@ -456,6 +446,7 @@ const Workspace = () => {
   const [isSending, setIsSending] = useState<boolean>(false);
   const navigate = useNavigate();
   const { workspaceID } = useParams();
+  const { messages, hasOlder, loadingOlder, loadOlder, chatError } = useChatMessages(workspaceID, isPermission);
   const { currentUser } = useAuth();
   const response = useLoaderData() as Response | null;
 
@@ -499,20 +490,6 @@ const Workspace = () => {
     setIsLoading(false);
   };
 
-  const searchUserHandler = async (email: string) => {
-    const userRef = collection(db, "users");
-    const q = query(userRef, where("email", "==", email));
-    const querySnapshot = await getDocs(q);
-    const usersFormat: MemberInterface[] = [];
-    const userList = produce(usersFormat, (draftState) => {
-      querySnapshot.forEach((doc) => {
-        const user = doc.data() as MemberInterface;
-        draftState.push(user);
-      });
-    });
-    return userList;
-  };
-
   const updateMemberHandler = async (userID: string) => {
     if (!workspaceID) return;
     const workspaceRef = doc(db, "workspaces", workspaceID);
@@ -520,40 +497,29 @@ const Workspace = () => {
   };
 
   const getMemberInfo = async (members: string[]) => {
-    if (members.length === 0) return;
-    const usersRef = collection(db, "users");
-    const userQ = query(usersRef, where("uid", "in", members));
-    const userQuerySnapshot = await getDocs(userQ);
-    const emptyMemberArr: MemberInterface[] = [];
-    const curMembers = produce(emptyMemberArr, (draftState) => {
-      userQuerySnapshot.forEach((doc) => {
-        const docData = doc.data() as MemberInterface;
-        draftState.push(docData);
-      });
-    });
-    setMembersInfo(curMembers);
+    setMembersInfo(await getMemberProfiles(members));
   };
 
   const addMemberHandler = async (event: FormEvent) => {
     event.preventDefault();
     if (!workspaceID || !memberRef.current?.value.trim() || isLoading) return;
+    if (currentUser?.uid !== ownerID) return;
 
     try {
       setIsLoading(true);
-      const emailString = memberRef.current?.value.trim();
-      const userList = await searchUserHandler(emailString);
-      if (!userList || userList.length === 0) {
-        Swal.fire("User not found!", "Try another email", "warning");
+      const memberID = memberRef.current.value.trim();
+      const searchedUser = await getMemberProfile(memberID);
+      if (!searchedUser) {
+        Swal.fire("Member not found", "Ask this member to sign in once and share their Member ID from Profile.", "warning");
         setIsLoading(false);
         return;
       }
-      const searchedUser = [...userList][0];
       await updateMemberHandler(searchedUser.uid);
       const workspaceRef = doc(db, "workspaces", workspaceID);
       const docSnap = await getDoc(workspaceRef);
       if (docSnap.exists()) {
         const response = docSnap.data() as WorkspaceInterface;
-        getMemberInfo(response.members);
+        await getMemberInfo(response.members);
       }
       memberRef.current.value = "";
       Swal.fire("Succeed!", "Add User to workspace.", "success");
@@ -578,7 +544,7 @@ const Workspace = () => {
       const docSnap = await getDoc(workspaceRef);
       if (docSnap.exists()) {
         const response = docSnap.data() as WorkspaceInterface;
-        getMemberInfo(response.members);
+        await getMemberInfo(response.members);
       }
       Swal.fire("Succeed!", "Remove User to workspace.", "success");
     } catch {
@@ -596,7 +562,7 @@ const Workspace = () => {
     userID: string
   ) => {
     Swal.fire({
-      title: `Confirm to remove ${userDisplayName} from workspace`,
+      titleText: `Confirm to remove ${userDisplayName} from workspace`,
       type: "warning",
       showCancelButton: true,
       cancelButtonColor: "#658da6b4",
@@ -687,28 +653,6 @@ const Workspace = () => {
   }, [response]);
 
   useEffect(() => {
-    if (!workspaceID || !isPermission) return;
-    const chatRoomRef = query(
-      collection(db, "chatRooms", workspaceID, "messages"),
-      orderBy("time", "asc")
-    );
-    const unsubscribe = onSnapshot(chatRoomRef, (querySnapshot) => {
-      const messageFormat: MessageInterface[] = [];
-      const messageList = produce(messageFormat, (draftState) => {
-        querySnapshot.forEach((doc) => {
-          const data = doc.data() as MessageInterface;
-          draftState.push(data);
-        });
-      });
-      setMessages(messageList);
-    });
-
-    return () => {
-      unsubscribe();
-    };
-  }, [isPermission, workspaceID]);
-
-  useEffect(() => {
     const scrollToBottomHandler = () => {
       if (!chatRoomRef.current) return;
       chatRoomRef.current?.scrollIntoView();
@@ -724,7 +668,7 @@ const Workspace = () => {
     };
 
     scrollToBottomHandler();
-  }, [messages]);
+  }, [messages[messages.length - 1]?.id]);
 
   const renderProjectList = () => {
     return (
@@ -762,6 +706,7 @@ const Workspace = () => {
   const renderMemberList = () => {
     const displayMember = produce(membersInfo, (draftState) => {
       const index = draftState.findIndex((member) => member.uid === ownerID);
+      if (index < 0) return;
       const [owner] = draftState.splice(index, 1);
       draftState.splice(0, 0, owner);
     });
@@ -771,20 +716,20 @@ const Workspace = () => {
         {isExist && isPermission && (
           <>
             <MemberContainer>
-              <MemberForm onSubmit={addMemberHandler}>
+              {currentUser?.uid === ownerID && <MemberForm onSubmit={addMemberHandler}>
                 <MemberInput
-                  placeholder="Enter email to add member"
-                  type="email"
+                  placeholder="Enter Member ID to add member"
+                  type="text"
                   required
                   ref={memberRef}
                 />
                 <MemberButton>Add member</MemberButton>
-              </MemberForm>
+              </MemberForm>}
               {displayMember.map((member, index) => {
                 return (
                   <MemberWrapper key={`member-${index + 1}`}>
                     <MemberName>{member?.displayName}</MemberName>
-                    <MemberEmail>{member?.email}</MemberEmail>
+                    <MemberEmail>{member?.uid}</MemberEmail>
                     <MemberType>
                       {member?.uid === ownerID ? "Owner" : "Member"}
                     </MemberType>
@@ -827,6 +772,10 @@ const Workspace = () => {
           }}
         />
         <MessageArea>
+          {chatError && <p role="alert">Chat could not be loaded. Check your access or connection and reload.</p>}
+          {hasOlder && <button disabled={loadingOlder} onClick={loadOlder}>
+            {loadingOlder ? "Loading..." : "Load older messages"}
+          </button>}
           {messages.length > 0 &&
             messages.map(({ userID, id, message, time }) => {
               const index = membersInfo.findIndex(
@@ -853,6 +802,7 @@ const Workspace = () => {
               type="text"
               ref={messageRef}
               placeholder="Type a message..."
+              maxLength={5000}
             />
             <MessageButton>
               <SendIcon />

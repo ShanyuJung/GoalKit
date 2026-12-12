@@ -2,14 +2,10 @@ import { useEffect, useState } from "react";
 import { useLoaderData, useParams } from "react-router-dom";
 import { db } from "../../firebase";
 import {
-  collection,
   doc,
-  getDoc,
-  getDocs,
   onSnapshot,
-  query,
-  where,
 } from "firebase/firestore";
+import { getMemberProfiles } from "../../utils/memberProfiles";
 import { useAuth } from "../../contexts/AuthContext";
 import GanttChart from "./components/GanttChart";
 import ChartSidebar from "./components/ChartSidebar";
@@ -17,7 +13,6 @@ import ProgressChart from "./components/ProgressChart/ProgressChart";
 import { PrivateRoute } from "../../components/route/PrivateRoute";
 import SidebarButton from "../../components/layout/sidebar/SidebarButton";
 import styled from "styled-components";
-import produce from "immer";
 import "gantt-task-react/dist/index.css";
 import {
   MemberInterface,
@@ -79,6 +74,7 @@ const Chart = () => {
   const [isPermission, setIsPermission] = useState<boolean>(false);
   const [project, setProject] =
     useState<ProjectInterface | undefined>(undefined);
+  const [memberError, setMemberError] = useState(false);
   const [members, setMembers] = useState<MemberInterface[]>([]);
   const [isShowSidebar, setIsShowSidebar] = useState<boolean>(true);
   const { workspaceID, projectID, chartType } = useParams();
@@ -111,6 +107,9 @@ const Chart = () => {
         setIsExist(false);
         setIsPermission(false);
       }
+    }, () => {
+      setIsPermission(false);
+      setProject(undefined);
     });
 
     return () => {
@@ -119,31 +118,15 @@ const Chart = () => {
   }, [response]);
 
   useEffect(() => {
-    const getMembersHandler = async () => {
-      if (!project || !workspaceID) return;
-      const workspaceRef = doc(db, "workspaces", workspaceID);
-      const workspaceDocSnap = await getDoc(workspaceRef);
-      if (workspaceDocSnap.exists()) {
-        const workspaceResponse = workspaceDocSnap.data() as WorkspaceInterface;
-        const usersRef = collection(db, "users");
-        const userQ = query(
-          usersRef,
-          where("uid", "in", workspaceResponse.members)
-        );
-        const userQuerySnapshot = await getDocs(userQ);
-        const emptyMemberArr: MemberInterface[] = [];
-        const curMembers = produce(emptyMemberArr, (draftState) => {
-          userQuerySnapshot.forEach((doc) => {
-            const docData = doc.data() as MemberInterface;
-            draftState.push(docData);
-          });
-        });
-        setMembers(curMembers);
-      }
-    };
-
-    getMembersHandler();
-  }, [project]);
+    let active = true;
+    setMembers([]);
+    setMemberError(false);
+    if (!response || !currentUser || !response.members.includes(currentUser.uid)) return;
+    getMemberProfiles(response.members).then(profiles => {
+      if (active) setMembers(profiles);
+    }).catch(() => { if (active) setMemberError(true); });
+    return () => { active = false; };
+  }, [response, currentUser?.uid]);
 
   const renderDisplayChart = () => {
     if (!project) return;
@@ -180,6 +163,7 @@ const Chart = () => {
               {isExist ? project?.title : "Project is not exist"}
             </ProjectTitle>
           </SubNavbar>
+          {memberError && <ErrorText role="alert">Member names could not be loaded. Please reload to retry.</ErrorText>}
           {isExist && isPermission && renderDisplayChart()}
           {isExist === false && <ErrorText>Project is not exist.</ErrorText>}
           {isExist && !isPermission && (

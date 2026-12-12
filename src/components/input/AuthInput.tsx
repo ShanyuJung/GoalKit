@@ -5,6 +5,7 @@ interface Props {
   labelText: string;
   type: string;
   defaultValue?: string;
+  maxLength?: number;
 }
 
 export type Ref = HTMLInputElement;
@@ -57,6 +58,7 @@ const AuthInput = forwardRef<Ref, Props>((props, ref) => {
         required
         autoComplete="off"
         defaultValue={defaultValue}
+        maxLength={props.maxLength}
       />
     </InputWrapper>
   );

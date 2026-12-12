@@ -1,192 +1,106 @@
-import React, { useContext, useEffect, useState } from "react";
-import { auth, db, app } from "../firebase";
+import React, { useContext, useEffect, useRef, useState } from "react";
+import { auth } from "../firebase";
 import {
-  createUserWithEmailAndPassword,
-  signInWithEmailAndPassword,
-  signOut,
-  onAuthStateChanged,
-  updateProfile,
-  sendPasswordResetEmail,
+  createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut,
+  onAuthStateChanged, updateProfile, sendPasswordResetEmail, User,
 } from "firebase/auth";
-import { doc, setDoc, updateDoc } from "firebase/firestore";
-import {
-  getDatabase,
-  set,
-  onDisconnect,
-  serverTimestamp,
-  ref,
-  onValue,
-} from "firebase/database";
 import { MemberInterface } from "../types";
+import { memberName, syncMemberProfile } from "../utils/memberProfiles";
 
 interface AuthContextInterface {
   currentUser: MemberInterface | null;
-  signup(email: string, password: string, displayName: string): void;
-  login(email: string, password: string): void;
-  logout(): void;
-  resetPassword(email: string): void;
-  updatePhotoURL(url: string): void;
-  updateUserDisplayName(newName: string): void;
+  signup(email: string, password: string, displayName: string): Promise<void>;
+  login(email: string, password: string): Promise<void>;
+  logout(): Promise<void>;
+  resetPassword(email: string): Promise<void>;
+  updateUserDisplayName(newName: string): Promise<void>;
 }
-
-const AuthContext = React.createContext<AuthContextInterface>(
-  {} as AuthContextInterface
-);
-
-export const useAuth = () => {
-  return useContext(AuthContext);
-};
+const AuthContext = React.createContext<AuthContextInterface>({} as AuthContextInterface);
+export const useAuth = () => useContext(AuthContext);
+const accountView = (user: User): MemberInterface => ({
+  uid: user.uid, email: user.email || "",
+  displayName: memberName(user.uid, user.displayName),
+});
 
 export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
-  const [currentUser, setCurrentUser] = useState<MemberInterface | null>({
-    uid: "",
-    email: "",
-    displayName: "",
-  });
-  const [isLoading, setIsLoading] = useState<boolean>(true);
-
-  const signup = async (
-    _email: string,
-    password: string,
-    displayName: string
-  ) => {
-    const response = await createUserWithEmailAndPassword(
-      auth,
-      _email,
-      password
-    );
-
-    const { uid, email } = response.user;
-    if (!email) return;
-    setCurrentUser({
-      uid,
-      email,
-      displayName,
-    });
-    if (auth.currentUser) {
-      await updateProfile(auth.currentUser, {
-        displayName,
-      });
+  const [currentUser, setCurrentUser] = useState<MemberInterface | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
+  const [profileError, setProfileError] = useState(false);
+  const signingUp = useRef(false);
+  const signup = async (email: string, password: string, displayName: string) => {
+    const name = displayName.trim();
+    if (!name || name.length > 80) throw new Error("Name must be 1–80 characters.");
+    signingUp.current = true;
+    try {
+      const { user } = await createUserWithEmailAndPassword(auth, email, password);
+      await updateProfile(user, { displayName: name });
+      await syncMemberProfile(user);
+      setCurrentUser(accountView(user));
+      setProfileError(false);
+    } catch (error) {
+      if (auth.currentUser) setProfileError(true);
+      throw error;
+    } finally {
+      signingUp.current = false;
     }
-    await setDoc(doc(db, "users", uid), {
-      uid,
-      email,
-      displayName,
-    });
   };
-
   const login = async (email: string, password: string) => {
     await signInWithEmailAndPassword(auth, email, password);
   };
-
-  const logout = () => {
-    const db = getDatabase(app);
-    if (currentUser) {
-      const userStatusDatabaseRef = ref(db, "/status/" + currentUser.uid);
-      const isOfflineForDatabase = {
-        state: "offline",
-        // eslint-disable-next-line camelcase
-        last_changed: serverTimestamp(),
-      };
-      set(userStatusDatabaseRef, isOfflineForDatabase);
-    }
-
-    return signOut(auth);
-  };
-
-  const resetPassword = async (email: string) => {
-    await sendPasswordResetEmail(auth, email);
-  };
-
-  const updatePhotoURL = async (url: string) => {
-    if (!auth.currentUser) return;
-    await updateProfile(auth.currentUser, {
-      photoURL: url,
-    });
-    const userRef = doc(db, "users", auth.currentUser.uid);
-    await updateDoc(userRef, {
-      photoURL: url,
-    });
-    setCurrentUser((prevCurrentUser) => {
-      if (prevCurrentUser === null) return prevCurrentUser;
-      return {
-        ...prevCurrentUser,
-        photoURL: url,
-      };
-    });
-  };
-
+  const logout = () => signOut(auth);
+  const resetPassword = (email: string) => sendPasswordResetEmail(auth, email);
   const updateUserDisplayName = async (newName: string) => {
-    if (!auth.currentUser) return;
-    await updateProfile(auth.currentUser, {
-      displayName: newName,
-    });
-    const userRef = doc(db, "users", auth.currentUser.uid);
-    await updateDoc(userRef, {
-      displayName: newName,
-    });
-
-    setCurrentUser((prevCurrentUser) => {
-      if (prevCurrentUser === null) return prevCurrentUser;
-      return {
-        ...prevCurrentUser,
-        displayName: newName,
-      };
-    });
+    const user = auth.currentUser;
+    if (!user) return;
+    const name = newName.trim();
+    if (!name || name.length > 80) throw new Error("Name must be 1–80 characters.");
+    await updateProfile(user, { displayName: name });
+    setCurrentUser(accountView(user));
+    try {
+      await syncMemberProfile(user);
+      setProfileError(false);
+    } catch (error) {
+      setProfileError(true);
+      throw error;
+    }
   };
-
-  const value = {
-    currentUser,
-    signup,
-    login,
-    logout,
-    resetPassword,
-    updatePhotoURL,
-    updateUserDisplayName,
-  };
-
   useEffect(() => {
-    const unsubscribe = onAuthStateChanged(auth, (user) => {
-      setIsLoading(false);
-      const curUser = user as MemberInterface;
-      setCurrentUser(curUser);
-    });
-
-    return unsubscribe;
-  }, []);
-
-  useEffect(() => {
-    if (!currentUser || currentUser.uid === "") return;
-
-    const db = getDatabase(app);
-    const userStatusDatabaseRef = ref(db, `/status/${currentUser.uid}`);
-
-    const isOfflineForDatabase = {
-      state: "offline",
-      // eslint-disable-next-line camelcase
-      last_changed: serverTimestamp(),
-    };
-
-    const isOnlineForDatabase = {
-      state: "online",
-      // eslint-disable-next-line camelcase
-      last_changed: serverTimestamp(),
-    };
-
-    const connectedRef = ref(db, ".info/connected");
-    onValue(connectedRef, (snap) => {
-      if (snap.val() === true) {
-        onDisconnect(userStatusDatabaseRef)
-          .set(isOfflineForDatabase)
-          .then(function () {
-            set(userStatusDatabaseRef, isOnlineForDatabase);
-          });
+    let active = true;
+    let revision = 0;
+    const unsubscribe = onAuthStateChanged(auth, async user => {
+      const currentRevision = ++revision;
+      if (active) {
+        setCurrentUser(user ? accountView(user) : null);
+        setProfileError(false);
+        setIsLoading(!!user);
+      }
+      try {
+        if (user && !signingUp.current) await syncMemberProfile(user);
+      } catch {
+        if (active && currentRevision === revision) setProfileError(true);
+      } finally {
+        if (active && currentRevision === revision) setIsLoading(false);
       }
     });
-  }, [currentUser]);
-
+    return () => { active = false; unsubscribe(); };
+  }, []);
+  const retryProfile = async () => {
+    const user = auth.currentUser;
+    if (!user) return;
+    try {
+      await syncMemberProfile(user);
+      if (auth.currentUser?.uid === user.uid) {
+        setCurrentUser(accountView(user));
+        setProfileError(false);
+      }
+    } catch { setProfileError(true); }
+  };
   return (
-    <AuthContext.Provider value={value}>
+    <AuthContext.Provider value={{ currentUser, signup, login, logout, resetPassword, updateUserDisplayName }}>
+      {profileError && <div role="alert">
+        Member profile could not be synchronized. Please try again.
+        <button onClick={retryProfile}>Retry</button>
+      </div>}
       {!isLoading && children}
     </AuthContext.Provider>
   );
