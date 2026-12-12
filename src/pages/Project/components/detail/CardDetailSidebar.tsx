@@ -9,7 +9,7 @@ import { ReactComponent as toDoIcon } from "../../../../assets/checkbox-svgrepo-
 import { ReactComponent as dateIcon } from "../../../../assets/clock-svgrepo-com.svg";
 import { ReactComponent as ownerIcon } from "../../../../assets/user-svgrepo-com.svg";
 import { ReactComponent as tagsIcon } from "../../../../assets/tags-svgrepo-com.svg";
-import { ListInterface, MemberInterface } from "../../../../types";
+import { MemberInterface } from "../../../../types";
 
 const Wrapper = styled.div`
   width: 250px;
@@ -183,8 +183,6 @@ interface Props {
   addOwnerHandler(id: string): void;
   tagsIDs: string[] | undefined;
   tags: { id: string; colorCode: string; title: string }[] | undefined;
-  onChange(newTags: string[]): void;
-  listsArray: ListInterface[];
 }
 
 const CardDetailSideBar: React.FC<Props> = ({
@@ -195,8 +193,6 @@ const CardDetailSideBar: React.FC<Props> = ({
   addOwnerHandler,
   tagsIDs,
   tags,
-  onChange,
-  listsArray,
 }) => {
   const todoRef = useRef<HTMLInputElement | null>(null);
 
@@ -259,8 +255,6 @@ const CardDetailSideBar: React.FC<Props> = ({
             <TagsEditor
               tags={tags}
               tagsIDs={tagsIDs}
-              onChange={onChange}
-              listsArray={listsArray}
             />
           </DropdownChildrenWrapper>
         </DropdownButton>
