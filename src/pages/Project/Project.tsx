@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   useNavigate,
   useParams,
@@ -13,10 +13,12 @@ import {
   doc,
   getDoc,
   onSnapshot,
+  runTransaction,
   updateDoc,
 } from "firebase/firestore";
 import { getMemberProfiles } from "../../utils/memberProfiles";
 import { useAuth } from "../../contexts/AuthContext";
+import { prepareBoardDrag } from "./boardDrag";
 import CardDetail from "./components/detail/CardDetail";
 import CardFilter from "./components/CardFilter";
 import List from "./components/List";
@@ -156,6 +158,8 @@ const Project = () => {
   const [isExist, setIsExist] = useState<boolean | undefined>(undefined);
   const [isPermission, setIsPermission] = useState<boolean>(false);
   const [lists, setLists] = useState<ListInterface[]>([]);
+  const latestLists = useRef<ListInterface[]>([]);
+  const activeDrag = useRef<{ id: string; visible: ListInterface[]; mark: Promise<void> }>();
   const [project, setProject] =
     useState<ProjectInterface | undefined>(undefined);
   const [members, setMembers] = useState<MemberInterface[]>([]);
@@ -201,7 +205,7 @@ const Project = () => {
   };
 
   const isDroppedHandler = async (draggableId: string, type: string) => {
-    if (!projectID || isLoading || !currentUser) return;
+    if (!projectID || !currentUser) return;
     const projectRef = doc(db, "projects", projectID);
     if (type === "BOARD") {
       const draggingObj = {
@@ -219,42 +223,47 @@ const Project = () => {
     }
   };
 
-  const onDragEndHandler = (result: DropResult) => {
-    const { source, destination, draggableId } = result;
-    isDroppedHandler(draggableId, result.type);
-    if (!destination || isLoading) return;
+  const onDragStartHandler = (result: DragStart) => {
+    if (isLoading || activeDrag.current) return;
+    activeDrag.current = {
+      id: result.draggableId,
+      visible: lists,
+      mark: isDraggingHandler(result).catch(() => undefined),
+    };
+  };
 
-    try {
-      if (result.type === "BOARD") {
-        const newLists = produce(lists, (draftState) => {
-          const [newOrder] = draftState.splice(source.index, 1);
-          draftState.splice(destination.index, 0, newOrder);
-        });
-        setLists(newLists);
-        updateDataHandler(newLists);
-      }
-
-      if (result.type === "LIST") {
-        const newLists = produce(lists, (draftState) => {
-          const prevListIndex = draftState.findIndex((item) => {
-            return item.id === source.droppableId;
-          });
-          const newListIndex = draftState.findIndex((item) => {
-            return item.id === destination.droppableId;
-          });
-
-          const [newOrder] = draftState[prevListIndex].cards.splice(
-            source.index,
-            1
-          );
-          draftState[newListIndex].cards.splice(destination.index, 0, newOrder);
-        });
-        setLists(newLists);
-        updateDataHandler(newLists);
-      }
-    } catch {
-      Swal.fire("Something went wrong!", "Please, try again later.", "warning");
+  const onDragEndHandler = async (result: DropResult) => {
+    const drag = activeDrag.current;
+    if (!drag || drag.id !== result.draggableId) return;
+    const move = prepareBoardDrag(drag.visible, result);
+    if (move && !isLoading) {
+      const optimisticLists = move(latestLists.current);
+      if (optimisticLists) setLists(optimisticLists);
     }
+
+    if (move && projectID && !isLoading) {
+      const projectRef = doc(db, "projects", projectID);
+      setIsLoading(true);
+      try {
+        await runTransaction(db, async transaction => {
+          const snapshot = await transaction.get(projectRef);
+          const current = snapshot.data() as ProjectInterface | undefined;
+          const moved = current && move(current.lists);
+          if (!moved) throw new Error("The card or list changed while dragging.");
+          transaction.update(projectRef, { lists: moved });
+        });
+      } catch {
+        Swal.fire("Could not save the move", "The board may have changed. Please try again.", "warning");
+      } finally {
+        setIsLoading(false);
+      }
+    }
+    if (activeDrag.current === drag) {
+      activeDrag.current = undefined;
+      setLists(latestLists.current);
+    }
+    await drag.mark;
+    await isDroppedHandler(result.draggableId, result.type).catch(() => undefined);
   };
 
   const newCardHandler = (newCardTitle: string, parentID: string) => {
@@ -379,17 +388,21 @@ const Project = () => {
         setIsExist(true);
         const newProject = snapshot.data() as ProjectInterface;
         setProject(newProject);
-        setLists(snapshot.data()?.lists);
+        latestLists.current = newProject.lists;
+        if (!activeDrag.current) setLists(newProject.lists);
       } else {
         setIsExist(false);
       }
     }, () => {
       setIsPermission(false);
       setProject(undefined);
+      latestLists.current = [];
+      activeDrag.current = undefined;
       setLists([]);
     });
 
     return () => {
+      activeDrag.current = undefined;
       unsubscribe();
     };
   }, [isPermission, projectID]);
@@ -412,6 +425,7 @@ const Project = () => {
                       draggableId={list.id}
                       index={index}
                       isDragDisabled={
+                        isLoading ||
                         isFiltered ||
                         project?.draggingLists?.some(
                           (draggingList) => draggingList.listID === list.id
@@ -442,6 +456,7 @@ const Project = () => {
                             lists={lists}
                             moveAllCardsHandler={moveAllCardsHandler}
                             isFilter={isFiltered}
+                            isSaving={isLoading}
                             keyword={keyword}
                           />
                         </div>
@@ -497,7 +512,7 @@ const Project = () => {
             </SubNavbar>
             <DragDropContext
               onDragEnd={onDragEndHandler}
-              onDragStart={isDraggingHandler}
+              onDragStart={onDragStartHandler}
             >
               {isExist && isPermission && renderProjectBoard()}
               {isExist === false && (
