@@ -1,6 +1,6 @@
 import { FormEvent, useRef, useState } from "react";
 import styled from "styled-components";
-import Swal from "sweetalert2";
+import { showAlert } from "../../../../utils/showAlert";
 import descriptionIcon from "../../../../assets/text-description-svgrepo-com.svg?react";
 
 const TextAreaWrapper = styled.div`
@@ -106,7 +106,7 @@ const Description: React.FC<Props> = ({ text, onSubmit }) => {
     }
     const newDescription = descriptionRef.current.value.trim();
     if (newDescription.length > 500) {
-      Swal.fire(
+      showAlert(
         "Invalid card name",
         "Card name must not contain over 500 characters.",
         "warning"

@@ -1,7 +1,7 @@
 import React, { useRef, useState } from "react";
 import { useOnClickOutside } from "../../../utils/hooks";
 import styled from "styled-components";
-import Swal from "sweetalert2";
+import { showAlert } from "../../../utils/showAlert";
 import closeIcon from "../../../assets/close-svgrepo-com.svg?react";
 
 const Wrapper = styled.div`
@@ -89,7 +89,7 @@ const NewCard = ({ onSubmit, parentID }: Props) => {
     event.preventDefault();
     if (saving.current) return;
     if (!textRef.current?.value.trim()) {
-      Swal.fire(
+      showAlert(
         "Invalid card name",
         "Card name must contain at least one characters.",
         "warning"
@@ -97,7 +97,7 @@ const NewCard = ({ onSubmit, parentID }: Props) => {
       return;
     }
     if (textRef.current.value.trim().length > 50) {
-      Swal.fire(
+      showAlert(
         "Invalid card name",
         "Card name must not contain over 50 characters.",
         "warning"

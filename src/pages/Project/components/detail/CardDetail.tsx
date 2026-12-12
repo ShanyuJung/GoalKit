@@ -10,7 +10,7 @@ import CardDetailSideBar from "./CardDetailSidebar";
 import Todo from "./Todo";
 import styled from "styled-components";
 import { v4 as uuidv4 } from "uuid";
-import Swal from "sweetalert2";
+import { showAlert } from "../../../../utils/showAlert";
 import cardIcon from "../../../../assets/details-svgrepo-com.svg?react";
 import closeIcon from "../../../../assets/close-svgrepo-com.svg?react";
 import {
@@ -139,7 +139,7 @@ const CardDetail: React.FC<Props> = ({
       await updateCard(projectID, card.id, edit);
     } catch (error) {
       const message = error instanceof CardFieldError ? error.message : "Reload the card and try again.";
-      Swal.fire("Failed to update card!", message, "warning");
+      showAlert("Failed to update card!", message, "warning");
     }
   };
 
@@ -147,14 +147,14 @@ const CardDetail: React.FC<Props> = ({
     if (!card || titleDraft?.cardID !== card.id) return;
     const newTitle = titleDraft.value.trim();
     if (!newTitle) {
-      Swal.fire(
+      showAlert(
         "Empty title is not allowed!",
         "Please type something",
         "warning"
       );
 
     } else if (newTitle.length > 50) {
-      Swal.fire(
+      showAlert(
         "Invalid card name",
         "Card name must not contain over 50 characters.",
         "warning"
@@ -218,7 +218,7 @@ const CardDetail: React.FC<Props> = ({
 
       const draggingCardsID = draggingCards?.map((cards) => cards.cardID);
       if (draggingCardsID.includes(targetCardID)) {
-        Swal.fire(
+        showAlert(
           "Warning!",
           "Selected card is dragging by other user, deleting failed.",
           "warning"
@@ -233,7 +233,7 @@ const CardDetail: React.FC<Props> = ({
     if (isDeleteValid) return;
 
     if (await onDelete(targetCardID)) {
-      Swal.fire("Deleted!", "Selected card has been deleted.", "success");
+      showAlert("Deleted!", "Selected card has been deleted.", "success");
     }
   };
 
