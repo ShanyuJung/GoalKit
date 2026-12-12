@@ -15,7 +15,7 @@
 - `users/{uid}` 是私人資料，只允許本人單筆讀取及受限更新，禁止集合查詢。
 - `memberProfiles/{uid}` 只含 `uid`、`displayName`。已登入且知道 UID 的人可讀取單張名片，禁止列舉整個集合。這不是同工作區限定的保密名冊。
 - 登入或修改姓名時同步名片；舊成員尚未登入新版本時，顯示 `Member <UID 前六碼>`，原本卡片指派不變。
-- 聊天室監聽最近 50 則訊息，按 **Load older messages** 每次載入最多 50 則舊訊息。既有訊息不刪除。
+- 每次進入工作區後，首次開啟聊天室才開始監聽最近 50 則訊息。同一工作區關閉再開啟會沿用監聽，離開工作區就停止。按 **Load older messages** 每次載入最多 50 則舊訊息。
 
 Spark 超過適用免費額度時可能無法使用服務，因此不代表能忽略資料權限或濫用風險。連結 Cloud Billing 帳戶會將專案升級為 Blaze；請保持 Spark 與未連結計費帳戶的狀態。服務額度與重設週期以 [Firebase 官方方案說明](https://firebase.google.com/docs/projects/billing/firebase-pricing-plans)為準。
 

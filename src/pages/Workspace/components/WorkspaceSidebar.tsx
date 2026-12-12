@@ -158,7 +158,7 @@ interface Props {
   isShow: boolean;
   contentType: string;
   setContentType: (value: string) => void;
-  setIsShowChatRoom: (value: boolean | ((prevVar: boolean) => boolean)) => void;
+  onToggleChat: () => void;
   onClose: () => void;
 }
 
@@ -166,7 +166,7 @@ const WorkspaceSidebar: React.FC<Props> = ({
   isShow,
   contentType,
   setContentType,
-  setIsShowChatRoom,
+  onToggleChat,
   onClose,
 }) => {
   const navigate = useNavigate();
@@ -203,11 +203,7 @@ const WorkspaceSidebar: React.FC<Props> = ({
             <MemberIcon />
             <LinkText>Members</LinkText>
           </LinkWrapper>
-          <LinkWrapper
-            onClick={() => {
-              setIsShowChatRoom((prevIsShowChatRoom) => !prevIsShowChatRoom);
-            }}
-          >
+          <LinkWrapper onClick={onToggleChat}>
             <ChatIcon />
             <LinkText>Chat Room</LinkText>
           </LinkWrapper>

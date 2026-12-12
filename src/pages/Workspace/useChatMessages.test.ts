@@ -1,6 +1,6 @@
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { getDocs, onSnapshot } from "firebase/firestore";
-import { useChatMessages } from "./useChatMessages";
+import { useChatMessages, useWorkspaceChat } from "./useChatMessages";
 
 jest.mock("../../firebase", () => ({ db: {} }));
 jest.mock("firebase/firestore", () => ({
@@ -18,6 +18,32 @@ const emit = (snapshot: unknown) => act(() => (onSnapshot as jest.Mock).mock.cal
 beforeEach(() => {
   jest.clearAllMocks();
   (onSnapshot as jest.Mock).mockReturnValue(jest.fn());
+});
+
+test("a workspace reads no messages until chat is opened and reuses the listener on reopen", () => {
+  const unsubscribe = jest.fn();
+  (onSnapshot as jest.Mock).mockReturnValue(unsubscribe);
+  const { result, rerender } = renderHook(({ id }) => useWorkspaceChat(id, true), {
+    initialProps: { id: "a" },
+  });
+  expect(onSnapshot).not.toHaveBeenCalled();
+  expect(result.current.isOpen).toBe(false);
+
+  act(() => result.current.toggleChat());
+  expect(onSnapshot).toHaveBeenCalledTimes(1);
+  expect(result.current.isOpen).toBe(true);
+  act(() => result.current.closeChat());
+  expect(result.current.isOpen).toBe(false);
+  act(() => result.current.toggleChat());
+  expect(onSnapshot).toHaveBeenCalledTimes(1);
+
+  rerender({ id: "b" });
+  expect(unsubscribe).toHaveBeenCalledTimes(1);
+  expect(result.current.isOpen).toBe(false);
+  expect(onSnapshot).toHaveBeenCalledTimes(1);
+  rerender({ id: "a" });
+  expect(result.current.isOpen).toBe(false);
+  expect(onSnapshot).toHaveBeenCalledTimes(1);
 });
 test("history pages merge without duplicate messages and survive live window changes", async () => {
   const { result } = renderHook(() => useChatMessages("a", true));
