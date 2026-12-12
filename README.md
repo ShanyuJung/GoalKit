@@ -41,7 +41,7 @@ REACT_APP_FIREBASE_APP_ID=your-app-id
 
 `vite.config.mjs` 保留專案原本的 Firebase 環境變數前綴，所以現有 Vercel 設定可沿用。`src/firebase.ts` 仍保留舊設定欄位，應用程式目前使用 Authentication 與 Firestore。這些 Web 設定會被打包到瀏覽器，服務帳戶私鑰應保留在伺服器。正式環境需啟用 Email／Password 登入，並將正式與測試網站網域加入 Authentication 的授權網域。
 
-路由套件已從 React Router 6.4.2 更新至 6.30.6。新版移除了舊版 `@remix-run/router` 被列出的重新導向漏洞。npm 仍會列出部分 React Router 本身的公告，後續需要另行驗證第 7 版的相容性。
+路由套件使用 React Router 7.18.7。既有工作區、專案、卡片和圖表網址可直接開啟，載入深層頁面時會先顯示載入狀態。
 
 彈窗使用 SweetAlert2 11。應用程式透過 `showAlert` 將標題與內文當成純文字顯示，並以確認結果決定是否執行刪除或登出。
 

@@ -7,6 +7,12 @@ const { randomUUID } = require("node:crypto");
 const projectId = "demo-goalkit-browser";
 const password = "local-only-password";
 
+test("an unknown URL redirects to the home page", async ({ page }) => {
+  await page.goto("/unknown-route");
+  await page.waitForURL("/");
+  await expect(page).toHaveTitle("GoalKit");
+});
+
 async function createAccount(app, name, suffix) {
   const auth = getAuth(app);
   connectAuthEmulator(auth, "http://127.0.0.1:9099", { disableWarnings: true });

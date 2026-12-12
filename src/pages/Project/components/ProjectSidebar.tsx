@@ -1,4 +1,4 @@
-import { useNavigate, useParams, Link } from "react-router-dom";
+import { useNavigate, useParams, Link } from "react-router";
 import styled from "styled-components";
 import ganttIcon from "../../../assets/chart-gantt-svgrepo-com.svg?react";
 import pieChartIcon from "../../../assets/pie-chart-svgrepo-com.svg?react";

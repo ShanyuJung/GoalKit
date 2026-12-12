@@ -1,4 +1,4 @@
-import { Outlet } from "react-router-dom";
+import { Outlet } from "react-router";
 import { AuthProvider } from "./contexts/AuthContext";
 import Navbar from "./components/layout/navbar/Navbar";
 import { createGlobalStyle } from "styled-components";

@@ -1,4 +1,4 @@
-import { useNavigate } from "react-router-dom";
+import { useNavigate } from "react-router";
 import { useAuth } from "../../contexts/AuthContext";
 import { useProgressiveImage } from "../../utils/hooks";
 import styled from "styled-components";

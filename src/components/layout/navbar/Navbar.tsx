@@ -1,4 +1,4 @@
-import { useNavigate } from "react-router-dom";
+import { useNavigate } from "react-router";
 import { useAuth } from "../../../contexts/AuthContext";
 import styled from "styled-components";
 import homeIcon from "../../../assets/logo-svgrepo-com.svg?react";

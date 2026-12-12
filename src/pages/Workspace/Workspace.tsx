@@ -4,7 +4,7 @@ import {
   useNavigate,
   useParams,
   LoaderFunctionArgs,
-} from "react-router-dom";
+} from "react-router";
 import { firestoreErrorMessage } from "../../utils/firestoreErrorMessage";
 import { authReady } from "../../utils/authReady";
 import { useWorkspaceChat } from "./useChatMessages";

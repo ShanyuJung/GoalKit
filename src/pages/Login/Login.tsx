@@ -1,5 +1,5 @@
 import { useRef, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link } from "react-router";
 import { useAuth } from "../../contexts/AuthContext";
 import AuthInput from "../../components/input/AuthInput";
 import { LoginRoute } from "../../components/route/PrivateRoute";
