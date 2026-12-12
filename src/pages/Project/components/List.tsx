@@ -211,6 +211,7 @@ interface Props {
   lists: ListInterface[];
   moveAllCardsHandler: (curListID: string, targetListID: string) => void;
   isFilter: boolean;
+  isSaving: boolean;
   keyword: string;
 }
 
@@ -227,6 +228,7 @@ const List = ({
   lists,
   moveAllCardsHandler,
   isFilter,
+  isSaving,
   keyword,
 }: Props) => {
   const [isShowModal, setIsShowModal] = useState<boolean>(false);
@@ -386,6 +388,7 @@ const List = ({
                   draggableId={card.id}
                   index={index}
                   isDragDisabled={
+                    isSaving ||
                     isFilter ||
                     draggingCards?.some(
                       (draggingCard) => draggingCard.cardID === card.id
