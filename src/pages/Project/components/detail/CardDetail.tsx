@@ -1,7 +1,6 @@
-import { useEffect, useReducer, useRef, useState } from "react";
+import { useState } from "react";
 import { useParams } from "react-router-dom";
-import { db } from "../../../../firebase";
-import { doc, updateDoc } from "firebase/firestore";
+import { CardEdit, updateCard } from "../../updateCard";
 import Description from "./Description";
 import Time from "./Time";
 import Tags from "./Tags";
@@ -9,7 +8,6 @@ import Owners from "./Owners";
 import CardDetailSideBar from "./CardDetailSidebar";
 import Todo from "./Todo";
 import styled from "styled-components";
-import produce from "immer";
 import { v4 as uuidv4 } from "uuid";
 import Swal from "sweetalert2";
 import { ReactComponent as cardIcon } from "../../../../assets/details-svgrepo-com.svg";
@@ -114,74 +112,10 @@ interface Props {
   draggingCards?: { cardID: string; displayName: string }[] | undefined;
 }
 
-const initialState = {
+const initialState: CardInterface = {
   title: "",
   id: "",
 };
-
-interface InitialState {
-  type: "INITIAL_STATE";
-  payload: CardInterface;
-}
-
-interface TitlePayloadAction {
-  type: "UPDATE_TITLE";
-  payload: {
-    title: string;
-  };
-}
-
-interface DescriptionPayloadAction {
-  type: "UPDATE_DESCRIPTION";
-  payload: {
-    description: string;
-  };
-}
-
-interface TimePayloadAction {
-  type: "UPDATE_TIME";
-  payload: {
-    time: { start?: number; deadline?: number };
-  };
-}
-
-interface TagPayloadAction {
-  type: "UPDATE_TAG";
-  payload: {
-    tagsIDs: string[];
-  };
-}
-
-interface OwnerPayloadAction {
-  type: "UPDATE_OWNER";
-  payload: {
-    owner: string[];
-  };
-}
-
-interface CompletePayloadAction {
-  type: "UPDATE_COMPLETE";
-  payload: {
-    complete: boolean;
-  };
-}
-
-interface TodoPayloadAction {
-  type: "UPDATE_TODO";
-  payload: {
-    todo: { title: string; isDone: boolean; id: string }[];
-  };
-}
-
-type Action =
-  | TitlePayloadAction
-  | TimePayloadAction
-  | InitialState
-  | DescriptionPayloadAction
-  | TagPayloadAction
-  | OwnerPayloadAction
-  | CompletePayloadAction
-  | TodoPayloadAction;
 
 const CardDetail: React.FC<Props> = ({
   listsArray,
@@ -191,213 +125,94 @@ const CardDetail: React.FC<Props> = ({
   onClose,
   draggingCards,
 }) => {
-  const [isLoading, setIsLoading] = useState(false);
-  const [isExist, setIsExist] = useState<boolean | undefined>(undefined);
-  const [ownerInfo, setOwnerInfo] = useState<MemberInterface[]>([]);
   const [isEditDate, setIsEditDate] = useState(false);
-  const [isDelete, setIsDelete] = useState(false);
-  const titleRef = useRef<HTMLInputElement | null>(null);
+  const [titleDraft, setTitleDraft] = useState<{ cardID: string; value: string }>();
   const { projectID, cardID } = useParams();
+  const card = listsArray.flatMap(list => list.cards).find(item => item.id === cardID);
+  const state = card ?? initialState;
+  const ownerInfo = members?.filter(member => card?.owner?.includes(member.uid)) ?? [];
 
-  const updateDataHandler = async (newList: ListInterface[]) => {
-    if (!projectID || isLoading || !isExist) return;
+  const saveCard = async (edit: CardEdit) => {
+    if (!projectID || !card) return;
     try {
-      setIsLoading(true);
-      const projectRef = doc(db, "projects", projectID);
-      await updateDoc(projectRef, { lists: newList });
-    } catch (e) {
-      Swal.fire(
-        "Failed to update card!",
-        "Please check your internet connection and try again later",
-        "warning"
-      );
-    }
-    setIsLoading(false);
-  };
-
-  const newListHandler = (newCard: CardInterface) => {
-    const newLists = produce(listsArray, (draftState) => {
-      const listIndex = draftState.findIndex((list) => {
-        return list.cards.some((card) => {
-          return card.id === cardID;
-        });
-      });
-      const cardIndex = draftState[listIndex].cards.findIndex((card) => {
-        return card.id === cardID;
-      });
-      if (listIndex === -1 || cardIndex == -1 || !newCard) return draftState;
-      draftState[listIndex].cards[cardIndex] = newCard;
-    });
-    return newLists;
-  };
-
-  const cardDetailReducer = (state: CardInterface, action: Action) => {
-    switch (action.type) {
-      case "INITIAL_STATE":
-        return {
-          ...state,
-          ...action.payload,
-        };
-      case "UPDATE_TITLE":
-        return {
-          ...state,
-          title: action.payload.title,
-        };
-      case "UPDATE_DESCRIPTION":
-        return {
-          ...state,
-          description: action.payload.description,
-        };
-      case "UPDATE_TIME":
-        return {
-          ...state,
-          time: action.payload.time,
-        };
-      case "UPDATE_TAG":
-        return {
-          ...state,
-          tagsIDs: action.payload.tagsIDs,
-        };
-      case "UPDATE_OWNER":
-        return {
-          ...state,
-          owner: action.payload.owner,
-        };
-      case "UPDATE_COMPLETE":
-        return {
-          ...state,
-          complete: action.payload.complete,
-        };
-      case "UPDATE_TODO":
-        return {
-          ...state,
-          todo: action.payload.todo,
-        };
-      default:
-        return state;
+      await updateCard(projectID, card.id, edit);
+    } catch {
+      Swal.fire("Failed to update card!", "Reload the card and try again.", "warning");
     }
   };
 
-  const [state, dispatch] = useReducer(cardDetailReducer, initialState);
-
-  const updateTitleHandler = () => {
-    if (!isExist) return;
-    if (!titleRef.current?.value.trim()) {
-      alert("Empty title is not allowed!");
+  const updateTitleHandler = async () => {
+    if (!card || titleDraft?.cardID !== card.id) return;
+    const newTitle = titleDraft.value.trim();
+    if (!newTitle) {
       Swal.fire(
         "Empty title is not allowed!",
         "Please type something",
         "warning"
       );
 
-      return;
-    }
-    if (titleRef.current.value.trim().length > 50) {
+    } else if (newTitle.length > 50) {
       Swal.fire(
         "Invalid card name",
         "Card name must not contain over 50 characters.",
         "warning"
       );
-      return;
+    } else if (newTitle !== state.title) {
+      await saveCard(() => ({ title: newTitle }));
     }
-    if (titleRef.current?.value.trim() === state.title) {
-      return;
-    }
-    const newTitle = titleRef.current.value.trim();
-    dispatch({ type: "UPDATE_TITLE", payload: { title: newTitle } });
+    setTitleDraft(draft => draft === titleDraft ? undefined : draft);
   };
 
   const updateDescriptionHandler = (text: string) => {
-    if (!isExist) return;
-    dispatch({
-      type: "UPDATE_DESCRIPTION",
-      payload: { description: text },
-    });
+    if (!card) return;
+    void saveCard(() => ({ description: text }));
   };
 
   const updateTimeHandler = (curStart: number, curDeadline: number) => {
-    if (!isExist) return;
+    if (!card) return;
     const newTime = { start: curStart, deadline: curDeadline };
-    dispatch({ type: "UPDATE_TIME", payload: { time: newTime } });
+    void saveCard(() => ({ time: newTime }));
   };
 
   const selectTagHandler = (newTags: string[]) => {
-    if (!isExist) return;
-    dispatch({ type: "UPDATE_TAG", payload: { tagsIDs: newTags } });
+    if (!card) return;
+    void saveCard(() => ({ tagsIDs: newTags }));
   };
 
   const addOwnerHandler = (ownerID: string) => {
-    if (!isExist) return;
-    const isOwnerExist = state.owner?.includes(ownerID);
-    if (isOwnerExist) return;
-    const curOwners: string[] = state.owner || [];
-    const newOwners = produce(curOwners, (draftState) => {
-      draftState.push(ownerID);
-    });
-    dispatch({ type: "UPDATE_OWNER", payload: { owner: newOwners } });
+    void saveCard(latest => latest.owner?.includes(ownerID)
+      ? {}
+      : { owner: [...(latest.owner ?? []), ownerID] });
   };
 
   const removeOwnerHandler = (ownerID: string) => {
-    if (!isExist) return;
-    const isOwnerExist = state.owner?.includes(ownerID);
-    if (!isOwnerExist) return;
-    const curOwners: string[] = state.owner || [];
-    const newOwners = produce(curOwners, (draftState) => {
-      const index = draftState.findIndex((id) => id === ownerID);
-      draftState.splice(index, 1);
-    });
-
-    dispatch({ type: "UPDATE_OWNER", payload: { owner: newOwners } });
+    void saveCard(latest => ({ owner: latest.owner?.filter(id => id !== ownerID) ?? [] }));
   };
 
   const completeTaskHandler = (isChecked: boolean) => {
-    if (!isExist) return;
-    dispatch({ type: "UPDATE_COMPLETE", payload: { complete: isChecked } });
+    if (!card) return;
+    void saveCard(() => ({ complete: isChecked }));
   };
 
   const addNewTodoHandler = (titleText: string) => {
-    if (!isExist) return;
-    const newId = uuidv4();
-    const curTodo: { title: string; isDone: boolean; id: string }[] =
-      state.todo || [];
-    const newTodo = produce(curTodo, (draftState) => {
-      draftState.push({ title: titleText, isDone: false, id: newId });
-    });
-
-    dispatch({ type: "UPDATE_TODO", payload: { todo: newTodo } });
-
-    if (!state.time || !state.time.start || !state.time.deadline) {
-      const curTime = new Date().getTime();
-      const newTime = { start: curTime, deadline: curTime + 86400000 };
-      dispatch({ type: "UPDATE_TIME", payload: { time: newTime } });
-    }
+    const todo = { id: uuidv4(), title: titleText, isDone: false };
+    const start = Date.now();
+    void saveCard(latest => ({
+      todo: [...(latest.todo ?? []), todo],
+      ...(!latest.time?.start || !latest.time.deadline
+        ? { time: { start, deadline: start + 86400000 } }
+        : {}),
+    }));
   };
 
   const deleteTodoHandler = (todoID: string) => {
-    if (!isExist) return;
-    if (state.todo && state.todo.length > 0) {
-      const todoIndex = state.todo.findIndex((item) => item.id === todoID);
-      const cutTodo = [...state.todo];
-      const newTodo = produce(cutTodo, (draftState) => {
-        draftState.splice(todoIndex, 1);
-      });
-
-      dispatch({ type: "UPDATE_TODO", payload: { todo: newTodo } });
-    }
+    void saveCard(latest => ({ todo: latest.todo?.filter(item => item.id !== todoID) ?? [] }));
   };
 
   const completeTodoHandler = (isChecked: boolean, id: string) => {
-    if (!isExist) return;
-    const newTodo =
-      state.todo?.map((item) => {
-        if (item.id === id) {
-          return { ...item, isDone: isChecked };
-        } else {
-          return { ...item };
-        }
-      }) || [];
-
-    dispatch({ type: "UPDATE_TODO", payload: { todo: newTodo } });
+    void saveCard(latest => ({
+      todo: latest.todo?.map(item => item.id === id ? { ...item, isDone: isChecked } : item) ?? [],
+    }));
   };
 
   const deleteCardHandler = (targetCardID: string) => {
@@ -420,56 +235,9 @@ const CardDetail: React.FC<Props> = ({
     const isDeleteValid = checkIsDraggingHandler();
     if (isDeleteValid) return;
 
-    setIsDelete(true);
     onDelete(targetCardID);
     Swal.fire("Deleted!", "Selected card has been deleted.", "success");
   };
-
-  useEffect(() => {
-    const curCardHandler = () => {
-      if (!cardID || listsArray.length === 0) return;
-      const [newList] = listsArray.filter((list) => {
-        return list.cards.some((card) => {
-          return card.id === cardID;
-        });
-      });
-      if (!newList) {
-        setIsExist(false);
-        return;
-      }
-      setIsExist(true);
-      const [newCard] = newList.cards.filter((card) => {
-        return card.id === cardID;
-      });
-      dispatch({ type: "INITIAL_STATE", payload: newCard });
-    };
-
-    curCardHandler();
-  }, [listsArray, cardID]);
-
-  useEffect(() => {
-    const setOwnerInfoHandler = () => {
-      if (!state.owner || !members) return;
-
-      const emptyArr: MemberInterface[] = [];
-      const newOwnerInfo = produce(emptyArr, (draftState) => {
-        members.forEach((member) => {
-          if (state.owner?.includes(member.uid)) {
-            draftState.push(member);
-          }
-        });
-      });
-      setOwnerInfo([...newOwnerInfo]);
-    };
-
-    setOwnerInfoHandler();
-  }, [state.owner, members]);
-
-  useEffect(() => {
-    if (state.id === "" || isExist === false || isDelete) return;
-    const newLists = newListHandler(state);
-    updateDataHandler(newLists);
-  }, [state]);
 
   const renderCardInfo = () => {
     if (state.id === "") return null;
@@ -504,7 +272,7 @@ const CardDetail: React.FC<Props> = ({
     );
   };
 
-  if (isExist === false) {
+  if (!card) {
     return (
       <Container>
         <ErrorText>Card is deleted or not exist.</ErrorText>
@@ -528,8 +296,8 @@ const CardDetail: React.FC<Props> = ({
         <CardLogo />
         <TitleInput
           type="text"
-          ref={titleRef}
-          defaultValue={state.title}
+          value={titleDraft?.cardID === card.id ? titleDraft.value : state.title}
+          onChange={event => setTitleDraft({ cardID: card.id, value: event.target.value })}
           onBlur={updateTitleHandler}
         />
       </TitleWrapper>

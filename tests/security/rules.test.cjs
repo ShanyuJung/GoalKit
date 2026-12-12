@@ -2,7 +2,7 @@ const {readFileSync} = require('node:fs');
 const {test, before, beforeEach, after} = require('node:test');
 const {deepStrictEqual} = require('node:assert/strict');
 const {initializeTestEnvironment, assertSucceeds, assertFails} = require('@firebase/rules-unit-testing');
-const {doc, collection, setDoc, getDoc, getDocs, updateDoc, deleteDoc, query, where, orderBy, limit, startAfter, arrayUnion, arrayRemove, serverTimestamp} = require('firebase/firestore');
+const {doc, collection, setDoc, getDoc, getDocs, updateDoc, deleteDoc, query, where, orderBy, limit, startAfter, arrayUnion, arrayRemove, serverTimestamp, runTransaction} = require('firebase/firestore');
 let env;
 before(async () => {
   env = await initializeTestEnvironment({projectId:'demo-goalkit-security', firestore:{host:'127.0.0.1', port:8088, rules:readFileSync('../../firestore.rules','utf8')}});
@@ -51,6 +51,26 @@ test('member card editing and both drag start/end payloads succeed', async () =>
   await assertSucceeds(updateDoc(ref,{lists:reorderedLists}));
   const reloadedProject = await assertSucceeds(getDoc(doc(dbFor('member'),'projects/pa')));
   deepStrictEqual(reloadedProject.data().lists,reorderedLists);
+});
+test('owner and member can save different card edits in concurrent transactions', async () => {
+  const owner = dbFor('owner');
+  const member = dbFor('member');
+  await updateDoc(doc(owner,'projects/pa'), {lists:[
+    {id:'list',title:'List',cards:[{id:'a',title:'A'},{id:'b',title:'B'}]},
+  ]});
+
+  const editTitle = (db, id, title) => runTransaction(db, async transaction => {
+    const ref = doc(db,'projects/pa');
+    const {lists} = (await transaction.get(ref)).data();
+    transaction.update(ref, {lists:lists.map(list => ({
+      ...list,
+      cards:list.cards.map(card => card.id === id ? {...card,title} : card),
+    }))});
+  });
+
+  await assertSucceeds(Promise.all([editTitle(owner,'a','A edited'),editTitle(member,'b','B edited')]));
+  const result = await getDoc(doc(dbFor('member'),'projects/pa'));
+  deepStrictEqual(result.data().lists[0].cards,[{id:'a',title:'A edited'},{id:'b',title:'B edited'}]);
 });
 test('member cannot move project to another workspace, spoof id or delete it', async () => {
   const ref=doc(dbFor('member'),'projects/pa');
