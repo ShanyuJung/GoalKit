@@ -100,3 +100,27 @@ export const useChatMessages = (workspaceID: string | undefined, enabled: boolea
   };
   return { messages, hasOlder, loadingOlder, loadOlder, chatError };
 };
+
+export const useWorkspaceChat = (workspaceID: string | undefined, canAccess: boolean) => {
+  const [chat, setChat] = useState<{ workspaceID: string; visible: boolean }>();
+  const enabled = canAccess && chat !== undefined && chat.workspaceID === workspaceID;
+  const data = useChatMessages(workspaceID, enabled);
+
+  useEffect(() => {
+    setChat(previous => previous?.workspaceID === workspaceID ? previous : undefined);
+  }, [workspaceID]);
+
+  const toggleChat = () => {
+    if (!workspaceID || !canAccess) return;
+    setChat(previous => ({
+      workspaceID,
+      visible: previous?.workspaceID === workspaceID ? !previous.visible : true,
+    }));
+  };
+
+  const closeChat = () => {
+    setChat(previous => previous ? { ...previous, visible: false } : previous);
+  };
+
+  return { ...data, isOpen: enabled && chat.visible, toggleChat, closeChat };
+};

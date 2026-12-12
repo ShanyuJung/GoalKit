@@ -6,7 +6,7 @@ import {
   LoaderFunctionArgs,
 } from "react-router-dom";
 import { authReady } from "../../utils/authReady";
-import { useChatMessages } from "./useChatMessages";
+import { useWorkspaceChat } from "./useChatMessages";
 import { db } from "../../firebase";
 import {
   getDoc,
@@ -438,7 +438,6 @@ const Workspace = () => {
   const [ownerID, setOwnerID] = useState<string>("");
   const [title, setTitle] = useState<string>("");
   const [isShowSidebar, setIsShowSidebar] = useState<boolean>(true);
-  const [isShowChatRoom, setIsShowChatRoom] = useState<boolean>(false);
   const memberRef = useRef<HTMLInputElement>(null);
   const messageRef = useRef<HTMLInputElement>(null);
   const chatRoomRef = useRef<null | HTMLDivElement>(null);
@@ -446,7 +445,8 @@ const Workspace = () => {
   const [isSending, setIsSending] = useState<boolean>(false);
   const navigate = useNavigate();
   const { workspaceID } = useParams();
-  const { messages, hasOlder, loadingOlder, loadOlder, chatError } = useChatMessages(workspaceID, isPermission);
+  const { messages, hasOlder, loadingOlder, loadOlder, chatError, isOpen: isShowChatRoom, toggleChat, closeChat } =
+    useWorkspaceChat(workspaceID, isPermission);
   const { currentUser } = useAuth();
   const response = useLoaderData() as Response | null;
 
@@ -767,9 +767,7 @@ const Workspace = () => {
       <ChatRoomWrapper>
         <ChatRoomHeader>{`Chatroom of ${title}`}</ChatRoomHeader>
         <CloseButton
-          onClick={() => {
-            setIsShowChatRoom(false);
-          }}
+          onClick={closeChat}
         />
         <MessageArea>
           {chatError && <p role="alert">Chat could not be loaded. Check your access or connection and reload.</p>}
@@ -820,7 +818,7 @@ const Workspace = () => {
           isShow={isShowSidebar}
           contentType={contentType}
           setContentType={setContentType}
-          setIsShowChatRoom={setIsShowChatRoom}
+          onToggleChat={toggleChat}
           onClose={() => {
             setIsShowSidebar((prevIsShowSidebar) => !prevIsShowSidebar);
           }}
