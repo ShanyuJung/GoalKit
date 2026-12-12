@@ -23,7 +23,7 @@ Spark 超過適用免費額度時可能無法使用服務，因此不代表能�
 
 ## 本機開發
 
-應用程式使用 Node.js 24 和 Vite。本機開發預設使用 3000 埠，`npm start` 也能啟動同一個開發伺服器。
+應用程式使用 Node.js 24.12 以上的 24.x 和 Vite。本機開發預設使用 3000 埠，`npm start` 也能啟動同一個開發伺服器。
 
 ```sh
 npm ci --ignore-scripts
@@ -44,6 +44,8 @@ REACT_APP_FIREBASE_APP_ID=your-app-id
 路由套件已從 React Router 6.4.2 更新至 6.30.6。新版移除了舊版 `@remix-run/router` 被列出的重新導向漏洞。npm 仍會列出部分 React Router 本身的公告，後續需要另行驗證第 7 版的相容性。
 
 彈窗使用 SweetAlert2 11。應用程式透過 `showAlert` 將標題與內文當成純文字顯示，並以確認結果決定是否執行刪除或登出。
+
+Firebase Web SDK 更新到 13.5.0，新增 Node.js 24.12 的最低版本要求。Authentication、Firestore 的用法、Web 環境變數和本機模擬器連線方式維持相同。
 
 ## Firebase 規則與部署
 
@@ -75,7 +77,7 @@ service firebase.storage {
 
 不需要部署 `functions/`，該目錄保留歷史上線狀態同步程式。`firebase.json` 只設定 Firestore 規則與本機模擬器，不會啟用計費，也不會自動發布正式規則。Vercel 的環境變數與正式部署分支須在專案設定確認。
 
-Vercel 若顯示 `Found invalid or discontinued Node.js Version: "16.x"`，表示在編譯前就被舊執行環境設定擋住。此版本以 `engines.node: "24.x"` 覆蓋舊設定；請部署包含此設定的新 commit。Vercel 的 Settings → Build and Deployment → Node.js Version 也建議同步設定為 24.x；尚未包含此修正的舊分支仍可能使用舊設定。版本覆蓋行為見 [Vercel 官方文件](https://vercel.com/docs/functions/runtimes/node-js/node-js-versions)。
+Vercel 若顯示 `Found invalid or discontinued Node.js Version: "16.x"`，表示在編譯前就被舊執行環境設定擋住。此版本的 `engines.node` 選用支援的 Node.js 24，部署時應包含此設定。Vercel 的 Settings → Build and Deployment → Node.js Version 也建議同步設定為 24.x。版本覆蓋行為見 [Vercel 官方文件](https://vercel.com/docs/functions/runtimes/node-js/node-js-versions)。
 
 `vercel.json` 指定 Vite 建置、`dist` 輸出和單頁應用程式路由的回退設定。若想本機預覽正式建置的檔案，執行 `npm run build` 後執行 `npm run preview`。
 
