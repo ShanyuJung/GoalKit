@@ -41,6 +41,8 @@ REACT_APP_FIREBASE_APP_ID=your-app-id
 
 `src/firebase.ts` 仍保留其他舊環境變數的設定欄位，但這個版本不使用 Storage、RTDB 或 Analytics SDK。不要把服務帳戶私鑰放進 `REACT_APP_*`，這些值會被打包到瀏覽器。正式環境需啟用 Email／Password 登入，並將正式與測試網站網域加入 Authentication 的授權網域。
 
+路由套件已從 React Router 6.4.2 更新至 6.30.6。新版移除了舊版 `@remix-run/router` 被列出的重新導向漏洞。npm 仍會列出部分 React Router 本身的公告，後續需要另行驗證第 7 版的相容性。
+
 ## Firebase 規則與部署
 
 完整部署順序與 Git 流程見 [Git 流程與 Spark 恢復文件](docs/git-flow-and-spark-recovery.md)。規則與前端必須配套更新：**新規則會拒絕舊網站的 users 集合查詢及不設上限的聊天查詢**。
