@@ -23,11 +23,11 @@ Spark 超過適用免費額度時可能無法使用服務，因此不代表能�
 
 ## 本機開發
 
-應用程式使用 Node.js 24（`package.json` 的 `engines.node` 固定為 `24.x`）。這是既有 Create React App 專案，依賴升級不包含在本次修復中。
+應用程式使用 Node.js 24 和 Vite。本機開發預設使用 3000 埠，`npm start` 也能啟動同一個開發伺服器。
 
 ```sh
 npm ci --ignore-scripts
-npm start
+npm run dev
 ```
 
 在根目錄建立 `.env.local`，填入 Firebase Console「專案設定 → 一般 → 你的應用程式」的 Web 設定：
@@ -39,7 +39,9 @@ REACT_APP_FIREBASE_PROJECT_ID=your-project-id
 REACT_APP_FIREBASE_APP_ID=your-app-id
 ```
 
-`src/firebase.ts` 仍保留其他舊環境變數的設定欄位，但這個版本不使用 Storage、RTDB 或 Analytics SDK。不要把服務帳戶私鑰放進 `REACT_APP_*`，這些值會被打包到瀏覽器。正式環境需啟用 Email／Password 登入，並將正式與測試網站網域加入 Authentication 的授權網域。
+`vite.config.mjs` 保留專案原本的 Firebase 環境變數前綴，所以現有 Vercel 設定可沿用。`src/firebase.ts` 仍保留舊設定欄位，應用程式目前使用 Authentication 與 Firestore。這些 Web 設定會被打包到瀏覽器，服務帳戶私鑰應保留在伺服器。正式環境需啟用 Email／Password 登入，並將正式與測試網站網域加入 Authentication 的授權網域。
+
+路由套件已從 React Router 6.4.2 更新至 6.30.6。新版移除了舊版 `@remix-run/router` 被列出的重新導向漏洞。npm 仍會列出部分 React Router 本身的公告，後續需要另行驗證第 7 版的相容性。
 
 ## Firebase 規則與部署
 
@@ -73,6 +75,8 @@ service firebase.storage {
 
 Vercel 若顯示 `Found invalid or discontinued Node.js Version: "16.x"`，表示在編譯前就被舊執行環境設定擋住。此版本以 `engines.node: "24.x"` 覆蓋舊設定；請部署包含此設定的新 commit。Vercel 的 Settings → Build and Deployment → Node.js Version 也建議同步設定為 24.x；尚未包含此修正的舊分支仍可能使用舊設定。版本覆蓋行為見 [Vercel 官方文件](https://vercel.com/docs/functions/runtimes/node-js/node-js-versions)。
 
+`vercel.json` 指定 Vite 建置、`dist` 輸出和單頁應用程式路由的回退設定。若想本機預覽正式建置的檔案，執行 `npm run build` 後執行 `npm run preview`。
+
 ## 新增協作成員
 
 成員先登入新版本，在 **Profile** 複製 **Member ID**，交給工作區擁有者。擁有者在工作區的成員頁輸入該 ID 新增。原本以 email 搜尋的方式已移除，避免公開私人使用者資料。既有成員不必重新加入工作區。
@@ -80,10 +84,11 @@ Vercel 若顯示 `Found invalid or discontinued Node.js Version: "16.x"`，表�
 ## 驗證
 
 ```sh
-npx tsc --noEmit
-npm test -- --watchAll=false --runInBand
+npm test
 npm run build
 ```
+
+`npm test` 會用 Vitest 執行一次前端測試，開發時可用 `npm run test:watch` 持續重跑。正式建置前會執行 TypeScript 型別檢查。
 
 Firestore 規則測試需要 Java 21；測試使用 `demo-goalkit-security` 與 `127.0.0.1:8088`，不需要正式專案帳密：
 
@@ -94,6 +99,17 @@ npm test
 ```
 
 測試涵蓋跨工作區存取、拖曳寫入、移除成員後撤權、私人資料與名片欄位限制、聊天作者與分頁限制，以及前端名片同步、舊資料 fallback、聊天切換與錯誤處理。
+
+### 本機雙帳號瀏覽器測試
+
+先安裝根目錄與 `tests/security` 的相依套件，並準備 Java 21 和 Chrome。從根目錄執行：
+
+```sh
+npm ci --ignore-scripts --prefix tests/browser
+npm test --prefix tests/browser
+```
+
+這個測試會啟動本機網站和 Firebase Authentication／Firestore 模擬器，使用 `demo-goalkit-browser` 及兩個獨立的 Chrome 工作階段。它會在第一位成員拖曳時，讓第二位成員修改同一張卡片，最後確認兩邊重新載入後的位置和標題都正確。模擬器使用本機測試資料，不需正式帳密。若使用 Microsoft Edge，將環境變數 `GOALKIT_BROWSER_CHANNEL` 設為 `msedge`。
 
 ### 正式站驗收
 
@@ -109,6 +125,7 @@ npm test
 - 每個工作區最多 100 位成員、100 個專案；每個專案最多 100 個清單、標籤與拖曳記錄；訊息最多 5000 字元，姓名最多 80 字元。超過限制的舊資料仍能讀取，但更新可能遭拒。
 - 卡片詳情、拖曳、新增、刪除、批次移動與標籤操作會在交易中讀取最新看板。刪除標籤時，會一併清除卡片上的標籤引用。若清單在確認刪除後新增或移除了卡片，需要重新檢查並確認。同一欄位仍以最後一次成功寫入為準，Firestore 規則對卡片的巢狀欄位驗證尚未完成。
 - 成功拖曳通常寫入專案文件兩次：開始時標記正在拖曳，放開時以同一筆交易更新位置並清除標記。
+- 前端新增卡片會檢查標題，編輯卡片會驗證本次修改的欄位。既有卡片中未修改的欄位保持原值。此版本的 Firestore 規則仍在專案文件層級授權，前端驗證不等同於雲端規則逐張驗證。
 - 公開 demo 帳號的使用者共享同一 UID，不能把彼此當成獨立安全身分，請勿放入私人資料。
 - 免費配額可能被耗盡；本次沒有加入完整防濫用機制，也沒有全面升級舊套件。
 - 本機測試通過不等於正式環境已發布；正式驗收仍需核對部署版本與雲端規則。

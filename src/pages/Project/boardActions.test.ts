@@ -20,6 +20,12 @@ test("deleting a card only removes that ID even if it was moved", () => {
   expect(applyBoardAction(latest, { type: "deleteCard", cardID: "missing" })).toBe(latest);
 });
 
+test("a new card cannot be added with an invalid title", () => {
+  expect(() => applyBoardAction(latest, {
+    type: "addCard", listID: "todo", card: { id: "d", title: " " },
+  })).toThrow("card title");
+});
+
 test("deleting a list requires confirmation again when its cards changed", () => {
   expect(() => applyBoardAction(latest, { type: "deleteList", listID: "todo", cardIDs: ["a"] }))
     .toThrow("The list's cards changed");

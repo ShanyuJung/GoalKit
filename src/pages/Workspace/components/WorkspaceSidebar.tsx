@@ -1,8 +1,8 @@
 import { useNavigate } from "react-router-dom";
 import styled from "styled-components";
-import { ReactComponent as projectIcon } from "../../../assets/board-svgrepo-com.svg";
-import { ReactComponent as memberIcon } from "../../../assets/user-svgrepo-com.svg";
-import { ReactComponent as chatIcon } from "../../../assets/chat-svgrepo-com.svg";
+import projectIcon from "../../../assets/board-svgrepo-com.svg?react";
+import memberIcon from "../../../assets/user-svgrepo-com.svg?react";
+import chatIcon from "../../../assets/chat-svgrepo-com.svg?react";
 
 interface StylesProps {
   isShow: boolean;

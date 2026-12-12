@@ -1,4 +1,5 @@
 import type { CardInterface, ListInterface } from "../../types";
+import { validateCardChanges } from "./cardFields";
 
 export type BoardAction =
   | { type: "addCard"; listID: string; card: CardInterface }
@@ -19,6 +20,7 @@ export const applyBoardAction = (lists: ListInterface[], action: BoardAction): L
       return [...lists, action.list];
     case "addCard": {
       const list = requireList(lists, action.listID);
+      validateCardChanges({ title: action.card.title });
       return lists.map(item => item === list ? { ...item, cards: [...item.cards, action.card] } : item);
     }
     case "deleteCard": {

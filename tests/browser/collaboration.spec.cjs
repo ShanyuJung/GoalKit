@@ -1,0 +1,89 @@
+const { test, expect } = require("@playwright/test");
+const { initializeApp, deleteApp } = require("firebase/app");
+const { connectAuthEmulator, createUserWithEmailAndPassword, getAuth, updateProfile } = require("firebase/auth");
+const { connectFirestoreEmulator, doc, getDocFromServer, getFirestore, setDoc, updateDoc } = require("firebase/firestore");
+const { randomUUID } = require("node:crypto");
+
+const projectId = "demo-goalkit-browser";
+const password = "local-only-password";
+
+async function createAccount(app, name, suffix) {
+  const auth = getAuth(app);
+  connectAuthEmulator(auth, "http://127.0.0.1:9099", { disableWarnings: true });
+  const email = `${name.toLowerCase()}-${suffix}@example.test`;
+  const { user } = await createUserWithEmailAndPassword(auth, email, password);
+  await updateProfile(user, { displayName: name });
+  return { email, uid: user.uid };
+}
+
+async function login(page, email, boardPath) {
+  await page.goto("/login");
+  await page.locator('input[type="email"]').fill(email);
+  await page.locator('input[type="password"]').fill(password);
+  await page.getByRole("button", { name: "Login", exact: true }).click();
+  await page.waitForURL("**/dashboard");
+  await page.goto(boardPath);
+  await expect(page.getByText("Original card", { exact: true })).toBeVisible();
+}
+
+test("two members can edit and move the same card without losing either change", async ({ browser, baseURL }) => {
+  const suffix = randomUUID();
+  const config = { apiKey: projectId, projectId, appId: "1:123:web:goalkit-browser" };
+  const ownerApp = initializeApp(config, `owner-${suffix}`);
+  const moverApp = initializeApp(config, `mover-${suffix}`);
+  const editorContext = await browser.newContext({ baseURL });
+  const moverContext = await browser.newContext({ baseURL });
+  try {
+    const owner = await createAccount(ownerApp, "Editor", suffix);
+    const mover = await createAccount(moverApp, "Mover", suffix);
+    const db = getFirestore(ownerApp);
+    connectFirestoreEmulator(db, "127.0.0.1", 8088);
+    const workspaceID = `workspace-${suffix}`;
+    const boardID = `board-${suffix}`;
+    const workspace = doc(db, "workspaces", workspaceID);
+    const board = doc(db, "projects", boardID);
+    const boardPath = `/workspace/${workspaceID}/project/${boardID}`;
+
+    await setDoc(workspace, { id: workspaceID, title: "Test workspace", owner: owner.uid, members: [owner.uid], projects: [] });
+    await setDoc(board, { id: boardID, title: "Test board", workspaceID, lists: [] });
+    await updateDoc(workspace, { members: [owner.uid, mover.uid], projects: [{ id: boardID, title: "Test board" }] });
+    await updateDoc(board, { lists: [
+      { id: "todo", title: "To do", cards: [{ id: "moving", title: "Original card" }] },
+      { id: "done", title: "Done", cards: [{ id: "keep", title: "Existing card" }] },
+    ] });
+
+    const editorPage = await editorContext.newPage();
+    const moverPage = await moverContext.newPage();
+    await Promise.all([login(editorPage, owner.email, boardPath), login(moverPage, mover.email, boardPath)]);
+    await editorPage.getByText("Original card", { exact: true }).click();
+    const title = editorPage.locator('input[value="Original card"]');
+    await expect(title).toBeVisible();
+
+    const handle = moverPage.locator('[data-rbd-drag-handle-draggable-id="moving"]');
+    await handle.press("Space");
+    await expect.poll(async () => (await getDocFromServer(board)).data().draggingCards).toEqual([
+      { cardID: "moving", displayName: "Mover" },
+    ]);
+
+    await title.fill("Edited while dragging");
+    await editorPage.keyboard.press("Tab");
+    await expect.poll(async () => (await getDocFromServer(board)).data().lists[0].cards[0]?.title)
+      .toBe("Edited while dragging");
+
+    await moverPage.keyboard.press("ArrowRight");
+    await moverPage.keyboard.press("Space");
+    await expect.poll(async () => {
+      const { lists, draggingCards } = (await getDocFromServer(board)).data();
+      return { source: lists[0].cards, target: lists[1].cards.find(card => card.id === "moving"), draggingCards };
+    }).toEqual({ source: [], target: { id: "moving", title: "Edited while dragging" }, draggingCards: [] });
+
+    await Promise.all([editorPage.goto(boardPath), moverPage.reload()]);
+    for (const page of [editorPage, moverPage]) {
+      const done = page.locator('[data-rbd-droppable-id="done"]');
+      await expect(done.getByText("Edited while dragging", { exact: true })).toBeVisible();
+      await expect(done.getByText("Existing card", { exact: true })).toBeVisible();
+    }
+  } finally {
+    await Promise.all([editorContext.close(), moverContext.close(), deleteApp(ownerApp), deleteApp(moverApp)]);
+  }
+});

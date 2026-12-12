@@ -4,11 +4,11 @@ import DropdownButton from "../../../../components/button/DropdownButton";
 import TagsEditor from "./TagsEditor";
 import styled from "styled-components";
 import Swal from "sweetalert2";
-import { ReactComponent as trashIcon } from "../../../../assets/trash-svgrepo-com.svg";
-import { ReactComponent as toDoIcon } from "../../../../assets/checkbox-svgrepo-com.svg";
-import { ReactComponent as dateIcon } from "../../../../assets/clock-svgrepo-com.svg";
-import { ReactComponent as ownerIcon } from "../../../../assets/user-svgrepo-com.svg";
-import { ReactComponent as tagsIcon } from "../../../../assets/tags-svgrepo-com.svg";
+import trashIcon from "../../../../assets/trash-svgrepo-com.svg?react";
+import toDoIcon from "../../../../assets/checkbox-svgrepo-com.svg?react";
+import dateIcon from "../../../../assets/clock-svgrepo-com.svg?react";
+import ownerIcon from "../../../../assets/user-svgrepo-com.svg?react";
+import tagsIcon from "../../../../assets/tags-svgrepo-com.svg?react";
 import { MemberInterface } from "../../../../types";
 
 const Wrapper = styled.div`

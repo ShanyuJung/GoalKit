@@ -4,7 +4,7 @@ import { ProjectTag, TagAction, saveProjectTag } from "../../projectTags";
 import styled from "styled-components";
 import { v4 as uuidv4 } from "uuid";
 import Swal from "sweetalert2";
-import { ReactComponent as editIcon } from "../../../../assets/edit-svgrepo-com.svg";
+import editIcon from "../../../../assets/edit-svgrepo-com.svg?react";
 
 const TagSelectorList = styled.div`
   display: flex;

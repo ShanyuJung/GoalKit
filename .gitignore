@@ -10,9 +10,12 @@
 
 # testing
 /coverage
+/tests/browser/test-results/
+/tests/browser/playwright-report/
 
 # production
 /build
+/dist
 
 # misc
 .DS_Store

@@ -1,8 +1,8 @@
 import { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import styled from "styled-components";
-import { ReactComponent as descriptionIcon } from "../../../assets/text-description-svgrepo-com.svg";
-import { ReactComponent as todoIcon } from "../../../assets/checkbox-svgrepo-com.svg";
+import descriptionIcon from "../../../assets/text-description-svgrepo-com.svg?react";
+import todoIcon from "../../../assets/checkbox-svgrepo-com.svg?react";
 import { CardInterface, MemberInterface } from "../../../types";
 
 interface IsDraggingProps {
