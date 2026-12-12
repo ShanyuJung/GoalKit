@@ -1,13 +1,10 @@
 import { FormEvent, useRef, useState } from "react";
 import { useParams } from "react-router-dom";
-import { db } from "../../../../firebase";
-import { arrayRemove, arrayUnion, doc, updateDoc } from "firebase/firestore";
+import { ProjectTag, TagAction, saveProjectTag } from "../../projectTags";
 import styled from "styled-components";
-import produce from "immer";
 import { v4 as uuidv4 } from "uuid";
 import Swal from "sweetalert2";
 import { ReactComponent as editIcon } from "../../../../assets/edit-svgrepo-com.svg";
-import { ListInterface } from "../../../../types";
 
 const TagSelectorList = styled.div`
   display: flex;
@@ -245,166 +242,87 @@ const TAG_COLOR_LIST = [
   "#777777",
 ];
 
-interface Tag {
-  id: string;
-  colorCode: string;
-  title: string;
-}
-
 interface Props {
   tagsIDs: string[] | undefined;
   tags: { id: string; colorCode: string; title: string }[] | undefined;
-  onChange(newTags: string[]): void;
-  listsArray: ListInterface[];
 }
 
 const TagsEditor: React.FC<Props> = ({
   tagsIDs,
   tags,
-  onChange,
-  listsArray,
 }) => {
   const newTagRef = useRef<HTMLInputElement>(null);
   const editTagRef = useRef<HTMLInputElement>(null);
   const [isLoading, setIsLoading] = useState(false);
   const [isEdit, setIsEdit] = useState(false);
-  const [selectTag, setSelectTag] = useState<Tag | undefined>(undefined);
+  const [selectTag, setSelectTag] = useState<ProjectTag | undefined>(undefined);
   const [selectColor, setSelectColor] = useState("#7BC86C");
-  const { projectID } = useParams();
+  const saving = useRef(false);
+  const { projectID, cardID } = useParams();
 
-  const createTagHandler = async (newTag: Tag) => {
-    if (!projectID || isLoading) return;
+  const save = async (action: TagAction) => {
+    if (!projectID || saving.current) return false;
+    saving.current = true;
+    setIsLoading(true);
     try {
-      setIsLoading(true);
-      const projectRef = doc(db, "projects", projectID);
-      await updateDoc(projectRef, { tags: arrayUnion(newTag) });
-    } catch (e) {
-      Swal.fire(
-        "Failed to create tag!",
-        "Please check your internet connection and try again later",
-        "warning"
-      );
+      await saveProjectTag(projectID, action);
+      return true;
+    } catch (error) {
+      const message = error instanceof Error ? error.message : "Please try again.";
+      Swal.fire({ titleText: "Could not save tag changes", text: message, type: "warning" });
+      return false;
+    } finally {
+      saving.current = false;
+      setIsLoading(false);
     }
-    setIsLoading(false);
   };
 
-  const tagFormHandler = (event: FormEvent) => {
+  const tagFormHandler = async (event: FormEvent) => {
     event.preventDefault();
-    if (!newTagRef.current?.value.trim()) return;
-    const newId = uuidv4();
-    const newTag = {
-      id: newId,
-      title: newTagRef.current?.value.trim(),
-      colorCode: selectColor,
-    };
-
-    createTagHandler(newTag);
-    newTagRef.current.value = "";
+    const input = newTagRef.current;
+    const title = input?.value.trim();
+    if (!input || !title) return;
+    const tag = { id: uuidv4(), title, colorCode: selectColor };
+    if (await save({ type: "create", tag }) && newTagRef.current === input && input.value.trim() === title) {
+      input.value = "";
+    }
   };
 
   const onChangeHandler = (event: React.ChangeEvent<HTMLInputElement>) => {
-    const newTag = event.target.value;
-    const curTags: string[] = tagsIDs || [];
-    if (event.target.checked) {
-      const newTags = produce(curTags, (draftState) => {
-        if (!draftState.find((id) => id === newTag)) {
-          draftState.push(newTag);
-        }
-      });
-      onChange(newTags);
-    } else {
-      const newTags = produce(curTags, (draftState) => {
-        draftState.forEach((id, index, arr) => {
-          if (id === newTag) {
-            arr.splice(index, 1);
-            return true;
-          }
-          return false;
-        });
-      });
-      onChange(newTags);
-    }
+    if (!cardID) return;
+    const { value: tagID, checked } = event.target;
+    void save({ type: "assign", cardID, tagID, checked });
   };
 
-  const startEditHandler = (tag: Tag) => {
+  const startEditHandler = (tag: ProjectTag) => {
+    if (saving.current) return;
     setSelectColor(tag.colorCode);
     setSelectTag(tag);
     setIsEdit(true);
   };
 
   const stopEditHandler = () => {
+    if (saving.current) return;
     setIsEdit(false);
     setSelectColor("#7BC86C");
     setSelectTag(undefined);
   };
 
   const deleteTagHandler = async () => {
-    if (!projectID || isLoading || !selectTag) return;
-    try {
-      setIsLoading(true);
-      const projectRef = doc(db, "projects", projectID);
-      await updateDoc(projectRef, { tags: arrayRemove(selectTag) });
-      const newLists = produce(listsArray, (draftState) => {
-        draftState.forEach((list) =>
-          list.cards.forEach((card) => {
-            if (card.tagsIDs?.includes(selectTag?.id)) {
-              const index = card.tagsIDs.findIndex((id) => id === selectTag.id);
-              card.tagsIDs.splice(index, 1);
-            }
-          })
-        );
-      });
-      await updateDoc(projectRef, { lists: newLists });
-      stopEditHandler();
-    } catch {
-      Swal.fire(
-        "Fail to delete tag!",
-        "Please check your internet connection and try again later",
-        "warning"
-      );
-    }
-    setIsLoading(false);
+    if (selectTag && await save({ type: "delete", tagID: selectTag.id })) stopEditHandler();
   };
 
   const updateTagHandler = async () => {
-    if (
-      !projectID ||
-      isLoading ||
-      !selectTag ||
-      !tags ||
-      !editTagRef.current?.value.trim()
-    )
-      return;
+    const title = editTagRef.current?.value.trim();
+    if (!selectTag || !title) return;
 
-    if (
-      editTagRef.current?.value.trim() === selectTag.title &&
-      selectColor === selectTag.colorCode
-    ) {
+    const changes = {
+      ...(title !== selectTag.title ? { title } : {}),
+      ...(selectColor !== selectTag.colorCode ? { colorCode: selectColor } : {}),
+    };
+    if (!Object.keys(changes).length || await save({ type: "edit", tagID: selectTag.id, changes })) {
       stopEditHandler();
-      return;
     }
-
-    try {
-      setIsLoading(true);
-      const projectRef = doc(db, "projects", projectID);
-      const newTags = produce(tags, (draftState) => {
-        draftState.forEach((tag) => {
-          if (tag.id === selectTag.id && editTagRef.current?.value.trim()) {
-            tag.colorCode = selectColor;
-            tag.title = editTagRef.current?.value.trim();
-          }
-        });
-      });
-      await updateDoc(projectRef, { tags: newTags });
-      stopEditHandler();
-    } catch (e) {
-      Swal.fire(
-        "Failed to update tag!",
-        "Please check your internet connection and try again later",
-        "warning"
-      );
-    }
-    setIsLoading(false);
   };
 
   const colorGroup = () => {
@@ -439,6 +357,7 @@ const TagsEditor: React.FC<Props> = ({
                   name="tags"
                   value={tag.id || ""}
                   onChange={onChangeHandler}
+                  disabled={isLoading}
                   checked={tagsIDs?.includes(tag.id) || false}
                 />
                 <TagLabelWrapper colorCode={tag.colorCode}>
@@ -460,7 +379,7 @@ const TagsEditor: React.FC<Props> = ({
           <NewTagInput type="text" required ref={newTagRef} />
           <NewTagFormLabel>Select color:</NewTagFormLabel>
           {colorGroup()}
-          <NewTagButton>add tag</NewTagButton>
+          <NewTagButton disabled={isLoading}>add tag</NewTagButton>
         </NewTagInputForm>
       </TagSelectorList>
     );
@@ -491,8 +410,8 @@ const TagsEditor: React.FC<Props> = ({
           <NewTagFormLabel>Select color:</NewTagFormLabel>
           {colorGroup()}
           <TagButtonWrapper>
-            <NewTagButton>Save</NewTagButton>
-            <DeleteTagButton type="button" onClick={deleteTagHandler}>
+            <NewTagButton disabled={isLoading}>Save</NewTagButton>
+            <DeleteTagButton disabled={isLoading} type="button" onClick={deleteTagHandler}>
               Delete Tag
             </DeleteTagButton>
           </TagButtonWrapper>

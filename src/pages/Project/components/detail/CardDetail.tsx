@@ -174,11 +174,6 @@ const CardDetail: React.FC<Props> = ({
     void saveCard(() => ({ time: newTime }));
   };
 
-  const selectTagHandler = (newTags: string[]) => {
-    if (!card) return;
-    void saveCard(() => ({ tagsIDs: newTags }));
-  };
-
   const addOwnerHandler = (ownerID: string) => {
     void saveCard(latest => latest.owner?.includes(ownerID)
       ? {}
@@ -312,8 +307,6 @@ const CardDetail: React.FC<Props> = ({
           addOwnerHandler={addOwnerHandler}
           tagsIDs={state.tagsIDs}
           tags={tags}
-          onChange={selectTagHandler}
-          listsArray={listsArray}
         />
       </ContainerWrapper>
     </Container>
