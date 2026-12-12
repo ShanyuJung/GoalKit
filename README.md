@@ -19,6 +19,8 @@
 
 Spark 超過適用免費額度時可能無法使用服務，因此不代表能忽略資料權限或濫用風險。連結 Cloud Billing 帳戶會將專案升級為 Blaze；請保持 Spark 與未連結計費帳戶的狀態。服務額度與重設週期以 [Firebase 官方方案說明](https://firebase.google.com/docs/projects/billing/firebase-pricing-plans)為準。
 
+工作區與看板遇到 Firestore 用量限制時會顯示 **Firestore has reached a usage limit**。遇到此提示，可到 Firebase Console 的 **Firestore Database → Usage** 查讀寫用量；權限不足或服務暫時無法使用會顯示不同提示。
+
 ## 本機開發
 
 應用程式使用 Node.js 24（`package.json` 的 `engines.node` 固定為 `24.x`）。這是既有 Create React App 專案，依賴升級不包含在本次修復中。
