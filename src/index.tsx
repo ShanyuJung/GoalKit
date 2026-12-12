@@ -6,7 +6,6 @@ import {
   RouterProvider,
   createRoutesFromElements,
 } from "react-router-dom";
-import reportWebVitals from "./reportWebVitals";
 import App from "./App";
 import Chart from "./pages/Chart/Chart";
 import Dashboard from "./pages/User/Dashboard";
@@ -55,8 +54,3 @@ const router = createBrowserRouter(
 );
 
 root.render(<RouterProvider router={router} />);
-
-// If you want to start measuring performance in your app, pass a function
-// to log results (for example: reportWebVitals(console.log))
-// or send to an analytics endpoint. Learn more: https://bit.ly/CRA-vitals
-reportWebVitals();

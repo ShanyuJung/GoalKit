@@ -3,26 +3,26 @@ import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { runTransaction, updateDoc } from "firebase/firestore";
 import CardDetail from "./CardDetail";
 
-jest.mock("../../../../firebase", () => ({ db: {} }));
-jest.mock("firebase/firestore", () => ({
-  doc: jest.fn(),
-  updateDoc: jest.fn().mockResolvedValue(undefined),
-  runTransaction: jest.fn().mockResolvedValue(undefined),
+vi.mock("../../../../firebase", () => ({ db: {} }));
+vi.mock("firebase/firestore", () => ({
+  doc: vi.fn(),
+  updateDoc: vi.fn().mockResolvedValue(undefined),
+  runTransaction: vi.fn().mockResolvedValue(undefined),
 }));
-jest.mock("./CardDetailSidebar", () => () => null);
+vi.mock("./CardDetailSidebar", () => ({ default: () => null }));
 
 const card = (title: string) => (
   <MemoryRouter initialEntries={["/projects/p/cards/c"]}>
     <Routes>
       <Route path="/projects/:projectID/cards/:cardID" element={
         <CardDetail listsArray={[{ id: "l", title: "List", cards: [{ id: "c", title }] }]}
-          onDelete={jest.fn()} onClose={jest.fn()} />
+          onDelete={vi.fn()} onClose={vi.fn()} />
       } />
     </Routes>
   </MemoryRouter>
 );
 
-beforeEach(() => jest.clearAllMocks());
+beforeEach(() => vi.clearAllMocks());
 
 test("opening a card and receiving a server refresh do not write to Firestore", async () => {
   const { rerender } = render(card("Initial title"));

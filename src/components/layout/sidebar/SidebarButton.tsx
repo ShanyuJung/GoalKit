@@ -1,6 +1,6 @@
 import styled from "styled-components";
-import { ReactComponent as menuIcon } from "../../../assets/hamburger-menu-more-2-svgrepo-com.svg";
-import { ReactComponent as collapseIcon } from "../../../assets/double-arrow-right-svgrepo-com.svg";
+import menuIcon from "../../../assets/hamburger-menu-more-2-svgrepo-com.svg?react";
+import collapseIcon from "../../../assets/double-arrow-right-svgrepo-com.svg?react";
 
 const MenuIcon = styled(menuIcon)`
   width: 30px;

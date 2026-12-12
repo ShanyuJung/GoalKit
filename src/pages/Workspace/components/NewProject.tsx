@@ -2,7 +2,7 @@ import React, { useRef, useState } from "react";
 import { useOnClickOutside } from "../../../utils/hooks";
 import styled from "styled-components";
 import Swal from "sweetalert2";
-import { ReactComponent as closeIcon } from "../../../assets/close-svgrepo-com.svg";
+import closeIcon from "../../../assets/close-svgrepo-com.svg?react";
 
 const Wrapper = styled.div<{ $isEdit: boolean }>`
   position: relative;

@@ -1,5 +1,5 @@
 import styled from "styled-components";
-import { ReactComponent as tagsIcon } from "../../../../assets/tags-svgrepo-com.svg";
+import tagsIcon from "../../../../assets/tags-svgrepo-com.svg?react";
 
 const TagsContainer = styled.div`
   margin: 0px 10px;

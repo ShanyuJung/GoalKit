@@ -1,32 +1,33 @@
+import type { Mock } from "vitest";
 import { doc, runTransaction, updateDoc } from "firebase/firestore";
 import { startBoardDrag } from "./saveBoardDrag";
 
-jest.mock("../../firebase", () => ({ db: {} }));
-jest.mock("firebase/firestore", () => ({
-  doc: jest.fn(),
+vi.mock("../../firebase", () => ({ db: {} }));
+vi.mock("firebase/firestore", () => ({
+  doc: vi.fn(),
   arrayUnion: (value: unknown) => ({ add: value }),
   arrayRemove: (value: unknown) => ({ remove: value }),
-  runTransaction: jest.fn(),
-  updateDoc: jest.fn(),
+  runTransaction: vi.fn(),
+  updateDoc: vi.fn(),
 }));
 
 const marker = { cardID: "a", displayName: "Member" };
 const latest = [{ id: "list", title: "To do", cards: [{ id: "a", title: "Latest title" }] }];
 const moved = [{ ...latest[0], id: "done" }];
-const transactionUpdate = jest.fn();
+const transactionUpdate = vi.fn();
 
 beforeEach(() => {
-  jest.resetAllMocks();
-  (doc as jest.Mock).mockReturnValue("project-ref");
-  (updateDoc as jest.Mock).mockResolvedValue(undefined);
-  (runTransaction as jest.Mock).mockImplementation((_db, apply) =>
+  vi.resetAllMocks();
+  (doc as Mock).mockReturnValue("project-ref");
+  (updateDoc as Mock).mockResolvedValue(undefined);
+  (runTransaction as Mock).mockImplementation((_db, apply) =>
     apply({ get: async () => ({ data: () => ({ lists: latest }) }), update: transactionUpdate })
   );
 });
 
 test("a successful drop saves position and removes the marker in one write", async () => {
   const finish = startBoardDrag("p", "a", "LIST", "Member");
-  const move = jest.fn().mockReturnValue(moved);
+  const move = vi.fn().mockReturnValue(moved);
   await finish?.(move);
   expect(move).toHaveBeenCalledWith(latest);
   expect(updateDoc).toHaveBeenCalledTimes(1);
@@ -39,7 +40,7 @@ test("a successful drop saves position and removes the marker in one write", asy
 
 test("cancel waits for the initial marker write, then clears it without moving cards", async () => {
   let resolveMarker: () => void = () => undefined;
-  (updateDoc as jest.Mock).mockReturnValueOnce(new Promise<void>(resolve => {
+  (updateDoc as Mock).mockReturnValueOnce(new Promise<void>(resolve => {
     resolveMarker = resolve;
   }));
   const finish = startBoardDrag("p", "a", "LIST", "Member");
@@ -53,15 +54,15 @@ test("cancel waits for the initial marker write, then clears it without moving c
 
 test("a rejected move attempts to clear the marker and preserves the original error", async () => {
   const failedMove = new Error("Move rejected");
-  (runTransaction as jest.Mock).mockRejectedValueOnce(failedMove);
-  (updateDoc as jest.Mock).mockResolvedValueOnce(undefined).mockRejectedValueOnce(new Error("Cleanup rejected"));
+  (runTransaction as Mock).mockRejectedValueOnce(failedMove);
+  (updateDoc as Mock).mockResolvedValueOnce(undefined).mockRejectedValueOnce(new Error("Cleanup rejected"));
   const finish = startBoardDrag("p", "a", "LIST", "Member");
   await expect(finish?.(() => moved)).rejects.toBe(failedMove);
   expect(updateDoc).toHaveBeenNthCalledWith(2, "project-ref", { draggingCards: { remove: marker } });
 });
 
 test("a rejected marker write does not block the move or write an unnecessary cleanup", async () => {
-  (updateDoc as jest.Mock).mockRejectedValueOnce(new Error("Mark failed"));
+  (updateDoc as Mock).mockRejectedValueOnce(new Error("Mark failed"));
   const finish = startBoardDrag("p", "a", "LIST", "Member");
   await finish?.(() => moved);
   expect(updateDoc).toHaveBeenCalledTimes(1);

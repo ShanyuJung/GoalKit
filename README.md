@@ -23,11 +23,11 @@ Spark 超過適用免費額度時可能無法使用服務，因此不代表能�
 
 ## 本機開發
 
-應用程式使用 Node.js 24（`package.json` 的 `engines.node` 固定為 `24.x`）。這是既有 Create React App 專案，依賴升級不包含在本次修復中。
+應用程式使用 Node.js 24 和 Vite。本機開發預設使用 3000 埠，`npm start` 也能啟動同一個開發伺服器。
 
 ```sh
 npm ci --ignore-scripts
-npm start
+npm run dev
 ```
 
 在根目錄建立 `.env.local`，填入 Firebase Console「專案設定 → 一般 → 你的應用程式」的 Web 設定：
@@ -39,7 +39,7 @@ REACT_APP_FIREBASE_PROJECT_ID=your-project-id
 REACT_APP_FIREBASE_APP_ID=your-app-id
 ```
 
-`src/firebase.ts` 仍保留其他舊環境變數的設定欄位，但這個版本不使用 Storage、RTDB 或 Analytics SDK。不要把服務帳戶私鑰放進 `REACT_APP_*`，這些值會被打包到瀏覽器。正式環境需啟用 Email／Password 登入，並將正式與測試網站網域加入 Authentication 的授權網域。
+`vite.config.mjs` 保留專案原本的 Firebase 環境變數前綴，所以現有 Vercel 設定可沿用。`src/firebase.ts` 仍保留舊設定欄位，應用程式目前使用 Authentication 與 Firestore。這些 Web 設定會被打包到瀏覽器，服務帳戶私鑰應保留在伺服器。正式環境需啟用 Email／Password 登入，並將正式與測試網站網域加入 Authentication 的授權網域。
 
 路由套件已從 React Router 6.4.2 更新至 6.30.6。新版移除了舊版 `@remix-run/router` 被列出的重新導向漏洞。npm 仍會列出部分 React Router 本身的公告，後續需要另行驗證第 7 版的相容性。
 
@@ -75,6 +75,8 @@ service firebase.storage {
 
 Vercel 若顯示 `Found invalid or discontinued Node.js Version: "16.x"`，表示在編譯前就被舊執行環境設定擋住。此版本以 `engines.node: "24.x"` 覆蓋舊設定；請部署包含此設定的新 commit。Vercel 的 Settings → Build and Deployment → Node.js Version 也建議同步設定為 24.x；尚未包含此修正的舊分支仍可能使用舊設定。版本覆蓋行為見 [Vercel 官方文件](https://vercel.com/docs/functions/runtimes/node-js/node-js-versions)。
 
+`vercel.json` 指定 Vite 建置、`dist` 輸出和單頁應用程式路由的回退設定。若想本機預覽正式建置的檔案，執行 `npm run build` 後執行 `npm run preview`。
+
 ## 新增協作成員
 
 成員先登入新版本，在 **Profile** 複製 **Member ID**，交給工作區擁有者。擁有者在工作區的成員頁輸入該 ID 新增。原本以 email 搜尋的方式已移除，避免公開私人使用者資料。既有成員不必重新加入工作區。
@@ -82,10 +84,11 @@ Vercel 若顯示 `Found invalid or discontinued Node.js Version: "16.x"`，表�
 ## 驗證
 
 ```sh
-npx tsc --noEmit
-npm test -- --watchAll=false --runInBand
+npm test
 npm run build
 ```
+
+`npm test` 會用 Vitest 執行一次前端測試，開發時可用 `npm run test:watch` 持續重跑。正式建置前會執行 TypeScript 型別檢查。
 
 Firestore 規則測試需要 Java 21；測試使用 `demo-goalkit-security` 與 `127.0.0.1:8088`，不需要正式專案帳密：
 

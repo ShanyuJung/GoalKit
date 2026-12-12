@@ -1,6 +1,6 @@
 import styled from "styled-components";
-import { ReactComponent as closeIcon } from "../../../../assets/close-svgrepo-com.svg";
-import { ReactComponent as ownerIcon } from "../../../../assets/user-svgrepo-com.svg";
+import closeIcon from "../../../../assets/close-svgrepo-com.svg?react";
+import ownerIcon from "../../../../assets/user-svgrepo-com.svg?react";
 import { MemberInterface } from "../../../../types";
 
 const OwnerContainer = styled.div`

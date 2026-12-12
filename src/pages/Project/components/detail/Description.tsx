@@ -1,7 +1,7 @@
 import { FormEvent, useRef, useState } from "react";
 import styled from "styled-components";
 import Swal from "sweetalert2";
-import { ReactComponent as descriptionIcon } from "../../../../assets/text-description-svgrepo-com.svg";
+import descriptionIcon from "../../../../assets/text-description-svgrepo-com.svg?react";
 
 const TextAreaWrapper = styled.div`
   margin: 10px;
