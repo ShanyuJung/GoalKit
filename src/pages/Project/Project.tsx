@@ -5,26 +5,24 @@ import {
   LoaderFunctionArgs,
   useLoaderData,
 } from "react-router-dom";
+import { authReady } from "../../utils/authReady";
 import { db } from "../../firebase";
 import {
   arrayRemove,
   arrayUnion,
-  collection,
   doc,
   getDoc,
-  getDocs,
   onSnapshot,
-  query,
   updateDoc,
-  where,
 } from "firebase/firestore";
+import { getMemberProfiles } from "../../utils/memberProfiles";
 import { useAuth } from "../../contexts/AuthContext";
 import CardDetail from "./components/detail/CardDetail";
 import CardFilter from "./components/CardFilter";
 import List from "./components/List";
 import Modal from "../../components/modal/Modal";
 import NewList from "./components/NewList";
-import OnlineMembers from "./components/OnlineMembers";
+import WorkspaceMembers from "./components/WorkspaceMembers";
 import { PrivateRoute } from "../../components/route/PrivateRoute";
 import ProjectSidebar from "./components/ProjectSidebar";
 import SidebarButton from "../../components/layout/sidebar/SidebarButton";
@@ -115,6 +113,7 @@ export const checkPermissionHandler = async ({
 }: LoaderFunctionArgs) => {
   if (!params.workspaceID || !params.projectID) return null;
   try {
+    await authReady();
     const workspaceRef = doc(db, "workspaces", params.workspaceID);
     const workspaceDocSnap = await getDoc(workspaceRef);
     if (!workspaceDocSnap.exists()) {
@@ -160,7 +159,6 @@ const Project = () => {
   const [project, setProject] =
     useState<ProjectInterface | undefined>(undefined);
   const [members, setMembers] = useState<MemberInterface[]>([]);
-  const [memberIDs, setMemberIDs] = useState<string[]>([]);
   const [isLoading, setIsLoading] = useState<boolean>(false);
   const [isShowSidebar, setIsShowSidebar] = useState<boolean>(true);
   const navigate = useNavigate();
@@ -318,7 +316,7 @@ const Project = () => {
 
     updateDataHandler(newList);
     const targetList = lists.find((list) => list.id === targetListID);
-    Swal.fire("Succeed!", `Move all cards to ${targetList?.title}`, "success");
+    Swal.fire({ titleText: "Succeed!", text: `Move all cards to ${targetList?.title}`, type: "success" });
   };
 
   const onCloseHandler = () => {
@@ -335,19 +333,7 @@ const Project = () => {
 
   useEffect(() => {
     const getMembersHandler = async (members: string[]) => {
-      if (members.length === 0) return;
-      const usersRef = collection(db, "users");
-      const userQ = query(usersRef, where("uid", "in", members));
-      const userQuerySnapshot = await getDocs(userQ);
-      const emptyMemberArr: MemberInterface[] = [];
-      const curMembers = produce(emptyMemberArr, (draftState) => {
-        userQuerySnapshot.forEach((doc) => {
-          const docData = doc.data() as MemberInterface;
-          draftState.push(docData);
-        });
-      });
-
-      setMembers(curMembers);
+      setMembers(await getMemberProfiles(members));
     };
 
     const projectsHandler = async () => {
@@ -369,7 +355,6 @@ const Project = () => {
           setIsLoading(true);
           setIsExist(true);
           setIsPermission(true);
-          setMemberIDs(response.members);
           await getMembersHandler(response.members);
         } catch {
           setIsLoading(false);
@@ -398,12 +383,16 @@ const Project = () => {
       } else {
         setIsExist(false);
       }
+    }, () => {
+      setIsPermission(false);
+      setProject(undefined);
+      setLists([]);
     });
 
     return () => {
       unsubscribe();
     };
-  }, [isPermission]);
+  }, [isPermission, projectID]);
 
   const renderProjectBoard = () => {
     return (
@@ -504,7 +493,7 @@ const Project = () => {
                 {project !== undefined && isPermission && project.title}
               </TitleWrapper>
               <CardFilter keyword={keyword} setKeyword={setKeyword} />
-              <OnlineMembers memberIDs={memberIDs} />
+              <WorkspaceMembers members={members} />
             </SubNavbar>
             <DragDropContext
               onDragEnd={onDragEndHandler}

@@ -1,70 +1,109 @@
 # GoalKit
 
-This project was built project with [`Create React App`](https://create-react-app.dev/) and [`TypeScript`](https://www.typescriptlang.org/)
+以 React、TypeScript 與 Firebase 建立的協作看板，提供工作區、卡片拖曳、成員指派、進度圖表及聊天室。
 
-**An online project management tool that makes users work more collaboratively and get more done**. GoalKit provides multiple types of tools including boards, lists, cards and charts that enable users to organize and prioritize their projects in an efficient, flexible and rewarding way.
+[開啟 GoalKit](https://goalkit-phi.vercel.app/)
 
-## Demo link
+![GoalKit 卡片拖曳示範](https://user-images.githubusercontent.com/96833101/208070909-7be399cb-f6ce-42ea-a66d-5fa9079b04f9.gif)
 
-> ### [Demo](https://goalkit-phi.vercel.app/)
->
-> Demo account: demo@email.com\
-> Demo password: qqqqqq
+## Spark 協作版本
 
-## Features
+本分支使用 Firebase Authentication（Email／Password）與 Cloud Firestore，移除前端對 Realtime Database 上線狀態、Storage 頭像上傳的依賴。頭像改為姓名首字，成員列顯示工作區成員，不代表正在上線。
 
-- [x] Instant co-editing
-- [x] Instant messaging
-- [x] Drag and drop
-- [x] Updated multiple different types of information
-- [x] Visualized data as chart
-- [x] Online status
-- [x] Authentication and private router
-- [x] Handled nested and immutable data
-- [x] Styled-Components
+- 保留原工作區、專案、卡片與成員 UID，沒有批次刪除或遷移雲端資料。
+- 只有工作區成員與擁有者能讀取工作區資料；成員能編輯、拖曳卡片，擁有者管理成員與建立專案。
+- `users/{uid}` 是私人資料，只允許本人單筆讀取及受限更新，禁止集合查詢。
+- `memberProfiles/{uid}` 只含 `uid`、`displayName`。已登入且知道 UID 的人可讀取單張名片，禁止列舉整個集合。這不是同工作區限定的保密名冊。
+- 登入或修改姓名時同步名片；舊成員尚未登入新版本時，顯示 `Member <UID 前六碼>`，原本卡片指派不變。
+- 聊天室監聽最近 50 則訊息，按 **Load older messages** 每次載入最多 50 則舊訊息。既有訊息不刪除。
 
-### `Instant co-editing`
+Spark 超過適用免費額度時可能無法使用服務，因此不代表能忽略資料權限或濫用風險。連結 Cloud Billing 帳戶會將專案升級為 Blaze；請保持 Spark 與未連結計費帳戶的狀態。服務額度與重設週期以 [Firebase 官方方案說明](https://firebase.google.com/docs/projects/billing/firebase-pricing-plans)為準。
 
-Fulfilled instant co-editing with [`onSnapshot API`](https://firebase.google.com/docs/firestore/query-data/listen) and solved conflict problems of instant co-editing
+## 本機開發
 
-### `Instant messaging`
+應用程式使用 Node.js 24（`package.json` 的 `engines.node` 固定為 `24.x`）。這是既有 Create React App 專案，依賴升級不包含在本次修復中。
 
-Fulfilled instant messaging feature between multiple users
+```sh
+npm ci --ignore-scripts
+npm start
+```
 
-### `Drag and drop`
+在根目錄建立 `.env.local`，填入 Firebase Console「專案設定 → 一般 → 你的應用程式」的 Web 設定：
 
-Implemented creating lists and cards feature, allowed users to edit position and order by `drag and drop` with [`React Beautiful DnD`](https://www.npmjs.com/package/react-beautiful-dnd)
+```dotenv
+REACT_APP_FIREBASE_API_KEY=your-web-api-key
+REACT_APP_FIREBASE_AUTH_DOMAIN=your-project.firebaseapp.com
+REACT_APP_FIREBASE_PROJECT_ID=your-project-id
+REACT_APP_FIREBASE_APP_ID=your-app-id
+```
 
-### `Updated multiple different types of information`
+`src/firebase.ts` 仍保留其他舊環境變數的設定欄位，但這個版本不使用 Storage、RTDB 或 Analytics SDK。不要把服務帳戶私鑰放進 `REACT_APP_*`，這些值會被打包到瀏覽器。正式環境需啟用 Email／Password 登入，並將正式與測試網站網域加入 Authentication 的授權網域。
 
-Handled updating multiple different types of information about task cards including date, tags, owners, todo lists and progress status by `useReducer`
+## Firebase 規則與部署
 
-### `Visualized data as chart`
+完整部署順序與 Git 流程見 [Git 流程與 Spark 恢復文件](docs/git-flow-and-spark-recovery.md)。規則與前端必須配套更新：**新規則會拒絕舊網站的 users 集合查詢及不設上限的聊天查詢**。
 
-Visualized task card information data as `Gantt charts`, `progress pie charts` and `distribution bar charts` with third-party libraries ([`gantt-task-react`](https://www.npmjs.com/package/gantt-task-react) , [`recharts`](https://www.npmjs.com/package/recharts))
+1. 在測試環境驗證此分支與根目錄 [firestore.rules](firestore.rules)。這份檔案供 Firestore 使用。
+2. 在 Firebase Console 的 Firestore Database → Rules 發布核對後的規則，再發布搭配的新前端；切換期間暫停操作。
+3. Realtime Database 與 Storage 維持下列拒絕規則。不要將 Firestore 規則貼到其他服務。
+4. 每位既有成員登入新版本一次，以建立自己的名片。
 
-### `Online status`
+Realtime Database：
 
-Used [`Realtime Database`](https://firebase.google.com/docs/database) and [`Cloud Functions`](https://firebase.google.com/docs/functions) for user online status management
+```json
+{ "rules": { ".read": false, ".write": false } }
+```
 
-### `Authentication and private router`
+Storage：
 
-Applied React and [`React Router`](https://reactrouter.com/en/main) for SPA and private route, and used [Firestore](https://firebase.google.com/docs/firestore) for data management
+```text
+rules_version = '2';
+service firebase.storage {
+  match /b/{bucket}/o {
+    match /{allPaths=**} {
+      allow read, write: if false;
+    }
+  }
+}
+```
 
-### `Handled nested and immutable data`
+不需要部署 `functions/`，該目錄保留歷史上線狀態同步程式。`firebase.json` 只設定 Firestore 規則與本機模擬器，不會啟用計費，也不會自動發布正式規則。Vercel 的環境變數與正式部署分支須在專案設定確認。
 
-Handled nested and immutable data by [`immer`](https://immerjs.github.io/immer/)
+Vercel 若顯示 `Found invalid or discontinued Node.js Version: "16.x"`，表示在編譯前就被舊執行環境設定擋住。此版本以 `engines.node: "24.x"` 覆蓋舊設定；請部署包含此設定的新 commit。Vercel 的 Settings → Build and Deployment → Node.js Version 也建議同步設定為 24.x；尚未包含此修正的舊分支仍可能使用舊設定。版本覆蓋行為見 [Vercel 官方文件](https://vercel.com/docs/functions/runtimes/node-js/node-js-versions)。
 
-### `Styled-Components`
+## 新增協作成員
 
-Implemented layout with [`Styled-Components`](https://styled-components.com/)
+成員先登入新版本，在 **Profile** 複製 **Member ID**，交給工作區擁有者。擁有者在工作區的成員頁輸入該 ID 新增。原本以 email 搜尋的方式已移除，避免公開私人使用者資料。既有成員不必重新加入工作區。
 
-![GoalKit_DnD_demo](https://user-images.githubusercontent.com/96833101/208070909-7be399cb-f6ce-42ea-a66d-5fa9079b04f9.gif)
+## 驗證
 
-## Function Map
+```sh
+npx tsc --noEmit
+npm test -- --watchAll=false --runInBand
+npm run build
+```
 
-<img width="1786" alt="GoalKit" src="https://user-images.githubusercontent.com/96833101/207826943-ea6315c8-37a3-464f-aa76-01c526e2376d.png">
+Firestore 規則測試需要 Java 21；測試使用 `demo-goalkit-security` 與 `127.0.0.1:8088`，不需要正式專案帳密：
 
-## Structure Diagram
+```sh
+cd tests/security
+npm ci --ignore-scripts
+npm test
+```
 
-<img width="800" alt="Structure Diagram" src="https://user-images.githubusercontent.com/96833101/207832175-7dd42700-2ed4-49f4-b97c-66240ea2f41c.png">
+測試涵蓋跨工作區存取、拖曳寫入、移除成員後撤權、私人資料與名片欄位限制、聊天作者與分頁限制，以及前端名片同步、舊資料 fallback、聊天切換與錯誤處理。
+
+## 已知限制
+
+- 每個工作區最多 100 位成員、100 個專案；每個專案最多 100 個清單、標籤與拖曳記錄；訊息最多 5000 字元，姓名最多 80 字元。超過限制的舊資料仍能讀取，但更新可能遭拒。
+- 專案清單與卡片仍以原有陣列寫回，沒有完成每個巢狀欄位的深層驗證，也未解決所有同時編輯覆寫問題。
+- 公開 demo 帳號的使用者共享同一 UID，不能把彼此當成獨立安全身分，請勿放入私人資料。
+- 免費配額可能被耗盡；本次沒有加入完整防濫用機制，也沒有全面升級舊套件。
+- 本機測試通過不等於正式環境已發布；正式驗收仍需核對部署版本與雲端規則。
+
+## 歷史設計圖
+
+下列圖表記錄舊版架構，其中的上線狀態同步已在 Spark 版本移除。
+
+- [功能圖](https://user-images.githubusercontent.com/96833101/207826943-ea6315c8-37a3-464f-aa76-01c526e2376d.png)
+- [架構圖](https://user-images.githubusercontent.com/96833101/207832175-7dd42700-2ed4-49f4-b97c-66240ea2f41c.png)
