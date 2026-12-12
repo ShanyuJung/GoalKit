@@ -2,6 +2,10 @@
 
 以 React、TypeScript 與 Firebase 建立的協作看板，提供工作區、卡片拖曳、成員指派、進度圖表及聊天室。
 
+[開啟 GoalKit](https://goalkit-phi.vercel.app/)
+
+![GoalKit 卡片拖曳示範](https://user-images.githubusercontent.com/96833101/208070909-7be399cb-f6ce-42ea-a66d-5fa9079b04f9.gif)
+
 ## Spark 協作版本
 
 本分支使用 Firebase Authentication（Email／Password）與 Cloud Firestore，移除前端對 Realtime Database 上線狀態、Storage 頭像上傳的依賴。頭像改為姓名首字，成員列顯示工作區成員，不代表正在上線。
@@ -96,3 +100,10 @@ npm test
 - 公開 demo 帳號的使用者共享同一 UID，不能把彼此當成獨立安全身分，請勿放入私人資料。
 - 免費配額可能被耗盡；本次沒有加入完整防濫用機制，也沒有全面升級舊套件。
 - 本機測試通過不等於正式環境已發布；正式驗收仍需核對部署版本與雲端規則。
+
+## 歷史設計圖
+
+下列圖表記錄舊版架構，其中的上線狀態同步已在 Spark 版本移除。
+
+- [功能圖](https://user-images.githubusercontent.com/96833101/207826943-ea6315c8-37a3-464f-aa76-01c526e2376d.png)
+- [架構圖](https://user-images.githubusercontent.com/96833101/207832175-7dd42700-2ed4-49f4-b97c-66240ea2f41c.png)
