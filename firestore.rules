@@ -1,0 +1,109 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() {
+      return request.auth != null;
+    }
+    function workspaceAccess(workspaceId) {
+      let workspace = get(/databases/$(database)/documents/workspaces/$(workspaceId)).data;
+      return signedIn() && (
+        workspace.owner == request.auth.uid || request.auth.uid in workspace.members
+      );
+    }
+    function workspaceOwner(workspaceId) {
+      return signedIn() && get(
+        /databases/$(database)/documents/workspaces/$(workspaceId)
+      ).data.owner == request.auth.uid;
+    }
+
+    match /workspaces/{workspaceId} {
+      allow read: if signedIn() && (
+        resource.data.owner == request.auth.uid || request.auth.uid in resource.data.members
+      );
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(['id', 'owner', 'title', 'projects', 'members'])
+        && request.resource.data.id == workspaceId
+        && request.resource.data.owner == request.auth.uid
+        && request.resource.data.members == [request.auth.uid]
+        && request.resource.data.projects == []
+        && request.resource.data.title is string
+        && request.resource.data.title.size() > 0
+        && request.resource.data.title.size() <= 100;
+      allow update: if signedIn() && resource.data.owner == request.auth.uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['title', 'projects', 'members'])
+        && request.resource.data.members is list
+        && request.resource.data.members.size() <= 100
+        && resource.data.owner in request.resource.data.members
+        && request.resource.data.projects is list
+        && request.resource.data.projects.size() <= 100
+        && request.resource.data.title is string
+        && request.resource.data.title.size() > 0
+        && request.resource.data.title.size() <= 100;
+    }
+
+    match /projects/{projectId} {
+      allow read: if workspaceAccess(resource.data.workspaceID);
+      allow create: if workspaceOwner(request.resource.data.workspaceID)
+        && request.resource.data.keys().hasOnly(['id', 'workspaceID', 'title', 'lists'])
+        && request.resource.data.id == projectId
+        && request.resource.data.lists == []
+        && request.resource.data.title is string
+        && request.resource.data.title.size() > 0
+        && request.resource.data.title.size() <= 100;
+      allow update: if workspaceAccess(resource.data.workspaceID)
+        && request.resource.data.diff(resource.data).affectedKeys()
+          .hasOnly(['lists', 'tags', 'draggingLists', 'draggingCards'])
+        && request.resource.data.lists is list
+        && request.resource.data.lists.size() <= 100
+        && request.resource.data.get('tags', []) is list
+        && request.resource.data.get('tags', []).size() <= 100
+        && request.resource.data.get('draggingLists', []) is list
+        && request.resource.data.get('draggingLists', []).size() <= 100
+        && request.resource.data.get('draggingCards', []) is list
+        && request.resource.data.get('draggingCards', []).size() <= 100;
+    }
+
+    match /chatRooms/{workspaceId} {
+      allow read: if workspaceAccess(workspaceId);
+      allow create: if workspaceOwner(workspaceId)
+        && request.resource.data.keys().hasOnly(['message'])
+        && request.resource.data.message == 'create room succeed.';
+      match /messages/{messageId} {
+        allow get: if workspaceAccess(workspaceId);
+        allow list: if workspaceAccess(workspaceId) && request.query.limit <= 50;
+        allow create: if workspaceAccess(workspaceId)
+          && request.resource.data.keys().hasOnly(['id', 'userID', 'time', 'message'])
+          && request.resource.data.id == messageId
+          && request.resource.data.userID == request.auth.uid
+          && request.resource.data.time == request.time
+          && request.resource.data.message is string
+          && request.resource.data.message.size() > 0
+          && request.resource.data.message.size() <= 5000;
+      }
+    }
+
+    function validProfile(uid) {
+      return request.resource.data.uid == uid
+        && request.resource.data.displayName is string
+        && request.resource.data.displayName.size() > 0
+        && request.resource.data.displayName.size() <= 80;
+    }
+    match /users/{uid} {
+      allow get: if signedIn() && request.auth.uid == uid;
+      allow create: if signedIn() && request.auth.uid == uid && validProfile(uid)
+        && request.resource.data.keys().hasOnly(['uid', 'email', 'displayName'])
+        && request.resource.data.email == request.auth.token.email;
+      allow update: if signedIn() && request.auth.uid == uid && validProfile(uid)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['uid', 'email', 'displayName'])
+        && request.resource.data.email == request.auth.token.email;
+    }
+    match /memberProfiles/{uid} {
+      allow get: if signedIn();
+      allow create, update: if signedIn() && request.auth.uid == uid && validProfile(uid)
+        && request.resource.data.keys().hasOnly(['uid', 'displayName']);
+    }
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
