@@ -1,5 +1,6 @@
 const {readFileSync} = require('node:fs');
 const {test, before, beforeEach, after} = require('node:test');
+const {deepStrictEqual} = require('node:assert/strict');
 const {initializeTestEnvironment, assertSucceeds, assertFails} = require('@firebase/rules-unit-testing');
 const {doc, collection, setDoc, getDoc, getDocs, updateDoc, deleteDoc, query, where, orderBy, limit, startAfter, arrayUnion, arrayRemove, serverTimestamp} = require('firebase/firestore');
 let env;
@@ -43,6 +44,13 @@ test('member card editing and both drag start/end payloads succeed', async () =>
     await assertSucceeds(updateDoc(ref,{[key]:arrayRemove(value)}));
   }
   await assertSucceeds(updateDoc(ref,{tags:[{id:'tag',title:'Tag',colorCode:'#fff'}]}));
+  const reorderedLists = [
+    {id:'l1',title:'List',cards:[]},
+    {id:'l2',title:'Done',cards:[{id:'c1',title:'Card',description:'Edited'}]},
+  ];
+  await assertSucceeds(updateDoc(ref,{lists:reorderedLists}));
+  const reloadedProject = await assertSucceeds(getDoc(doc(dbFor('member'),'projects/pa')));
+  deepStrictEqual(reloadedProject.data().lists,reorderedLists);
 });
 test('member cannot move project to another workspace, spoof id or delete it', async () => {
   const ref=doc(dbFor('member'),'projects/pa');
@@ -58,10 +66,22 @@ test('only owner manages members and cannot remove owner or transfer ownership',
   await assertFails(updateDoc(ref,{owner:'member'}));
   await assertFails(updateDoc(ref,{members:['member']}));
 });
-test('removed member loses project access', async () => {
-  await updateDoc(doc(dbFor('owner'),'workspaces/a'),{members:['owner']});
-  await assertFails(getDoc(doc(dbFor('member'),'projects/pa')));
-  await assertFails(updateDoc(doc(dbFor('member'),'projects/pa'),{lists:[]}));
+test('owner can grant and revoke workspace, project and chat access', async () => {
+  const workspace = doc(dbFor('owner'),'workspaces/a');
+  const newMemberDb = dbFor('new-member');
+  const newMemberWorkspace = doc(newMemberDb,'workspaces/a');
+  const project = doc(newMemberDb,'projects/pa');
+  const chat = query(collection(newMemberDb,'chatRooms/a/messages'),orderBy('time','desc'),limit(50));
+  await assertFails(getDoc(newMemberWorkspace));
+  await assertSucceeds(updateDoc(workspace,{members:arrayUnion('new-member')}));
+  await assertSucceeds(getDoc(newMemberWorkspace));
+  await assertSucceeds(getDoc(project));
+  await assertSucceeds(getDocs(chat));
+  await assertSucceeds(updateDoc(workspace,{members:arrayRemove('new-member')}));
+  await assertFails(getDoc(newMemberWorkspace));
+  await assertFails(getDoc(project));
+  await assertFails(updateDoc(project,{lists:[]}));
+  await assertFails(getDocs(chat));
 });
 test('workspace and chat room creation match original client sequence', async () => {
   const db=dbFor('member');
