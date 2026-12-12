@@ -5,8 +5,9 @@ import {
   useParams,
   LoaderFunctionArgs,
 } from "react-router-dom";
+import { firestoreErrorMessage } from "../../utils/firestoreErrorMessage";
 import { authReady } from "../../utils/authReady";
-import { useChatMessages } from "./useChatMessages";
+import { useWorkspaceChat } from "./useChatMessages";
 import { db } from "../../firebase";
 import {
   getDoc,
@@ -410,22 +411,9 @@ export const getProjectsHandler = async ({ params }: LoaderFunctionArgs) => {
     }
     Swal.fire("Error", "Workspace is not exist!", "warning");
     return null;
-  } catch (e) {
-    if (e instanceof Error) {
-      if (e.message === "Missing or insufficient permissions.") {
-        Swal.fire(
-          "Authentication Error!",
-          "Please login before start your work.",
-          "warning"
-        );
-        return;
-      }
-    }
-    Swal.fire(
-      "Failed to connect server!",
-      "Please check your internet connection and try again later.",
-      "warning"
-    );
+  } catch (error) {
+    Swal.fire("Could not load the workspace", firestoreErrorMessage(error), "warning");
+    return null;
   }
 };
 
@@ -438,7 +426,6 @@ const Workspace = () => {
   const [ownerID, setOwnerID] = useState<string>("");
   const [title, setTitle] = useState<string>("");
   const [isShowSidebar, setIsShowSidebar] = useState<boolean>(true);
-  const [isShowChatRoom, setIsShowChatRoom] = useState<boolean>(false);
   const memberRef = useRef<HTMLInputElement>(null);
   const messageRef = useRef<HTMLInputElement>(null);
   const chatRoomRef = useRef<null | HTMLDivElement>(null);
@@ -446,7 +433,8 @@ const Workspace = () => {
   const [isSending, setIsSending] = useState<boolean>(false);
   const navigate = useNavigate();
   const { workspaceID } = useParams();
-  const { messages, hasOlder, loadingOlder, loadOlder, chatError } = useChatMessages(workspaceID, isPermission);
+  const { messages, hasOlder, loadingOlder, loadOlder, chatError, isOpen: isShowChatRoom, toggleChat, closeChat } =
+    useWorkspaceChat(workspaceID, isPermission);
   const { currentUser } = useAuth();
   const response = useLoaderData() as Response | null;
 
@@ -602,14 +590,10 @@ const Workspace = () => {
         time: serverTimestamp(),
         id: newId,
       });
-    } catch {
-      Swal.fire(
-        "Failed to send message",
-        "Please check your internet connection and try again later",
-        "warning"
-      );
+      if (messageRef.current?.value.trim() === newMessage) messageRef.current.value = "";
+    } catch (error) {
+      Swal.fire("Failed to send message", firestoreErrorMessage(error), "warning");
     }
-    messageRef.current.value = "";
     setIsSending(false);
   };
 
@@ -637,13 +621,9 @@ const Workspace = () => {
           setTitle(response.title);
           setOwnerID(response.owner);
           await getMemberInfo(response.members);
-        } catch {
+        } catch (error) {
           setIsLoading(false);
-          Swal.fire(
-            "Failed to fetch data",
-            "Please check your internet connection and try again later",
-            "warning"
-          );
+          Swal.fire("Could not load workspace members", firestoreErrorMessage(error), "warning");
         }
         setIsLoading(false);
       }
@@ -767,9 +747,7 @@ const Workspace = () => {
       <ChatRoomWrapper>
         <ChatRoomHeader>{`Chatroom of ${title}`}</ChatRoomHeader>
         <CloseButton
-          onClick={() => {
-            setIsShowChatRoom(false);
-          }}
+          onClick={closeChat}
         />
         <MessageArea>
           {chatError && <p role="alert">Chat could not be loaded. Check your access or connection and reload.</p>}
@@ -820,7 +798,7 @@ const Workspace = () => {
           isShow={isShowSidebar}
           contentType={contentType}
           setContentType={setContentType}
-          setIsShowChatRoom={setIsShowChatRoom}
+          onToggleChat={toggleChat}
           onClose={() => {
             setIsShowSidebar((prevIsShowSidebar) => !prevIsShowSidebar);
           }}

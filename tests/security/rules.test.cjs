@@ -1,7 +1,8 @@
 const {readFileSync} = require('node:fs');
 const {test, before, beforeEach, after} = require('node:test');
+const {deepStrictEqual} = require('node:assert/strict');
 const {initializeTestEnvironment, assertSucceeds, assertFails} = require('@firebase/rules-unit-testing');
-const {doc, collection, setDoc, getDoc, getDocs, updateDoc, deleteDoc, query, where, orderBy, limit, startAfter, arrayUnion, arrayRemove, serverTimestamp} = require('firebase/firestore');
+const {doc, collection, setDoc, getDoc, getDocs, updateDoc, deleteDoc, query, where, orderBy, limit, startAfter, arrayUnion, arrayRemove, serverTimestamp, runTransaction} = require('firebase/firestore');
 let env;
 before(async () => {
   env = await initializeTestEnvironment({projectId:'demo-goalkit-security', firestore:{host:'127.0.0.1', port:8088, rules:readFileSync('../../firestore.rules','utf8')}});
@@ -36,13 +37,48 @@ test('members can read project; outsiders cannot read or mutate it', async () =>
   await assertFails(updateDoc(doc(dbFor('outsider'),'projects/pa'),{lists:[]}));
 });
 test('member card editing and both drag start/end payloads succeed', async () => {
-  const ref=doc(dbFor('member'),'projects/pa');
+  const member=dbFor('member');
+  const ref=doc(member,'projects/pa');
   await assertSucceeds(updateDoc(ref,{lists:[{id:'l1',title:'List',cards:[{id:'c1',title:'Card',description:'Edited'}]}]}));
-  for(const [key,value] of [['draggingCards',{cardID:'c1',displayName:'Member'}],['draggingLists',{listID:'l1',displayName:'Member'}]]) {
-    await assertSucceeds(updateDoc(ref,{[key]:arrayUnion(value)}));
-    await assertSucceeds(updateDoc(ref,{[key]:arrayRemove(value)}));
-  }
   await assertSucceeds(updateDoc(ref,{tags:[{id:'tag',title:'Tag',colorCode:'#fff'}]}));
+  const reorderedLists = [
+    {id:'l1',title:'List',cards:[]},
+    {id:'l2',title:'Done',cards:[{id:'c1',title:'Card',description:'Edited'}]},
+  ];
+  const drops = [
+    ['draggingCards',{cardID:'c1',displayName:'Member'},reorderedLists],
+    ['draggingLists',{listID:'l1',displayName:'Member'},[...reorderedLists].reverse()],
+  ];
+  for(const [key,marker,lists] of drops) {
+    await assertSucceeds(updateDoc(ref,{[key]:arrayUnion(marker)}));
+    await assertSucceeds(runTransaction(member,async transaction => {
+      await transaction.get(ref);
+      transaction.update(ref,{lists,[key]:arrayRemove(marker)});
+    }));
+    const result = await assertSucceeds(getDoc(doc(dbFor('member'),'projects/pa')));
+    deepStrictEqual(result.data().lists,lists);
+    deepStrictEqual(result.data()[key],[]);
+  }
+});
+test('owner and member can save different card edits in concurrent transactions', async () => {
+  const owner = dbFor('owner');
+  const member = dbFor('member');
+  await updateDoc(doc(owner,'projects/pa'), {lists:[
+    {id:'list',title:'List',cards:[{id:'a',title:'A'},{id:'b',title:'B'}]},
+  ]});
+
+  const editTitle = (db, id, title) => runTransaction(db, async transaction => {
+    const ref = doc(db,'projects/pa');
+    const {lists} = (await transaction.get(ref)).data();
+    transaction.update(ref, {lists:lists.map(list => ({
+      ...list,
+      cards:list.cards.map(card => card.id === id ? {...card,title} : card),
+    }))});
+  });
+
+  await assertSucceeds(Promise.all([editTitle(owner,'a','A edited'),editTitle(member,'b','B edited')]));
+  const result = await getDoc(doc(dbFor('member'),'projects/pa'));
+  deepStrictEqual(result.data().lists[0].cards,[{id:'a',title:'A edited'},{id:'b',title:'B edited'}]);
 });
 test('member cannot move project to another workspace, spoof id or delete it', async () => {
   const ref=doc(dbFor('member'),'projects/pa');
@@ -58,10 +94,22 @@ test('only owner manages members and cannot remove owner or transfer ownership',
   await assertFails(updateDoc(ref,{owner:'member'}));
   await assertFails(updateDoc(ref,{members:['member']}));
 });
-test('removed member loses project access', async () => {
-  await updateDoc(doc(dbFor('owner'),'workspaces/a'),{members:['owner']});
-  await assertFails(getDoc(doc(dbFor('member'),'projects/pa')));
-  await assertFails(updateDoc(doc(dbFor('member'),'projects/pa'),{lists:[]}));
+test('owner can grant and revoke workspace, project and chat access', async () => {
+  const workspace = doc(dbFor('owner'),'workspaces/a');
+  const newMemberDb = dbFor('new-member');
+  const newMemberWorkspace = doc(newMemberDb,'workspaces/a');
+  const project = doc(newMemberDb,'projects/pa');
+  const chat = query(collection(newMemberDb,'chatRooms/a/messages'),orderBy('time','desc'),limit(50));
+  await assertFails(getDoc(newMemberWorkspace));
+  await assertSucceeds(updateDoc(workspace,{members:arrayUnion('new-member')}));
+  await assertSucceeds(getDoc(newMemberWorkspace));
+  await assertSucceeds(getDoc(project));
+  await assertSucceeds(getDocs(chat));
+  await assertSucceeds(updateDoc(workspace,{members:arrayRemove('new-member')}));
+  await assertFails(getDoc(newMemberWorkspace));
+  await assertFails(getDoc(project));
+  await assertFails(updateDoc(project,{lists:[]}));
+  await assertFails(getDocs(chat));
 });
 test('workspace and chat room creation match original client sequence', async () => {
   const db=dbFor('member');

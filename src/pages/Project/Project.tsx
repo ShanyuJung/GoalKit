@@ -1,22 +1,24 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   useNavigate,
   useParams,
   LoaderFunctionArgs,
   useLoaderData,
 } from "react-router-dom";
+import { firestoreErrorMessage } from "../../utils/firestoreErrorMessage";
 import { authReady } from "../../utils/authReady";
 import { db } from "../../firebase";
 import {
-  arrayRemove,
-  arrayUnion,
   doc,
   getDoc,
   onSnapshot,
-  updateDoc,
 } from "firebase/firestore";
 import { getMemberProfiles } from "../../utils/memberProfiles";
 import { useAuth } from "../../contexts/AuthContext";
+import { BoardAction, applyBoardAction } from "./boardActions";
+import { updateProjectLists } from "./updateProjectLists";
+import { prepareBoardDrag } from "./boardDrag";
+import { FinishDrag, startBoardDrag } from "./saveBoardDrag";
 import CardDetail from "./components/detail/CardDetail";
 import CardFilter from "./components/CardFilter";
 import List from "./components/List";
@@ -27,7 +29,6 @@ import { PrivateRoute } from "../../components/route/PrivateRoute";
 import ProjectSidebar from "./components/ProjectSidebar";
 import SidebarButton from "../../components/layout/sidebar/SidebarButton";
 import styled from "styled-components";
-import produce from "immer";
 import Swal from "sweetalert2";
 import {
   DragDropContext,
@@ -132,30 +133,19 @@ export const checkPermissionHandler = async ({
 
     const response = workspaceResponse;
     return response;
-  } catch (e) {
-    if (
-      e instanceof Error &&
-      e.message === "Missing or insufficient permissions."
-    ) {
-      Swal.fire(
-        "Authentication Error!",
-        "Please login before start your work.",
-        "warning"
-      );
-      return;
-    }
-    Swal.fire(
-      "Failed to connect server!",
-      "Please check your internet connection and try again later",
-      "warning"
-    );
+  } catch (error) {
+    Swal.fire("Could not open the project", firestoreErrorMessage(error), "warning");
+    return null;
   }
 };
 
 const Project = () => {
   const [isExist, setIsExist] = useState<boolean | undefined>(undefined);
   const [isPermission, setIsPermission] = useState<boolean>(false);
+  const [boardError, setBoardError] = useState<{ projectID: string; text: string }>();
   const [lists, setLists] = useState<ListInterface[]>([]);
+  const latestLists = useRef<ListInterface[]>([]);
+  const activeDrag = useRef<{ id: string; visible: ListInterface[]; finish: FinishDrag; ending?: boolean }>();
   const [project, setProject] =
     useState<ProjectInterface | undefined>(undefined);
   const [members, setMembers] = useState<MemberInterface[]>([]);
@@ -168,155 +158,65 @@ const Project = () => {
   const [keyword, setKeyword] = useState<string>("");
   const [isFiltered, setIsFiltered] = useState<boolean>(false);
 
-  const updateDataHandler = async (newList: ListInterface[]) => {
-    if (!projectID || isLoading) return;
-
+  const saveBoardAction = async (action: BoardAction) => {
+    if (!projectID) return false;
     try {
+      await updateProjectLists(projectID, current => applyBoardAction(current, action));
+      return true;
+    } catch (error) {
+      const message = firestoreErrorMessage(error, error instanceof Error ? error.message : "Please try again.");
+      Swal.fire({ titleText: "Could not save the change", text: message, type: "warning" });
+      return false;
+    }
+  };
+
+  const onDragStartHandler = (result: DragStart) => {
+    if (!projectID || !currentUser || isLoading || activeDrag.current) return;
+    const finish = startBoardDrag(projectID, result.draggableId, result.type, currentUser.displayName);
+    if (finish) activeDrag.current = { id: result.draggableId, visible: lists, finish };
+  };
+
+  const onDragEndHandler = async (result: DropResult) => {
+    const drag = activeDrag.current;
+    if (!drag || drag.ending || drag.id !== result.draggableId) return;
+    drag.ending = true;
+    const move = prepareBoardDrag(drag.visible, result);
+    if (move) {
+      const optimisticLists = move(latestLists.current);
+      if (optimisticLists) setLists(optimisticLists);
       setIsLoading(true);
-      const projectRef = doc(db, "projects", projectID);
-      await updateDoc(projectRef, { lists: newList });
-    } catch {
-      Swal.fire("Something went wrong!", "Please try again later", "warning");
     }
-    setIsLoading(false);
-  };
-
-  const isDraggingHandler = async ({ draggableId, type }: DragStart) => {
-    if (!projectID || isLoading || !currentUser) return;
-    const projectRef = doc(db, "projects", projectID);
-    if (type === "BOARD") {
-      const draggingObj = {
-        listID: draggableId,
-        displayName: currentUser.displayName,
-      };
-      await updateDoc(projectRef, { draggingLists: arrayUnion(draggingObj) });
-    }
-    if (type === "LIST") {
-      const draggingObj = {
-        cardID: draggableId,
-        displayName: currentUser.displayName,
-      };
-      await updateDoc(projectRef, { draggingCards: arrayUnion(draggingObj) });
-    }
-  };
-
-  const isDroppedHandler = async (draggableId: string, type: string) => {
-    if (!projectID || isLoading || !currentUser) return;
-    const projectRef = doc(db, "projects", projectID);
-    if (type === "BOARD") {
-      const draggingObj = {
-        listID: draggableId,
-        displayName: currentUser.displayName,
-      };
-      await updateDoc(projectRef, { draggingLists: arrayRemove(draggingObj) });
-    }
-    if (type === "LIST") {
-      const draggingObj = {
-        cardID: draggableId,
-        displayName: currentUser.displayName,
-      };
-      await updateDoc(projectRef, { draggingCards: arrayRemove(draggingObj) });
-    }
-  };
-
-  const onDragEndHandler = (result: DropResult) => {
-    const { source, destination, draggableId } = result;
-    isDroppedHandler(draggableId, result.type);
-    if (!destination || isLoading) return;
 
     try {
-      if (result.type === "BOARD") {
-        const newLists = produce(lists, (draftState) => {
-          const [newOrder] = draftState.splice(source.index, 1);
-          draftState.splice(destination.index, 0, newOrder);
-        });
-        setLists(newLists);
-        updateDataHandler(newLists);
+      await drag.finish(move ?? undefined);
+    } catch (error) {
+      const title = move ? "Could not save the move" : "Could not clear the drag indicator";
+      Swal.fire(title, firestoreErrorMessage(error, "The board may have changed. Please try again."), "warning");
+    } finally {
+      if (activeDrag.current === drag) {
+        activeDrag.current = undefined;
+        setLists(latestLists.current);
       }
-
-      if (result.type === "LIST") {
-        const newLists = produce(lists, (draftState) => {
-          const prevListIndex = draftState.findIndex((item) => {
-            return item.id === source.droppableId;
-          });
-          const newListIndex = draftState.findIndex((item) => {
-            return item.id === destination.droppableId;
-          });
-
-          const [newOrder] = draftState[prevListIndex].cards.splice(
-            source.index,
-            1
-          );
-          draftState[newListIndex].cards.splice(destination.index, 0, newOrder);
-        });
-        setLists(newLists);
-        updateDataHandler(newLists);
-      }
-    } catch {
-      Swal.fire("Something went wrong!", "Please, try again later.", "warning");
+      if (move) setIsLoading(false);
     }
   };
 
-  const newCardHandler = (newCardTitle: string, parentID: string) => {
-    const newId = uuidv4();
-    const newCard = { id: newId, title: newCardTitle };
-    const newLists = produce(lists, (draftState) => {
-      const listIndex = lists.findIndex((item) => item.id === parentID);
-      draftState[listIndex].cards.push(newCard);
-    });
+  const newCardHandler = (title: string, listID: string) =>
+    saveBoardAction({ type: "addCard", listID, card: { id: uuidv4(), title } });
 
-    updateDataHandler(newLists);
-  };
+  const newListHandler = (title: string) =>
+    saveBoardAction({ type: "addList", list: { id: uuidv4(), title, cards: [] } });
 
-  const newListHandler = (newListTitle: string) => {
-    const newId = uuidv4();
-    const newList = { id: newId, title: newListTitle, cards: [] };
-    const newLists = produce(lists, (draftState) => {
-      draftState.push(newList);
-    });
+  const deleteCardHandler = (cardID: string) =>
+    saveBoardAction({ type: "deleteCard", cardID });
 
-    updateDataHandler(newLists);
-  };
+  const deleteListHandler = (listID: string, cardIDs: string[]) =>
+    saveBoardAction({ type: "deleteList", listID, cardIDs });
 
-  const deleteCardHandler = async (targetCardID: string) => {
-    const parentIndex = lists.findIndex((list) => {
-      return list.cards.find((card) => card.id === targetCardID);
-    });
-    const targetIndex = lists[parentIndex].cards.findIndex((card) => {
-      return card.id === targetCardID;
-    });
-
-    const newLists = produce(lists, (draftState) => {
-      draftState[parentIndex].cards.splice(targetIndex, 1);
-    });
-
-    updateDataHandler(newLists);
-  };
-
-  const deleteListHandler = (targetListID: string) => {
-    const newLists = produce(lists, (draftState) => {
-      const deleteListIndex = draftState.findIndex(
-        (list) => list.id === targetListID
-      );
-      draftState.splice(deleteListIndex, 1);
-    });
-
-    updateDataHandler(newLists);
-  };
-
-  const moveAllCardsHandler = (curListID: string, targetListID: string) => {
-    const newList = produce(lists, (draftState) => {
-      const curIndex = draftState.findIndex((list) => list.id === curListID);
-      const targetIndex = draftState.findIndex(
-        (list) => list.id === targetListID
-      );
-      draftState[curIndex].cards = [];
-      draftState[targetIndex].cards.push(...lists[curIndex].cards);
-    });
-
-    updateDataHandler(newList);
-    const targetList = lists.find((list) => list.id === targetListID);
-    Swal.fire({ titleText: "Succeed!", text: `Move all cards to ${targetList?.title}`, type: "success" });
+  const moveAllCardsHandler = async (fromID: string, toID: string) => {
+    if (await saveBoardAction({ type: "moveAll", fromID, toID })) {
+      Swal.fire("Cards moved", "The cards were moved to the selected list.", "success");
+    }
   };
 
   const onCloseHandler = () => {
@@ -356,13 +256,9 @@ const Project = () => {
           setIsExist(true);
           setIsPermission(true);
           await getMembersHandler(response.members);
-        } catch {
+        } catch (error) {
           setIsLoading(false);
-          Swal.fire(
-            "Failed to fetch data",
-            "Please check your internet connection and try again later",
-            "warning"
-          );
+          Swal.fire("Could not load workspace members", firestoreErrorMessage(error), "warning");
         }
         setIsLoading(false);
       }
@@ -374,22 +270,33 @@ const Project = () => {
   useEffect(() => {
     if (!projectID || !isPermission) return;
     const projectRef = doc(db, "projects", projectID);
+    const stopActiveDrag = () => {
+      const drag = activeDrag.current;
+      activeDrag.current = undefined;
+      if (drag && !drag.ending) void drag.finish().catch(() => undefined);
+    };
     const unsubscribe = onSnapshot(projectRef, (snapshot) => {
+      setBoardError(undefined);
       if (snapshot.data()) {
         setIsExist(true);
         const newProject = snapshot.data() as ProjectInterface;
         setProject(newProject);
-        setLists(snapshot.data()?.lists);
+        latestLists.current = newProject.lists;
+        if (!activeDrag.current) setLists(newProject.lists);
       } else {
         setIsExist(false);
       }
-    }, () => {
+    }, error => {
+      setBoardError({ projectID, text: firestoreErrorMessage(error) });
       setIsPermission(false);
       setProject(undefined);
+      latestLists.current = [];
+      stopActiveDrag();
       setLists([]);
     });
 
     return () => {
+      stopActiveDrag();
       unsubscribe();
     };
   }, [isPermission, projectID]);
@@ -412,6 +319,7 @@ const Project = () => {
                       draggableId={list.id}
                       index={index}
                       isDragDisabled={
+                        isLoading ||
                         isFiltered ||
                         project?.draggingLists?.some(
                           (draggingList) => draggingList.listID === list.id
@@ -442,6 +350,7 @@ const Project = () => {
                             lists={lists}
                             moveAllCardsHandler={moveAllCardsHandler}
                             isFilter={isFiltered}
+                            isSaving={isLoading}
                             keyword={keyword}
                           />
                         </div>
@@ -497,13 +406,14 @@ const Project = () => {
             </SubNavbar>
             <DragDropContext
               onDragEnd={onDragEndHandler}
-              onDragStart={isDraggingHandler}
+              onDragStart={onDragStartHandler}
             >
               {isExist && isPermission && renderProjectBoard()}
               {isExist === false && (
                 <ErrorText>Project is not exist.</ErrorText>
               )}
-              {isExist && !isPermission && (
+              {boardError && boardError.projectID === projectID && <ErrorText role="alert">{boardError.text}</ErrorText>}
+              {isExist && !isPermission && boardError?.projectID !== projectID && (
                 <ErrorText>
                   You do not have permission to enter this workspace.
                 </ErrorText>
