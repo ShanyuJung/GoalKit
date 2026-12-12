@@ -37,20 +37,28 @@ test('members can read project; outsiders cannot read or mutate it', async () =>
   await assertFails(updateDoc(doc(dbFor('outsider'),'projects/pa'),{lists:[]}));
 });
 test('member card editing and both drag start/end payloads succeed', async () => {
-  const ref=doc(dbFor('member'),'projects/pa');
+  const member=dbFor('member');
+  const ref=doc(member,'projects/pa');
   await assertSucceeds(updateDoc(ref,{lists:[{id:'l1',title:'List',cards:[{id:'c1',title:'Card',description:'Edited'}]}]}));
-  for(const [key,value] of [['draggingCards',{cardID:'c1',displayName:'Member'}],['draggingLists',{listID:'l1',displayName:'Member'}]]) {
-    await assertSucceeds(updateDoc(ref,{[key]:arrayUnion(value)}));
-    await assertSucceeds(updateDoc(ref,{[key]:arrayRemove(value)}));
-  }
   await assertSucceeds(updateDoc(ref,{tags:[{id:'tag',title:'Tag',colorCode:'#fff'}]}));
   const reorderedLists = [
     {id:'l1',title:'List',cards:[]},
     {id:'l2',title:'Done',cards:[{id:'c1',title:'Card',description:'Edited'}]},
   ];
-  await assertSucceeds(updateDoc(ref,{lists:reorderedLists}));
-  const reloadedProject = await assertSucceeds(getDoc(doc(dbFor('member'),'projects/pa')));
-  deepStrictEqual(reloadedProject.data().lists,reorderedLists);
+  const drops = [
+    ['draggingCards',{cardID:'c1',displayName:'Member'},reorderedLists],
+    ['draggingLists',{listID:'l1',displayName:'Member'},[...reorderedLists].reverse()],
+  ];
+  for(const [key,marker,lists] of drops) {
+    await assertSucceeds(updateDoc(ref,{[key]:arrayUnion(marker)}));
+    await assertSucceeds(runTransaction(member,async transaction => {
+      await transaction.get(ref);
+      transaction.update(ref,{lists,[key]:arrayRemove(marker)});
+    }));
+    const result = await assertSucceeds(getDoc(doc(dbFor('member'),'projects/pa')));
+    deepStrictEqual(result.data().lists,lists);
+    deepStrictEqual(result.data()[key],[]);
+  }
 });
 test('owner and member can save different card edits in concurrent transactions', async () => {
   const owner = dbFor('owner');
