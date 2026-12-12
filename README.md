@@ -17,7 +17,7 @@ Spark 超過適用免費額度時可能無法使用服務，因此不代表能�
 
 ## 本機開發
 
-建議 Node.js 22；本次驗證使用 Node.js 24。這是既有 Create React App 專案，依賴升級不包含在本次修復中。
+應用程式使用 Node.js 24（`package.json` 的 `engines.node` 固定為 `24.x`）。這是既有 Create React App 專案，依賴升級不包含在本次修復中。
 
 ```sh
 npm ci --ignore-scripts
@@ -64,6 +64,8 @@ service firebase.storage {
 ```
 
 不需要部署 `functions/`，該目錄保留歷史上線狀態同步程式。`firebase.json` 只設定 Firestore 規則與本機模擬器，不會啟用計費，也不會自動發布正式規則。Vercel 的環境變數與正式部署分支須在專案設定確認。
+
+Vercel 若顯示 `Found invalid or discontinued Node.js Version: "16.x"`，表示在編譯前就被舊執行環境設定擋住。此版本以 `engines.node: "24.x"` 覆蓋舊設定；請部署包含此設定的新 commit。Vercel 的 Settings → Build and Deployment → Node.js Version 也建議同步設定為 24.x；尚未包含此修正的舊分支仍可能使用舊設定。版本覆蓋行為見 [Vercel 官方文件](https://vercel.com/docs/functions/runtimes/node-js/node-js-versions)。
 
 ## 新增協作成員
 
