@@ -43,3 +43,28 @@ test("a card deleted by another member is never recreated", async () => {
     .rejects.toThrow("Card no longer exists.");
   expect(update).not.toHaveBeenCalled();
 });
+
+test("editing a title still works when an unchanged legacy date is incomplete", async () => {
+  const card = { id: "a", title: "Old title", time: { start: 100 } };
+  const list = { id: "l", title: "List", cards: [card] };
+  const update = jest.fn();
+  (runTransaction as jest.Mock).mockImplementation((_db, callback) =>
+    callback({ get: async () => snapshot([list]), update })
+  );
+  await updateCard("project", "a", () => ({ title: "New title" }));
+  expect(update).toHaveBeenCalledWith(undefined, {
+    lists: [{ ...list, cards: [{ ...card, title: "New title" }] }],
+  });
+});
+
+test("invalid changes are rejected before the transaction writes", async () => {
+  const update = jest.fn();
+  (runTransaction as jest.Mock).mockImplementation((_db, callback) =>
+    callback({ get: async () => snapshot([
+      { id: "l", title: "List", cards: [{ id: "a", title: "A" }] },
+    ]), update })
+  );
+  await expect(updateCard("project", "a", () => ({ time: { start: 200, deadline: 100 } })))
+    .rejects.toThrow("later deadline");
+  expect(update).not.toHaveBeenCalled();
+});
