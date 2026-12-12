@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useParams } from "react-router-dom";
+import { useParams } from "react-router";
 import styled from "styled-components";
 import { Gantt, Task, ViewMode } from "gantt-task-react";
 import { TaskType } from "gantt-task-react/dist/types/public-types";

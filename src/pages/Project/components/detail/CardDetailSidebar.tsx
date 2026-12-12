@@ -1,5 +1,5 @@
 import { FormEvent, useRef } from "react";
-import { useNavigate, useParams } from "react-router-dom";
+import { useNavigate, useParams } from "react-router";
 import DropdownButton from "../../../../components/button/DropdownButton";
 import TagsEditor from "./TagsEditor";
 import styled from "styled-components";
