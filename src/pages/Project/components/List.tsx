@@ -203,11 +203,11 @@ interface Props {
   cards: { title: string; id: string }[];
   id: string;
   tags?: { id: string; colorCode: string; title: string }[];
-  newCardHandler: (newCardTitle: string, parentID: string) => void;
+  newCardHandler: (newCardTitle: string, parentID: string) => Promise<boolean>;
   members: MemberInterface[];
   draggingLists: { listID: string; displayName: string }[] | undefined;
   draggingCards: { cardID: string; displayName: string }[] | undefined;
-  deleteList: (targetListID: string) => void;
+  deleteList: (targetListID: string, cardIDs: string[]) => Promise<boolean>;
   lists: ListInterface[];
   moveAllCardsHandler: (curListID: string, targetListID: string) => void;
   isFilter: boolean;
@@ -262,7 +262,7 @@ const List = ({
       cancelButtonColor: "#658da6b4",
       confirmButtonText: "Yes, delete it!",
       confirmButtonColor: "#e74d3ce3",
-    }).then((result) => {
+    }).then(async (result) => {
       if (result.value === true) {
         const checkIsDraggingHandler = () => {
           if (!draggingLists && !draggingCards) return false;
@@ -298,8 +298,9 @@ const List = ({
 
         const isDeleteValid = checkIsDraggingHandler();
         if (isDeleteValid) return;
-        deleteList(id);
-        Swal.fire("Deleted!", "Selected list has been deleted.", "success");
+        if (await deleteList(id, cards.map(card => card.id))) {
+          Swal.fire("Deleted!", "Selected list has been deleted.", "success");
+        }
       }
     });
   };

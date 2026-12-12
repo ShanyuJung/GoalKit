@@ -106,7 +106,7 @@ interface Props {
   listsArray: ListInterface[];
   tags?: { id: string; colorCode: string; title: string }[];
   members?: MemberInterface[];
-  onDelete: (targetCardID: string) => void;
+  onDelete: (targetCardID: string) => Promise<boolean>;
   onClose: (value: boolean | ((prevVar: boolean) => boolean)) => void;
   draggingLists?: { listID: string; displayName: string }[] | undefined;
   draggingCards?: { cardID: string; displayName: string }[] | undefined;
@@ -215,7 +215,7 @@ const CardDetail: React.FC<Props> = ({
     }));
   };
 
-  const deleteCardHandler = (targetCardID: string) => {
+  const deleteCardHandler = async (targetCardID: string) => {
     const checkIsDraggingHandler = () => {
       if (!draggingCards) return false;
 
@@ -235,8 +235,9 @@ const CardDetail: React.FC<Props> = ({
     const isDeleteValid = checkIsDraggingHandler();
     if (isDeleteValid) return;
 
-    onDelete(targetCardID);
-    Swal.fire("Deleted!", "Selected card has been deleted.", "success");
+    if (await onDelete(targetCardID)) {
+      Swal.fire("Deleted!", "Selected card has been deleted.", "success");
+    }
   };
 
   const renderCardInfo = () => {

@@ -67,10 +67,12 @@ const CloseButton = styled(closeIcon)`
 `;
 
 interface Props {
-  onSubmit: (newListTitle: string) => void;
+  onSubmit: (newListTitle: string) => Promise<boolean>;
 }
 
 const NewList = ({ onSubmit }: Props) => {
+  const saving = useRef(false);
+  const [isSaving, setIsSaving] = useState(false);
   const textRef = useRef<HTMLTextAreaElement>(null);
   const ref = useRef(null);
   const [isTextAreaFocus, setIsTextAreaFocus] = useState<boolean>(false);
@@ -86,8 +88,9 @@ const NewList = ({ onSubmit }: Props) => {
     textRef.current.value = "";
   };
 
-  const onSubmitHandler = (event: React.FormEvent) => {
+  const onSubmitHandler = async (event: React.FormEvent) => {
     event.preventDefault();
+    if (saving.current) return;
     if (!textRef.current?.value.trim()) {
       Swal.fire(
         "Invalid list name",
@@ -104,8 +107,18 @@ const NewList = ({ onSubmit }: Props) => {
       );
       return;
     }
-    onSubmit(textRef.current?.value.trim() || "");
-    textRef.current.value = "";
+    const input = textRef.current;
+    const title = input.value.trim();
+    saving.current = true;
+    setIsSaving(true);
+    try {
+      if (await onSubmit(title) && textRef.current === input && input.value.trim() === title) {
+        input.value = "";
+      }
+    } finally {
+      saving.current = false;
+      setIsSaving(false);
+    }
   };
 
   useOnClickOutside(ref, clickOutsideHandler);
@@ -120,7 +133,7 @@ const NewList = ({ onSubmit }: Props) => {
           required
         />
         <ButtonWrapper isShow={isTextAreaFocus}>
-          <Button>Add New list</Button>
+          <Button disabled={isSaving}>Add New list</Button>
           <CloseButton onClick={clickOutsideHandler} />
         </ButtonWrapper>
       </form>

@@ -63,11 +63,13 @@ const CloseButton = styled(closeIcon)`
 `;
 
 interface Props {
-  onSubmit: (newCardTitle: string, parentID: string) => void;
+  onSubmit: (newCardTitle: string, parentID: string) => Promise<boolean>;
   parentID: string;
 }
 
 const NewCard = ({ onSubmit, parentID }: Props) => {
+  const saving = useRef(false);
+  const [isSaving, setIsSaving] = useState(false);
   const textRef = useRef<HTMLTextAreaElement>(null);
   const ref = useRef(null);
   const [isTextAreaFocus, setIsTextAreaFocus] = useState<boolean>(false);
@@ -83,8 +85,9 @@ const NewCard = ({ onSubmit, parentID }: Props) => {
     textRef.current.value = "";
   };
 
-  const onSubmitHandler = (event: React.FormEvent) => {
+  const onSubmitHandler = async (event: React.FormEvent) => {
     event.preventDefault();
+    if (saving.current) return;
     if (!textRef.current?.value.trim()) {
       Swal.fire(
         "Invalid card name",
@@ -101,8 +104,18 @@ const NewCard = ({ onSubmit, parentID }: Props) => {
       );
       return;
     }
-    onSubmit(textRef.current?.value.trim() || "", parentID);
-    textRef.current.value = "";
+    const input = textRef.current;
+    const title = input.value.trim();
+    saving.current = true;
+    setIsSaving(true);
+    try {
+      if (await onSubmit(title, parentID) && textRef.current === input && input.value.trim() === title) {
+        input.value = "";
+      }
+    } finally {
+      saving.current = false;
+      setIsSaving(false);
+    }
   };
 
   useOnClickOutside(ref, clickOutsideHandler);
@@ -118,7 +131,7 @@ const NewCard = ({ onSubmit, parentID }: Props) => {
           required
         />
         <ButtonWrapper isShow={isTextAreaFocus}>
-          <Button>Add New card</Button>
+          <Button disabled={isSaving}>Add New card</Button>
           <CloseButton onClick={clickOutsideHandler} />
         </ButtonWrapper>
       </form>
