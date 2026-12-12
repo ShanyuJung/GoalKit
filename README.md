@@ -1,46 +1,96 @@
-# Getting Started with Create React App
+# GoalKit
 
-This project was bootstrapped with [Create React App](https://github.com/facebook/create-react-app).
+以 React、TypeScript 與 Firebase 建立的協作看板，提供工作區、卡片拖曳、成員指派、進度圖表及聊天室。
 
-## Available Scripts
+## Spark 協作版本
 
-In the project directory, you can run:
+本分支使用 Firebase Authentication（Email／Password）與 Cloud Firestore，移除前端對 Realtime Database 上線狀態、Storage 頭像上傳的依賴。頭像改為姓名首字，成員列顯示工作區成員，不代表正在上線。
 
-### `npm start`
+- 保留原工作區、專案、卡片與成員 UID，沒有批次刪除或遷移雲端資料。
+- 只有工作區成員與擁有者能讀取工作區資料；成員能編輯、拖曳卡片，擁有者管理成員與建立專案。
+- `users/{uid}` 是私人資料，只允許本人單筆讀取及受限更新，禁止集合查詢。
+- `memberProfiles/{uid}` 只含 `uid`、`displayName`。已登入且知道 UID 的人可讀取單張名片，禁止列舉整個集合。這不是同工作區限定的保密名冊。
+- 登入或修改姓名時同步名片；舊成員尚未登入新版本時，顯示 `Member <UID 前六碼>`，原本卡片指派不變。
+- 聊天室監聽最近 50 則訊息，按 **Load older messages** 每次載入最多 50 則舊訊息。既有訊息不刪除。
 
-Runs the app in the development mode.\
-Open [http://localhost:3000](http://localhost:3000) to view it in the browser.
+Spark 超過適用免費額度時可能無法使用服務，因此不代表能忽略資料權限或濫用風險。連結 Cloud Billing 帳戶會將專案升級為 Blaze；請保持 Spark 與未連結計費帳戶的狀態。服務額度與重設週期以 [Firebase 官方方案說明](https://firebase.google.com/docs/projects/billing/firebase-pricing-plans)為準。
 
-The page will reload if you make edits.\
-You will also see any lint errors in the console.
+## 本機開發
 
-### `npm test`
+建議 Node.js 22；本次驗證使用 Node.js 24。這是既有 Create React App 專案，依賴升級不包含在本次修復中。
 
-Launches the test runner in the interactive watch mode.\
-See the section about [running tests](https://facebook.github.io/create-react-app/docs/running-tests) for more information.
+```sh
+npm ci --ignore-scripts
+npm start
+```
 
-### `npm run build`
+在根目錄建立 `.env.local`，填入 Firebase Console「專案設定 → 一般 → 你的應用程式」的 Web 設定：
 
-Builds the app for production to the `build` folder.\
-It correctly bundles React in production mode and optimizes the build for the best performance.
+```dotenv
+REACT_APP_FIREBASE_API_KEY=your-web-api-key
+REACT_APP_FIREBASE_AUTH_DOMAIN=your-project.firebaseapp.com
+REACT_APP_FIREBASE_PROJECT_ID=your-project-id
+REACT_APP_FIREBASE_APP_ID=your-app-id
+```
 
-The build is minified and the filenames include the hashes.\
-Your app is ready to be deployed!
+`src/firebase.ts` 仍保留其他舊環境變數的設定欄位，但這個版本不使用 Storage、RTDB 或 Analytics SDK。不要把服務帳戶私鑰放進 `REACT_APP_*`，這些值會被打包到瀏覽器。正式環境需啟用 Email／Password 登入，並將正式與測試網站網域加入 Authentication 的授權網域。
 
-See the section about [deployment](https://facebook.github.io/create-react-app/docs/deployment) for more information.
+## Firebase 規則與部署
 
-### `npm run eject`
+完整部署順序與 Git 流程見 [Git 流程與 Spark 恢復文件](docs/git-flow-and-spark-recovery.md)。規則與前端必須配套更新：**新規則會拒絕舊網站的 users 集合查詢及不設上限的聊天查詢**。
 
-**Note: this is a one-way operation. Once you `eject`, you can’t go back!**
+1. 在測試環境驗證此分支與根目錄 [firestore.rules](firestore.rules)。這份檔案供 Firestore 使用。
+2. 在 Firebase Console 的 Firestore Database → Rules 發布核對後的規則，再發布搭配的新前端；切換期間暫停操作。
+3. Realtime Database 與 Storage 維持下列拒絕規則。不要將 Firestore 規則貼到其他服務。
+4. 每位既有成員登入新版本一次，以建立自己的名片。
 
-If you aren’t satisfied with the build tool and configuration choices, you can `eject` at any time. This command will remove the single build dependency from your project.
+Realtime Database：
 
-Instead, it will copy all the configuration files and the transitive dependencies (webpack, Babel, ESLint, etc) right into your project so you have full control over them. All of the commands except `eject` will still work, but they will point to the copied scripts so you can tweak them. At this point you’re on your own.
+```json
+{ "rules": { ".read": false, ".write": false } }
+```
 
-You don’t have to ever use `eject`. The curated feature set is suitable for small and middle deployments, and you shouldn’t feel obligated to use this feature. However we understand that this tool wouldn’t be useful if you couldn’t customize it when you are ready for it.
+Storage：
 
-## Learn More
+```text
+rules_version = '2';
+service firebase.storage {
+  match /b/{bucket}/o {
+    match /{allPaths=**} {
+      allow read, write: if false;
+    }
+  }
+}
+```
 
-You can learn more in the [Create React App documentation](https://facebook.github.io/create-react-app/docs/getting-started).
+不需要部署 `functions/`，該目錄保留歷史上線狀態同步程式。`firebase.json` 只設定 Firestore 規則與本機模擬器，不會啟用計費，也不會自動發布正式規則。Vercel 的環境變數與正式部署分支須在專案設定確認。
 
-To learn React, check out the [React documentation](https://reactjs.org/).
+## 新增協作成員
+
+成員先登入新版本，在 **Profile** 複製 **Member ID**，交給工作區擁有者。擁有者在工作區的成員頁輸入該 ID 新增。原本以 email 搜尋的方式已移除，避免公開私人使用者資料。既有成員不必重新加入工作區。
+
+## 驗證
+
+```sh
+npx tsc --noEmit
+npm test -- --watchAll=false --runInBand
+npm run build
+```
+
+Firestore 規則測試需要 Java 21；測試使用 `demo-goalkit-security` 與 `127.0.0.1:8088`，不需要正式專案帳密：
+
+```sh
+cd tests/security
+npm ci --ignore-scripts
+npm test
+```
+
+測試涵蓋跨工作區存取、拖曳寫入、移除成員後撤權、私人資料與名片欄位限制、聊天作者與分頁限制，以及前端名片同步、舊資料 fallback、聊天切換與錯誤處理。
+
+## 已知限制
+
+- 每個工作區最多 100 位成員、100 個專案；每個專案最多 100 個清單、標籤與拖曳記錄；訊息最多 5000 字元，姓名最多 80 字元。超過限制的舊資料仍能讀取，但更新可能遭拒。
+- 專案清單與卡片仍以原有陣列寫回，沒有完成每個巢狀欄位的深層驗證，也未解決所有同時編輯覆寫問題。
+- 公開 demo 帳號的使用者共享同一 UID，不能把彼此當成獨立安全身分，請勿放入私人資料。
+- 免費配額可能被耗盡；本次沒有加入完整防濫用機制，也沒有全面升級舊套件。
+- 本機測試通過不等於正式環境已發布；正式驗收仍需核對部署版本與雲端規則。
