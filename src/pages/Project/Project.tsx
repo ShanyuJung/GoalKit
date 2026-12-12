@@ -13,11 +13,12 @@ import {
   doc,
   getDoc,
   onSnapshot,
-  runTransaction,
   updateDoc,
 } from "firebase/firestore";
 import { getMemberProfiles } from "../../utils/memberProfiles";
 import { useAuth } from "../../contexts/AuthContext";
+import { BoardAction, applyBoardAction } from "./boardActions";
+import { updateProjectLists } from "./updateProjectLists";
 import { prepareBoardDrag } from "./boardDrag";
 import CardDetail from "./components/detail/CardDetail";
 import CardFilter from "./components/CardFilter";
@@ -29,7 +30,6 @@ import { PrivateRoute } from "../../components/route/PrivateRoute";
 import ProjectSidebar from "./components/ProjectSidebar";
 import SidebarButton from "../../components/layout/sidebar/SidebarButton";
 import styled from "styled-components";
-import produce from "immer";
 import Swal from "sweetalert2";
 import {
   DragDropContext,
@@ -172,17 +172,16 @@ const Project = () => {
   const [keyword, setKeyword] = useState<string>("");
   const [isFiltered, setIsFiltered] = useState<boolean>(false);
 
-  const updateDataHandler = async (newList: ListInterface[]) => {
-    if (!projectID || isLoading) return;
-
+  const saveBoardAction = async (action: BoardAction) => {
+    if (!projectID) return false;
     try {
-      setIsLoading(true);
-      const projectRef = doc(db, "projects", projectID);
-      await updateDoc(projectRef, { lists: newList });
-    } catch {
-      Swal.fire("Something went wrong!", "Please try again later", "warning");
+      await updateProjectLists(projectID, current => applyBoardAction(current, action));
+      return true;
+    } catch (error) {
+      const message = error instanceof Error ? error.message : "Please try again.";
+      Swal.fire({ titleText: "Could not save the change", text: message, type: "warning" });
+      return false;
     }
-    setIsLoading(false);
   };
 
   const isDraggingHandler = async ({ draggableId, type }: DragStart) => {
@@ -242,15 +241,12 @@ const Project = () => {
     }
 
     if (move && projectID && !isLoading) {
-      const projectRef = doc(db, "projects", projectID);
       setIsLoading(true);
       try {
-        await runTransaction(db, async transaction => {
-          const snapshot = await transaction.get(projectRef);
-          const current = snapshot.data() as ProjectInterface | undefined;
-          const moved = current && move(current.lists);
+        await updateProjectLists(projectID, current => {
+          const moved = move(current);
           if (!moved) throw new Error("The card or list changed while dragging.");
-          transaction.update(projectRef, { lists: moved });
+          return moved;
         });
       } catch {
         Swal.fire("Could not save the move", "The board may have changed. Please try again.", "warning");
@@ -266,66 +262,22 @@ const Project = () => {
     await isDroppedHandler(result.draggableId, result.type).catch(() => undefined);
   };
 
-  const newCardHandler = (newCardTitle: string, parentID: string) => {
-    const newId = uuidv4();
-    const newCard = { id: newId, title: newCardTitle };
-    const newLists = produce(lists, (draftState) => {
-      const listIndex = lists.findIndex((item) => item.id === parentID);
-      draftState[listIndex].cards.push(newCard);
-    });
+  const newCardHandler = (title: string, listID: string) =>
+    saveBoardAction({ type: "addCard", listID, card: { id: uuidv4(), title } });
 
-    updateDataHandler(newLists);
-  };
+  const newListHandler = (title: string) =>
+    saveBoardAction({ type: "addList", list: { id: uuidv4(), title, cards: [] } });
 
-  const newListHandler = (newListTitle: string) => {
-    const newId = uuidv4();
-    const newList = { id: newId, title: newListTitle, cards: [] };
-    const newLists = produce(lists, (draftState) => {
-      draftState.push(newList);
-    });
+  const deleteCardHandler = (cardID: string) =>
+    saveBoardAction({ type: "deleteCard", cardID });
 
-    updateDataHandler(newLists);
-  };
+  const deleteListHandler = (listID: string, cardIDs: string[]) =>
+    saveBoardAction({ type: "deleteList", listID, cardIDs });
 
-  const deleteCardHandler = async (targetCardID: string) => {
-    const parentIndex = lists.findIndex((list) => {
-      return list.cards.find((card) => card.id === targetCardID);
-    });
-    const targetIndex = lists[parentIndex].cards.findIndex((card) => {
-      return card.id === targetCardID;
-    });
-
-    const newLists = produce(lists, (draftState) => {
-      draftState[parentIndex].cards.splice(targetIndex, 1);
-    });
-
-    updateDataHandler(newLists);
-  };
-
-  const deleteListHandler = (targetListID: string) => {
-    const newLists = produce(lists, (draftState) => {
-      const deleteListIndex = draftState.findIndex(
-        (list) => list.id === targetListID
-      );
-      draftState.splice(deleteListIndex, 1);
-    });
-
-    updateDataHandler(newLists);
-  };
-
-  const moveAllCardsHandler = (curListID: string, targetListID: string) => {
-    const newList = produce(lists, (draftState) => {
-      const curIndex = draftState.findIndex((list) => list.id === curListID);
-      const targetIndex = draftState.findIndex(
-        (list) => list.id === targetListID
-      );
-      draftState[curIndex].cards = [];
-      draftState[targetIndex].cards.push(...lists[curIndex].cards);
-    });
-
-    updateDataHandler(newList);
-    const targetList = lists.find((list) => list.id === targetListID);
-    Swal.fire({ titleText: "Succeed!", text: `Move all cards to ${targetList?.title}`, type: "success" });
+  const moveAllCardsHandler = async (fromID: string, toID: string) => {
+    if (await saveBoardAction({ type: "moveAll", fromID, toID })) {
+      Swal.fire("Cards moved", "The cards were moved to the selected list.", "success");
+    }
   };
 
   const onCloseHandler = () => {
