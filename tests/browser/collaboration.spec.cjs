@@ -101,6 +101,19 @@ test("two members can edit and move the same card without losing either change",
       .getByRole("button", { name: "Yes, delete it!" }).click();
     await expect(moverPage.getByText("Existing card", { exact: true })).toHaveCount(0);
     await expect(moverPage.getByText("Edited while dragging", { exact: true })).toBeVisible();
+
+    const done = moverPage.locator('[data-rbd-droppable-id="done"]');
+    await done.getByPlaceholder("+ Add new card").fill("Generated ID card");
+    await done.getByRole("button", { name: "Add New card" }).click();
+    await expect(done.getByText("Generated ID card", { exact: true })).toBeVisible();
+    await expect.poll(async () => {
+      const { lists } = (await getDocFromServer(board)).data();
+      return lists[1].cards.find(card => card.title === "Generated ID card")?.id;
+    }).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i);
+
+    await moverPage.goto(`${boardPath}/chart/progress`);
+    await expect(moverPage.getByText("Task Distribution", { exact: true })).toBeVisible();
+    await expect(moverPage.locator(".recharts-pie-sector").first()).toBeVisible();
   } finally {
     await Promise.all([editorContext.close(), moverContext.close(), deleteApp(ownerApp), deleteApp(moverApp)]);
   }

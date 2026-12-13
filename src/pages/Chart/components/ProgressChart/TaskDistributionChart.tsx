@@ -40,7 +40,7 @@ const CHART_SIZE = {
   outerRadius: 100,
 };
 
-const renderActiveShape = (props: PieChartProps) => {
+const renderActiveShape = (props: unknown) => {
   const RADIAN = Math.PI / 180;
   const {
     cx,
@@ -54,7 +54,7 @@ const renderActiveShape = (props: PieChartProps) => {
     payload,
     percent,
     value,
-  } = props;
+  } = props as PieChartProps;
   const sin = Math.sin(-RADIAN * midAngle);
   const cos = Math.cos(-RADIAN * midAngle);
   const sx = cx + (outerRadius + 10) * cos;

@@ -14,10 +14,10 @@
     "react-dom": "^18.2.0",
     "react-loading": "^2.0.3",
     "react-router": "^7.18.7",
-    "recharts": "^2.1.16",
+    "recharts": "^2.15.4",
     "styled-components": "^5.3.6",
     "sweetalert2": "^11.26.26",
-    "uuid": "^9.0.0"
+    "uuid": "^11.1.1"
   },
   "scripts": {
     "dev": "vite",
@@ -36,7 +36,6 @@
     "@types/react-dom": "^18.0.9",
     "@types/recharts": "^1.8.24",
     "@types/styled-components": "^5.1.26",
-    "@types/uuid": "^8.3.4",
     "@typescript-eslint/eslint-plugin": "^5.45.0",
     "@typescript-eslint/parser": "^5.45.0",
     "@vitejs/plugin-react": "^6.3.1",
