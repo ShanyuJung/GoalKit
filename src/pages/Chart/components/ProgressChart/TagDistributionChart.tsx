@@ -1,6 +1,5 @@
-import { useEffect, useState } from "react";
+import { useMemo } from "react";
 import styled from "styled-components";
-import produce from "immer";
 import {
   BarChart,
   CartesianGrid,
@@ -33,51 +32,18 @@ interface Props {
 }
 
 const TagsDistribution: React.FC<Props> = ({ lists, tags }) => {
-  const [tagsData, setTagsData] = useState<
-    { name: string; total: number; id: string }[]
-  >([]);
-  const [barChartWidth, setBarChartWidth] = useState<number>(CHART_SIZE.width);
-
-  useEffect(() => {
-    const tagsDataHandler = () => {
-      const tagList = lists.flatMap((list) => {
-        return list.cards.flatMap((card) => {
-          return card.tagsIDs;
-        });
-      });
-
-      const tagAmount = produce(
-        {} as { [key: string]: number },
-        (draftState) => {
-          tagList.forEach((tag) => {
-            if (!tag) return;
-            if (tag in draftState) {
-              draftState[`${tag}`] += 1;
-            } else {
-              draftState[`${tag}`] = 1;
-            }
-          });
+  const tagsData = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const list of lists) {
+      for (const card of list.cards) {
+        for (const id of card.tagsIDs ?? []) {
+          if (id) counts.set(id, (counts.get(id) ?? 0) + 1);
         }
-      );
-
-      const displayTagsData = tags.map((tag) => {
-        if (tagAmount[`${tag.id}`]) {
-          return { name: tag.title, total: tagAmount[`${tag.id}`], id: tag.id };
-        } else {
-          return { name: tag.title, total: 0, id: tag.id };
-        }
-      });
-
-      setTagsData(displayTagsData);
-    };
-
-    tagsDataHandler();
-    if (tags.length > CHART_SIZE.baseNumber) {
-      setBarChartWidth(
-        tags.length * (CHART_SIZE.width / CHART_SIZE.baseNumber)
-      );
+      }
     }
+    return tags.map(tag => ({ name: tag.title, total: counts.get(tag.id) ?? 0, id: tag.id }));
   }, [lists, tags]);
+  const barChartWidth = CHART_SIZE.width * Math.max(1, tags.length / CHART_SIZE.baseNumber);
 
   const tickFormatter = (value: string) => {
     const limit = CHART_SIZE.maxCharacter; // put your maximum character

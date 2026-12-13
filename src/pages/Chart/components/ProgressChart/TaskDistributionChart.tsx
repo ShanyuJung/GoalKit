@@ -1,8 +1,9 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import styled from "styled-components";
 import produce from "immer";
 import { PieChart, Pie, Sector, Cell } from "recharts";
 import { ListInterface } from "../../../../types";
+import { useCurrentTime } from "../../../../utils/useCurrentTime";
 
 const ErrorText = styled.div`
   width: 460px;
@@ -118,8 +119,7 @@ interface Props {
 }
 
 const TaskDistribution: React.FC<Props> = ({ lists }) => {
-  const [data, setData] =
-    useState<{ name: string; value: number; total: number }[]>(DUMMY_DATA);
+  const now = useCurrentTime();
   const [activeIndex, setActiveIndex] = useState<number>(0);
   const onPieEnter = useCallback(
     (_: number, index: number) => {
@@ -128,40 +128,33 @@ const TaskDistribution: React.FC<Props> = ({ lists }) => {
     [setActiveIndex]
   );
 
-  useEffect(() => {
-    const taskNumberHandler = () => {
-      const newData = produce(DUMMY_DATA, (draftState) => {
-        const curTime = new Date().getTime();
-        lists.forEach((list) => {
-          list.cards.forEach((card) => {
-            if (card.complete) {
-              draftState[0].value += 1;
-            } else if (
-              !card.complete &&
-              card.time?.deadline &&
-              card.time?.deadline > curTime
-            ) {
-              draftState[1].value += 1;
-            } else if (
-              !card.complete &&
-              card.time?.deadline &&
-              card.time?.deadline < curTime
-            ) {
-              draftState[2].value += 1;
-            } else {
-              draftState[3].value += 1;
-            }
-            draftState.forEach((item) => {
-              item.total += 1;
-            });
+  const data = useMemo(() =>
+    produce(DUMMY_DATA, (draftState) => {
+      lists.forEach((list) => {
+        list.cards.forEach((card) => {
+          if (card.complete) {
+            draftState[0].value += 1;
+          } else if (
+            !card.complete &&
+            card.time?.deadline &&
+            card.time?.deadline > now
+          ) {
+            draftState[1].value += 1;
+          } else if (
+            !card.complete &&
+            card.time?.deadline &&
+            card.time?.deadline < now
+          ) {
+            draftState[2].value += 1;
+          } else {
+            draftState[3].value += 1;
+          }
+          draftState.forEach((item) => {
+            item.total += 1;
           });
         });
       });
-      setData(newData);
-    };
-
-    taskNumberHandler();
-  }, [lists]);
+    }), [lists, now]);
 
   if (data[0].total === 0) {
     return (
@@ -187,7 +180,7 @@ const TaskDistribution: React.FC<Props> = ({ lists }) => {
         onMouseEnter={onPieEnter}
       >
         {data.map((entry, index) => (
-          <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
+          <Cell key={entry.name} fill={COLORS[index % COLORS.length]} />
         ))}
       </Pie>
     </PieChart>

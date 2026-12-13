@@ -1,6 +1,4 @@
-import { useEffect, useState } from "react";
 import styled from "styled-components";
-import produce from "immer";
 import { showAlert } from "../../../../utils/showAlert";
 import toDoIcon from "../../../../assets/checkbox-svgrepo-com.svg?react";
 import closeIcon from "../../../../assets/close-svgrepo-com.svg?react";
@@ -107,7 +105,6 @@ interface Props {
 }
 
 const Todo: React.FC<Props> = ({ todo, onCheck, onDelete }) => {
-  const [progress, setProgress] = useState(0);
 
   const onCheckHandler = (
     event: React.ChangeEvent<HTMLInputElement>,
@@ -136,26 +133,10 @@ const Todo: React.FC<Props> = ({ todo, onCheck, onDelete }) => {
     });
   };
 
-  useEffect(() => {
-    if (todo.length > 0) {
-      const initProgressObj = { total: todo.length, isDone: 0 };
-      const newProgressObj = produce(initProgressObj, (draftState) => {
-        todo.forEach((item) => {
-          if (item.isDone === true) {
-            draftState.isDone += 1;
-          }
-        });
-      });
-      const newProgress = Math.round(
-        (newProgressObj.isDone / newProgressObj.total) * 100
-      );
-      setProgress(newProgress);
-    }
-  }, [todo]);
-
   if (todo.length === 0) {
     return null;
   }
+  const progress = Math.round(todo.filter(item => item.isDone === true).length / todo.length * 100);
 
   return (
     <Wrapper>

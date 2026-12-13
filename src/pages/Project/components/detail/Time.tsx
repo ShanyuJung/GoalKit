@@ -1,4 +1,5 @@
-import { FormEvent, useEffect, useRef, useState } from "react";
+import { FormEvent, useRef } from "react";
+import { useCurrentTime } from "../../../../utils/useCurrentTime";
 import { useParams } from "react-router";
 import styled from "styled-components";
 import { showAlert } from "../../../../utils/showAlert";
@@ -139,9 +140,10 @@ const Time: React.FC<Props> = ({
 }) => {
   const startTimeRef = useRef<HTMLInputElement>(null);
   const deadlineRef = useRef<HTMLInputElement>(null);
-  const [timeCheckboxColor, setTimeCheckboxColor] = useState(
-    "rgba(253, 216, 53, 0.9)"
-  );
+  const now = useCurrentTime();
+  const timeCheckboxColor = isComplete
+    ? "rgba(139, 195, 74, 0.9)"
+    : curDeadline && curDeadline < now ? "rgba(255, 0, 0, 0.9)" : "rgba(253, 216, 53, 0.9)";
   const { cardID } = useParams();
 
   const submitHandler = (event: FormEvent) => {
@@ -189,23 +191,6 @@ const Time: React.FC<Props> = ({
       onCheck(false);
     }
   };
-
-  useEffect(() => {
-    const TimeCheckboxColorHandler = () => {
-      if (isComplete) {
-        setTimeCheckboxColor("rgba(139, 195, 74, 0.9)");
-      } else if (!isComplete && curDeadline) {
-        const curTime = new Date().getTime();
-        const newColorCode =
-          curDeadline < curTime
-            ? "rgba(255, 0, 0, 0.9)"
-            : "rgba(253, 216, 53, 0.9)";
-        setTimeCheckboxColor(newColorCode);
-      }
-    };
-
-    TimeCheckboxColorHandler();
-  }, [isComplete, curStart, curDeadline]);
 
   return (
     <TimeWrapper>

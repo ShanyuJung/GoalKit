@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type Dispatch, type SetStateAction } from "react";
 import {
   useNavigate,
   useParams,
@@ -139,20 +139,23 @@ export const checkPermissionHandler = async ({
   }
 };
 
-const Project = () => {
+const ProjectBoard = ({ currentUser, response, isShowSidebar, setIsShowSidebar }: {
+  currentUser: MemberInterface | null;
+  response: WorkspaceInterface | null;
+  isShowSidebar: boolean;
+  setIsShowSidebar: Dispatch<SetStateAction<boolean>>;
+}) => {
   const [boardExists, setBoardExists] = useState<boolean>();
   const [boardError, setBoardError] = useState<{ projectID: string; text: string }>();
   const [lists, setLists] = useState<ListInterface[]>([]);
-  const latestLists = useRef<ListInterface[]>([]);
-  const activeDrag = useRef<{ id: string; visible: ListInterface[]; finish: FinishDrag; ending?: boolean }>();
+  const latestListsRef = useRef<ListInterface[]>([]);
+  const activeDragRef = useRef<{ id: string; visible: ListInterface[]; finish: FinishDrag; ending?: boolean }>();
   const [project, setProject] =
     useState<ProjectInterface | undefined>(undefined);
-  const [members, setMembers] = useState<MemberInterface[]>([]);
+  const [roster, setRoster] = useState<{ workspace: WorkspaceInterface; profiles: MemberInterface[] }>();
   const [isLoading, setIsLoading] = useState<boolean>(false);
-  const [isShowSidebar, setIsShowSidebar] = useState<boolean>(true);
   const navigate = useNavigate();
   const { workspaceID, projectID, cardID } = useParams();
-  const response = useLoaderData() as WorkspaceInterface | null;
   const [upgrading, setUpgrading] = useState(false);
 
   const upgradeCards = async () => {
@@ -168,13 +171,13 @@ const Project = () => {
       setUpgrading(false);
     }
   };
-  const { currentUser } = useAuth();
   const userID = currentUser?.uid;
   const canAccess = Boolean(userID && response?.members.includes(userID));
   const isPermission = canAccess && boardError?.projectID !== projectID;
   const isExist = response ? (canAccess ? boardExists : true) : false;
+  const members = canAccess && roster?.workspace === response ? roster.profiles : [];
   const [keyword, setKeyword] = useState<string>("");
-  const [isFiltered, setIsFiltered] = useState<boolean>(false);
+  const isFiltered = Boolean(keyword.trim());
 
   const saveBoardAction = async (action: BoardAction) => {
     if (!projectID) return false;
@@ -189,18 +192,18 @@ const Project = () => {
   };
 
   const onDragStartHandler = (result: DragStart) => {
-    if (!projectID || !currentUser || isLoading || activeDrag.current) return;
+    if (!projectID || !currentUser || isLoading || activeDragRef.current) return;
     const finish = startBoardDrag(projectID, result.draggableId, result.type, currentUser.displayName);
-    if (finish) activeDrag.current = { id: result.draggableId, visible: lists, finish };
+    if (finish) activeDragRef.current = { id: result.draggableId, visible: lists, finish };
   };
 
   const onDragEndHandler = async (result: DropResult) => {
-    const drag = activeDrag.current;
+    const drag = activeDragRef.current;
     if (!drag || drag.ending || drag.id !== result.draggableId) return;
     drag.ending = true;
     const move = prepareBoardDrag(drag.visible, result);
     if (move) {
-      const optimisticLists = move(latestLists.current);
+      const optimisticLists = move(latestListsRef.current);
       if (optimisticLists) setLists(optimisticLists);
       setIsLoading(true);
     }
@@ -211,9 +214,9 @@ const Project = () => {
       const title = move ? "Could not save the move" : "Could not clear the drag indicator";
       showAlert(title, firestoreErrorMessage(error, "The board may have changed. Please try again."), "warning");
     } finally {
-      if (activeDrag.current === drag) {
-        activeDrag.current = undefined;
-        setLists(latestLists.current);
+      if (activeDragRef.current === drag) {
+        activeDragRef.current = undefined;
+        setLists(latestListsRef.current);
       }
       if (move) setIsLoading(false);
     }
@@ -242,19 +245,10 @@ const Project = () => {
   };
 
   useEffect(() => {
-    if (!keyword.trim()) {
-      setIsFiltered(false);
-      return;
-    }
-    setIsFiltered(true);
-  }, [keyword]);
-
-  useEffect(() => {
-    setMembers([]);
     if (!response || !canAccess) return;
     let active = true;
     getMemberProfiles(response.members).then(profiles => {
-      if (active) setMembers(profiles);
+      if (active) setRoster({ workspace: response, profiles });
     }).catch(error => {
       if (active) showAlert("Could not load workspace members", firestoreErrorMessage(error), "warning");
     });
@@ -262,31 +256,26 @@ const Project = () => {
   }, [response, canAccess, userID]);
 
   useEffect(() => {
-    setBoardExists(undefined);
-    setBoardError(undefined);
-    setProject(undefined);
-    latestLists.current = [];
-    setLists([]);
     if (!projectID || !canAccess) return;
     let active = true;
     const projectRef = doc(db, "projects", projectID);
     const stopActiveDrag = () => {
-      const drag = activeDrag.current;
-      activeDrag.current = undefined;
+      const drag = activeDragRef.current;
+      activeDragRef.current = undefined;
       if (drag && !drag.ending) void drag.finish().catch(() => undefined);
     };
     const unsubscribe = observeBoard(projectRef, newProject => {
       if (!active) return;
       setBoardExists(Boolean(newProject));
       setProject(newProject && { ...newProject, id: projectID });
-      latestLists.current = newProject?.lists ?? [];
-      if (!activeDrag.current) setLists(latestLists.current);
+      latestListsRef.current = newProject?.lists ?? [];
+      if (!activeDragRef.current) setLists(latestListsRef.current);
     }, error => {
       if (!active) return;
       active = false;
       setBoardError({ projectID, text: firestoreErrorMessage(error) });
       setProject(undefined);
-      latestLists.current = [];
+      latestListsRef.current = [];
       stopActiveDrag();
       setLists([]);
     });
@@ -296,7 +285,7 @@ const Project = () => {
       stopActiveDrag();
       unsubscribe();
     };
-  }, [canAccess, projectID, userID, workspaceID]);
+  }, [canAccess, projectID]);
 
   const renderProjectBoard = () => {
     return (
@@ -425,6 +414,20 @@ const Project = () => {
         </Container>
       </>
     </PrivateRoute>
+  );
+};
+
+const Project = () => {
+  const [isShowSidebar, setIsShowSidebar] = useState(true);
+  const { workspaceID, projectID } = useParams();
+  const response = useLoaderData() as WorkspaceInterface | null;
+  const { currentUser } = useAuth();
+  const userID = currentUser?.uid;
+  const canAccess = Boolean(userID && response?.members.includes(userID));
+  const key = JSON.stringify([workspaceID, projectID, userID, canAccess]);
+  return (
+    <ProjectBoard key={key} currentUser={currentUser} response={response}
+      isShowSidebar={isShowSidebar} setIsShowSidebar={setIsShowSidebar} />
   );
 };
 

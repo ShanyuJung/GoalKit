@@ -257,12 +257,12 @@ const TagsEditor: React.FC<Props> = ({
   const [isEdit, setIsEdit] = useState(false);
   const [selectTag, setSelectTag] = useState<ProjectTag | undefined>(undefined);
   const [selectColor, setSelectColor] = useState("#7BC86C");
-  const saving = useRef(false);
+  const savingRef = useRef(false);
   const { projectID, cardID } = useParams();
 
   const save = async (action: TagAction) => {
-    if (!projectID || saving.current) return false;
-    saving.current = true;
+    if (!projectID || savingRef.current) return false;
+    savingRef.current = true;
     setIsLoading(true);
     try {
       await saveProjectTag(projectID, action);
@@ -272,7 +272,7 @@ const TagsEditor: React.FC<Props> = ({
       showAlert({ titleText: "Could not save tag changes", text: message, icon: "warning" });
       return false;
     } finally {
-      saving.current = false;
+      savingRef.current = false;
       setIsLoading(false);
     }
   };
@@ -295,14 +295,14 @@ const TagsEditor: React.FC<Props> = ({
   };
 
   const startEditHandler = (tag: ProjectTag) => {
-    if (saving.current) return;
+    if (savingRef.current) return;
     setSelectColor(tag.colorCode);
     setSelectTag(tag);
     setIsEdit(true);
   };
 
   const stopEditHandler = () => {
-    if (saving.current) return;
+    if (savingRef.current) return;
     setIsEdit(false);
     setSelectColor("#7BC86C");
     setSelectTag(undefined);

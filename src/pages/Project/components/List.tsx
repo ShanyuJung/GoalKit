@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { useOnClickOutside } from "../../../utils/hooks";
 import Card from "./Card";
 import NewCard from "./NewCard";
@@ -9,7 +9,7 @@ import { Droppable, Draggable } from "react-beautiful-dnd";
 import moreIcon from "../../../assets/more-svgrepo-com.svg?react";
 import trashIcon from "../../../assets/trash-svgrepo-com.svg?react";
 import moveIcon from "../../../assets/move-arrows-svgrepo-com.svg?react";
-import { CardInterface, ListInterface, MemberInterface } from "../../../types";
+import { ListInterface, MemberInterface } from "../../../types";
 
 interface IsDraggingProps {
   $isDragging: boolean;
@@ -233,24 +233,16 @@ const List = ({
 }: Props) => {
   const [isShowModal, setIsShowModal] = useState<boolean>(false);
   const dragging = draggingLists?.find(list => list.listID === id);
-  const [displayCards, setDisplayCards] = useState<CardInterface[]>([]);
   const ref = useRef(null);
 
-  useEffect(() => {
-    if (isFilter) {
-      const newCards = cards.filter((card) => {
-        try {
-          return card.title.toLowerCase().match(keyword.toLowerCase());
-        } catch (e) {
-          console.log(e);
-        }
-      });
-
-      setDisplayCards(newCards);
-      return;
+  const displayCards = useMemo(() => {
+    if (!isFilter) return cards;
+    try {
+      const pattern = new RegExp(keyword.toLowerCase());
+      return cards.filter(card => pattern.test(card.title.toLowerCase()));
+    } catch {
+      return [];
     }
-
-    setDisplayCards(cards);
   }, [cards, isFilter, keyword]);
 
   const checkDeleteListHandler = () => {
