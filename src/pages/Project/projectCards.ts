@@ -1,0 +1,181 @@
+import {
+  collection, doc, onSnapshot, runTransaction, type DocumentData, type DocumentReference,
+  type FirestoreError, type Transaction,
+} from "firebase/firestore";
+import type { CardInterface, ListInterface, ProjectInterface } from "../../types";
+import { validateCardChanges } from "./cardFields";
+
+const boardCardLimit = 400;
+type StoredProject = ProjectInterface & { boardLists?: string[] };
+type StoredCard = Omit<CardInterface, "todo"> & { listId: string; position: number; todo?: string[] };
+type BoardRef = DocumentReference<DocumentData>;
+
+const cardRef = (ref: BoardRef, id: string) => doc(ref, "cards", id);
+
+// Escape the list separator without changing punctuation or Unicode in displayed titles.
+const encodeTitle = (title: string) => title.replaceAll("%", "%25").replaceAll("|", "%7C");
+const decodeTitle = (title: string) => title.replace(/%25|%7C/g, token => token === "%25" ? "%" : "|");
+const encodeLists = (lists: ListInterface[]) => lists.map(({ id, title }) => `${id}:${encodeTitle(title)}`);
+
+const packCard = ({ todo, ...card }: CardInterface, listId: string, position: number): StoredCard => ({
+  ...card, listId, position,
+  ...(todo && { todo: todo.map(({ id, title, isDone }) => `${id}:${isDone ? 1 : 0}:${encodeTitle(title)}`) }),
+});
+
+const unpackCard = ({ todo, listId, position, ...card }: StoredCard): CardInterface => ({
+  ...card,
+  ...(todo && { todo: todo.map(entry => {
+    const separator = entry.indexOf(":");
+    return {
+      id: entry.slice(0, separator),
+      isDone: entry[separator + 1] === "1",
+      title: decodeTitle(entry.slice(separator + 3)),
+    };
+  }) }),
+});
+
+const restoreBoard = (project: StoredProject, cards: Map<string, StoredCard>): ProjectInterface => {
+  if (!project.cardIds) return project;
+
+  const byList = new Map<string, StoredCard[]>();
+  for (const id of project.cardIds) {
+    const card = cards.get(id);
+    if (!card) continue;
+    const inList = byList.get(card.listId) ?? [];
+    inList.push(card);
+    byList.set(card.listId, inList);
+  }
+
+  const lists = (project.boardLists ?? []).map(entry => {
+    const separator = entry.indexOf(":");
+    const id = entry.slice(0, separator);
+    return {
+      id, title: decodeTitle(entry.slice(separator + 1)),
+      cards: (byList.get(id) ?? []).sort((a, b) => a.position - b.position).map(unpackCard),
+    };
+  });
+  return { ...project, lists };
+};
+
+export const observeBoard = (
+  ref: BoardRef, onBoard: (board: ProjectInterface | undefined) => void, onError: (error: FirestoreError) => void,
+) => {
+  let project: StoredProject | undefined;
+  let cards: Map<string, StoredCard> | undefined;
+  let stopCards: (() => void) | undefined;
+  const stopBoard = onSnapshot(ref, snapshot => {
+    project = snapshot.data() as StoredProject | undefined;
+    if (!project?.cardIds) {
+      onBoard(project);
+      return;
+    }
+    if (cards) onBoard(restoreBoard(project, cards));
+    stopCards ??= onSnapshot(collection(ref, "cards"), snapshot => {
+      cards = new Map(snapshot.docs.map(card => [card.id, card.data() as StoredCard]));
+      if (project) onBoard(restoreBoard(project, cards));
+    }, onError);
+  }, onError);
+
+  return () => {
+    stopBoard();
+    stopCards?.();
+  };
+};
+
+export async function readBoard(transaction: Transaction, ref: BoardRef) {
+  const snapshot = await transaction.get(ref);
+  const project = snapshot.data() as StoredProject | undefined;
+  if (!project) throw new Error("The project no longer exists.");
+  const cards = new Map<string, StoredCard>();
+  if (project.cardIds) {
+    const snapshots = await Promise.all(project.cardIds.map(id => transaction.get(cardRef(ref, id))));
+    for (const card of snapshots) {
+      if (card.exists()) cards.set(card.id, card.data() as StoredCard);
+    }
+  }
+  return { project: restoreBoard(project, cards), stored: project, cards };
+}
+
+export const editBoardCard = async (
+  transaction: Transaction, ref: BoardRef, id: string, edit: (card: CardInterface) => CardInterface,
+) => {
+  const snapshot = await transaction.get(ref);
+  const project = snapshot.data() as StoredProject | undefined;
+  if (!project) throw new Error("The project no longer exists.");
+  if (project.cardIds) {
+    if (!project.cardIds.includes(id)) throw new Error("Card no longer exists.");
+    const target = cardRef(ref, id);
+    const stored = (await transaction.get(target)).data() as StoredCard | undefined;
+    if (!stored) throw new Error("Card no longer exists.");
+    const old = unpackCard(stored);
+    const next = edit(old);
+    if (next !== old) transaction.set(target, packCard(next, stored.listId, stored.position));
+    return;
+  }
+  const list = project.lists.find(entry => entry.cards.some(card => card.id === id));
+  const old = list?.cards.find(card => card.id === id);
+  if (!old || !list) throw new Error("Card no longer exists.");
+  const next = edit(old);
+  if (next === old) return;
+  transaction.update(ref, { lists: project.lists.map(entry => entry === list
+    ? { ...list, cards: list.cards.map(card => card === old ? next : card) }
+    : entry) });
+};
+
+const layoutsMatch = (a: ListInterface[], b: ListInterface[]) =>
+  a.length === b.length && a.every((list, index) => list.id === b[index].id && list.title === b[index].title);
+
+export function writeBoard(
+  transaction: Transaction, ref: BoardRef, current: Awaited<ReturnType<typeof readBoard>>,
+  lists: ListInterface[] | undefined, fields: DocumentData = {},
+) {
+  const patch = { ...fields };
+  if (lists && lists !== current.project.lists) {
+    if (!current.stored.cardIds) {
+      patch.lists = lists;
+    } else {
+      const previous = new Map(current.project.lists.flatMap(list => list.cards.map(card => [card.id, card])));
+      const next = new Map<string, { card: CardInterface; listId: string; position: number }>();
+      for (const list of lists) {
+        list.cards.forEach((card, position) => next.set(card.id, { card, listId: list.id, position }));
+      }
+      if (next.size > boardCardLimit) throw new Error("This project already has 400 cards.");
+
+      const ids = new Set(current.stored.cardIds);
+      const cardIds = [...current.stored.cardIds.filter(id => next.has(id)), ...[...next.keys()].filter(id => !ids.has(id))];
+      if (cardIds.length !== current.stored.cardIds.length || cardIds.some(id => !ids.has(id))) patch.cardIds = cardIds;
+      if (!layoutsMatch(current.project.lists, lists)) {
+        patch.boardLists = encodeLists(lists);
+      }
+      for (const [id, { card, listId, position }] of next) {
+        const old = current.cards.get(id);
+        if (!old || previous.get(id) !== card || old.listId !== listId || old.position !== position) {
+          transaction.set(cardRef(ref, id), packCard(card, listId, position));
+        }
+      }
+      for (const id of current.cards.keys()) {
+        if (!next.has(id)) transaction.delete(cardRef(ref, id));
+      }
+    }
+  }
+  if (Object.keys(patch).length) transaction.update(ref, patch);
+}
+
+export const upgradeBoardCards = (ref: BoardRef) => runTransaction(ref.firestore, async transaction => {
+  const { stored } = await readBoard(transaction, ref);
+  if (stored.cardIds) return;
+  for (const list of stored.lists) {
+    for (const { id, ...fields } of list.cards) {
+      try {
+        validateCardChanges(fields);
+      } catch {
+        throw new Error(`Check the fields on card ${id} before upgrading.`);
+      }
+    }
+  }
+  const cards = stored.lists.flatMap(list => list.cards.map((card, position) => packCard(card, list.id, position)));
+  if (cards.length > boardCardLimit) throw new Error("This project has more than 400 cards.");
+  if (new Set(cards.map(card => card.id)).size !== cards.length) throw new Error("This project has duplicate card IDs.");
+  for (const card of cards) transaction.set(cardRef(ref, card.id), card);
+  transaction.update(ref, { lists: [], boardLists: encodeLists(stored.lists), cardIds: cards.map(card => card.id) });
+});

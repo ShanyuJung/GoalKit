@@ -456,6 +456,8 @@ const Workspace = () => {
       const newProject = {
         id: setRef.id,
         lists: [],
+        cardIds: [],
+        boardLists: [],
         title: projectTitle,
         workspaceID: workspaceID,
       };

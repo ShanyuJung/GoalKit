@@ -5,6 +5,7 @@ export interface ProjectInterface {
   title: string;
   lists: ListInterface[];
   workspaceID: string;
+  cardIds?: string[];
   tags?: { id: string; colorCode: string; title: string }[];
   draggingLists?: { listID: string; displayName: string }[];
   draggingCards?: { cardID: string; displayName: string }[];

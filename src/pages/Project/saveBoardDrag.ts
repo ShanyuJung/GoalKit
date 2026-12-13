@@ -1,6 +1,7 @@
 import { arrayRemove, arrayUnion, doc, runTransaction, updateDoc } from "firebase/firestore";
 import { db } from "../../firebase";
-import type { ListInterface, ProjectInterface } from "../../types";
+import type { ListInterface } from "../../types";
+import { readBoard, writeBoard } from "./projectCards";
 
 type Move = (lists: ListInterface[]) => ListInterface[] | null;
 export type FinishDrag = (move?: Move) => Promise<void>;
@@ -30,11 +31,10 @@ export const startBoardDrag = (
 
     try {
       await runTransaction(db, async transaction => {
-        const snapshot = await transaction.get(ref);
-        const project = snapshot.data() as ProjectInterface | undefined;
-        const lists = project && move(project.lists);
+        const current = await readBoard(transaction, ref);
+        const lists = move(current.project.lists);
         if (!lists) throw new Error("The card or list changed while dragging.");
-        transaction.update(ref, { lists, ...(shouldClear ? removeMarker : {}) });
+        writeBoard(transaction, ref, current, lists, shouldClear ? removeMarker : {});
       });
     } catch (error) {
       if (shouldClear) void updateDoc(ref, removeMarker).catch(() => undefined);
