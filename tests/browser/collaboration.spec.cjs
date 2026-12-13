@@ -247,7 +247,16 @@ for (const upgraded of [false, true]) test(`two members can edit and move a card
 
     await moverPage.getByRole("link", { name: "Progress Chart" }).click();
     await expect(moverPage.getByText("Task Distribution", { exact: true })).toBeVisible();
-    await expect(moverPage.locator(".recharts-pie-sector").first()).toBeVisible();
+    const taskChart = moverPage.locator("svg.recharts-surface").filter({ has: moverPage.locator(".recharts-pie") });
+    await expect(taskChart.locator('.recharts-pie-sector path[fill="#999"]').first()).toBeVisible();
+    await expect(async () => {
+      // The unplanned tasks fill a ring centered at (230, 150) with radii of 60 and 100.
+      await taskChart.hover({ position: { x: 230, y: 70 } });
+      await expect(moverPage.getByText("Without Plan", { exact: true })).toBeVisible({ timeout: 500 });
+    }).toPass({ timeout: 5000 });
+    await expect(moverPage.getByText("2 Card", { exact: true })).toBeVisible();
+    await moverPage.getByRole("link", { name: "Gantt Chart" }).click();
+    await expect(moverPage.getByText(/add planning time to generate gantt chart/i)).toBeVisible();
     expect(problems).toEqual([]);
   } finally {
     await Promise.all([editorContext.close(), moverContext.close(), deleteApp(ownerApp), deleteApp(moverApp)]);

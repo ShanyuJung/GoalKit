@@ -43,13 +43,13 @@ REACT_APP_FIREBASE_APP_ID=your-app-id
 
 路由套件使用 React Router 7.18.7。既有工作區、專案、卡片和圖表網址可直接開啟，載入深層頁面時會先顯示載入狀態。
 
-Vite 依頁面延後載入登入、工作區、看板及圖表，Firebase Authentication 和 Firestore 亦輸出為獨立的 JavaScript 檔案。正式建置沿用 Vite 預設的 500 kB 警告門檻，可用 `npm run build` 查看各檔案大小。
+Vite 依頁面延後載入登入、工作區、看板及圖表。開啟甘特圖時才載入甘特圖程式與樣式，Firebase Authentication 和 Firestore 也輸出為獨立的 JavaScript 檔案。正式建置沿用 Vite 預設的 500 kB 警告門檻，可用 `npm run build` 查看各檔案大小。
 
 彈窗使用 SweetAlert2 11。應用程式透過 `showAlert` 將標題與內文當成純文字顯示，並以確認結果決定是否執行刪除或登出。
 
 Firebase Web SDK 更新到 13.5.0，新增 Node.js 24.12 的最低版本要求。Authentication、Firestore 的用法、Web 環境變數和本機模擬器連線方式維持相同。
 
-進度圖表使用 Recharts 2.15.4，卡片等紀錄仍使用 UUID v4，由 `uuid` 11.1.1 產生。雙帳號瀏覽器驗收也會檢查新增卡片和圖表載入。
+進度圖表使用 Recharts 3.11.3，卡片等紀錄仍使用 UUID v4，由 `uuid` 11.1.1 產生。雙帳號瀏覽器驗收也會檢查新增卡片、圖表載入及滑鼠移到任務分布圖時顯示的分類與數量。
 
 ## Firebase 規則與部署
 
@@ -91,7 +91,7 @@ service firebase.storage {
 
 Vercel 若顯示 `Found invalid or discontinued Node.js Version: "16.x"`，表示在編譯前就被舊執行環境設定擋住。此版本的 `engines.node` 選用支援的 Node.js 24，部署時應包含此設定。Vercel 的 Settings → Build and Deployment → Node.js Version 也建議同步設定為 24.x。版本覆蓋行為見 [Vercel 官方文件](https://vercel.com/docs/functions/runtimes/node-js/node-js-versions)。
 
-`vercel.json` 指定 Vite 建置、`dist` 輸出和單頁應用程式路由的回退設定。若想本機預覽正式建置的檔案，執行 `npm run build` 後執行 `npm run preview`。
+`vercel.json` 指定 Vite 建置、`dist` 輸出和單頁應用程式路由的回退設定。Vercel 的安裝命令使用 `npm install --ignore-scripts`，並在安裝及建置時移除 npm 已不接受的 `npm_config_cache_dir` 環境變數。若想本機預覽正式建置的檔案，執行 `npm run build` 後執行 `npm run preview`。
 
 ## 新增協作成員
 
