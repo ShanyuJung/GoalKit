@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Link } from "react-router";
 import { useAuth } from "../../contexts/AuthContext";
 import { useProgressiveImage } from "../../utils/hooks";
@@ -349,28 +349,14 @@ const LandingDescription = styled.div`
   }
 `;
 
-const DEFAULT_ERROR_MESSAGE = {
-  message: "",
-  nameValid: true,
-  nameError: "",
-  emailValid: true,
-  emailError: "",
-  passwordValid: true,
-  passwordError: "",
-  passwordConfirmValid: true,
-  passwordConfirmError: "",
-};
+const emailPattern = /^\w+((-\w+)|(\.\w+))*@[A-Za-z0-9]+((\.|-)[A-Za-z0-9]+)*\.[A-Za-z]+$/;
+const signupError = "Failed to create an account.";
 
-interface DefaultErrorMessageInterface {
-  message: string;
-  nameValid: boolean;
-  nameError: string;
-  emailValid: boolean;
-  emailError: string;
-  passwordValid: boolean;
-  passwordError: string;
-  passwordConfirmValid: boolean;
-  passwordConfirmError: string;
+function passwordValidation(password: string) {
+  if (!password) return "Password can not be empty.";
+  if (!/^[A-Za-z0-9]+$/.test(password)) return "Password only allow a-z, A-Z and numbers.";
+  if (password.length < 6 || password.length > 20) return "Minimum 6 characters in length, Maximum 20 characters.";
+  return "";
 }
 
 const Signup = () => {
@@ -380,214 +366,43 @@ const Signup = () => {
   const [passwordConfirm, setPasswordConfirm] = useState<string>("");
   const { signup } = useAuth();
   const [isLoading, setIsLoading] = useState<boolean>(false);
-  const [errorMessage, setErrorMessage] =
-    useState<DefaultErrorMessageInterface>(DEFAULT_ERROR_MESSAGE);
-
-  const nameValidHandler = () => {
-    if (!name) {
-      setErrorMessage((prevErrorMessage) => {
-        return {
-          ...prevErrorMessage,
-          nameValid: false,
-          nameError: "Name can not be empty.",
-        };
-      });
-      return false;
-    }
-
-    setErrorMessage((prevErrorMessage) => {
-      return {
-        ...prevErrorMessage,
-        nameValid: true,
-        nameError: "",
-      };
-    });
-    return true;
-  };
-
-  const emailValidHandler = () => {
-    if (!email) {
-      setErrorMessage((prevErrorMessage) => {
-        return {
-          ...prevErrorMessage,
-          emailValid: false,
-          emailError: "Email can not be empty.",
-        };
-      });
-      return false;
-    }
-    const emailRule =
-      /^\w+((-\w+)|(\.\w+))*@[A-Za-z0-9]+((\.|-)[A-Za-z0-9]+)*\.[A-Za-z]+$/;
-
-    if (!emailRule.test(email)) {
-      setErrorMessage((prevErrorMessage) => {
-        return {
-          ...prevErrorMessage,
-          emailValid: false,
-          emailError: "Invalid email format.",
-        };
-      });
-      return false;
-    }
-
-    setErrorMessage((prevErrorMessage) => {
-      return {
-        ...prevErrorMessage,
-        emailValid: true,
-        emailError: "",
-      };
-    });
-    return true;
-  };
-
-  const passwordValidHandler = () => {
-    if (!password) {
-      setErrorMessage((prevErrorMessage) => {
-        return {
-          ...prevErrorMessage,
-          passwordValid: false,
-          passwordError: "Password can not be empty.",
-        };
-      });
-      return false;
-    }
-
-    if (!/^([A-Za-z]|[0-9])+$/.test(password)) {
-      setErrorMessage((prevErrorMessage) => {
-        return {
-          ...prevErrorMessage,
-          passwordValid: false,
-          passwordError: "Password only allow a-z, A-Z and numbers.",
-        };
-      });
-      return false;
-    }
-
-    if (password.length < 6 || password.length > 20) {
-      setErrorMessage((prevErrorMessage) => {
-        return {
-          ...prevErrorMessage,
-          passwordValid: false,
-          passwordError:
-            "Minimum 6 characters in length, Maximum 20 characters.",
-        };
-      });
-      return false;
-    }
-    setErrorMessage((prevErrorMessage) => {
-      return {
-        ...prevErrorMessage,
-        passwordValid: true,
-        passwordError: "",
-      };
-    });
-
-    return true;
-  };
-
-  const passwordConfirmValidHandler = () => {
-    if (!passwordConfirm) {
-      setErrorMessage((prevErrorMessage) => {
-        return {
-          ...prevErrorMessage,
-          passwordConfirmValid: false,
-          passwordConfirmError: "Password confirm can not be empty.",
-        };
-      });
-
-      return false;
-    }
-
-    if (password !== passwordConfirm) {
-      setErrorMessage((prevErrorMessage) => {
-        return {
-          ...prevErrorMessage,
-          passwordConfirmValid: false,
-          passwordConfirmError: "Passwords didn't match.",
-        };
-      });
-      return false;
-    }
-    setErrorMessage((prevErrorMessage) => {
-      return {
-        ...prevErrorMessage,
-        passwordConfirmValid: true,
-        passwordConfirmError: "",
-      };
-    });
-    return true;
-  };
+  const [showValidation, setShowValidation] = useState(false);
+  const [submissionFailed, setSubmissionFailed] = useState(false);
+  const [rejectedEmail, setRejectedEmail] = useState<string>();
+  const nameError = name ? "" : "Name can not be empty.";
+  const emailError = !email ? "Email can not be empty." : emailPattern.test(email) ? "" : "Invalid email format.";
+  const passwordError = passwordValidation(password);
+  const passwordConfirmError = !passwordConfirm
+    ? "Password confirm can not be empty."
+    : password === passwordConfirm ? "" : "Passwords didn't match.";
+  const displayedEmailError = rejectedEmail === email ? "Invalid email" : emailError;
 
   const submitHandler = async () => {
     if (isLoading) return;
-    setErrorMessage({ ...DEFAULT_ERROR_MESSAGE });
-
-    const isNameValid = nameValidHandler();
-    const isEmailValid = emailValidHandler();
-    const isPasswordValid = passwordValidHandler();
-    const isPasswordConfirmValid = passwordConfirmValidHandler();
-
-    if (
-      !isNameValid ||
-      !isEmailValid ||
-      !isPasswordValid ||
-      !isPasswordConfirmValid
-    ) {
-      return setErrorMessage((prevErrorMessage) => {
-        return {
-          ...prevErrorMessage,
-          message: "Failed to create an account.",
-        };
-      });
+    setShowValidation(true);
+    setRejectedEmail(undefined);
+    if (nameError || emailError || passwordError || passwordConfirmError) {
+      setSubmissionFailed(true);
+      return;
     }
 
+    setSubmissionFailed(false);
+    setIsLoading(true);
     try {
-      setIsLoading(true);
       await signup(email, password, name);
-    } catch (e) {
-      if (
-        e instanceof Error &&
-        e.message === "Firebase: Error (auth/invalid-email)."
-      ) {
-        setErrorMessage((prevErrorMessage) => {
-          return {
-            ...prevErrorMessage,
-            emailValid: false,
-            emailError: "Invalid email",
-            message: "Failed to create an account.",
-          };
-        });
-      } else {
-        setErrorMessage((prevErrorMessage) => {
-          return {
-            ...prevErrorMessage,
-            message: "Failed to create an account.",
-          };
-        });
+    } catch (error) {
+      if (error && typeof error === "object" && "code" in error && error.code === "auth/invalid-email") {
+        setRejectedEmail(email);
       }
+      setSubmissionFailed(true);
+    } finally {
+      setIsLoading(false);
     }
-    setIsLoading(false);
   };
 
   const loaded = useProgressiveImage(
     "https://source.unsplash.com/5QgIuuBxKwM/1920x1280"
   );
-  // console.log(errorMessage);
-
-  useEffect(() => {
-    if (!errorMessage.nameValid) {
-      nameValidHandler();
-    }
-    if (!errorMessage.emailValid) {
-      emailValidHandler();
-    }
-    if (!errorMessage.passwordValid) {
-      passwordValidHandler();
-    }
-    if (!errorMessage.passwordConfirmValid) {
-      passwordConfirmValidHandler();
-    }
-  }, [name, email, password, passwordConfirm]);
 
   return (
     <LoginRoute>
@@ -605,10 +420,10 @@ const Signup = () => {
         <CardWrapper>
           <Card>
             <CardTitle>Signup</CardTitle>
-            {errorMessage.message === "" ? (
-              <DescriptionText>Signup to join GoalKit for free</DescriptionText>
+            {submissionFailed ? (
+              <ErrorMessageWrapper>{signupError}</ErrorMessageWrapper>
             ) : (
-              <ErrorMessageWrapper>{errorMessage.message}</ErrorMessageWrapper>
+              <DescriptionText>Signup to join GoalKit for free</DescriptionText>
             )}
             <Form>
               <InputWrapper>
@@ -617,13 +432,13 @@ const Signup = () => {
                   type="text"
                   required
                   autoComplete="off"
-                  $isValid={errorMessage.nameValid}
+                  $isValid={!showValidation || !nameError}
                   onChange={(e) => {
                     setName(e.target.value.trim());
                   }}
                 />
-                {errorMessage.nameError && (
-                  <InputErrorText>{errorMessage.nameError}</InputErrorText>
+                {showValidation && nameError && (
+                  <InputErrorText>{nameError}</InputErrorText>
                 )}
               </InputWrapper>
               <InputWrapper>
@@ -632,13 +447,14 @@ const Signup = () => {
                   type="email"
                   required
                   autoComplete="off"
-                  $isValid={errorMessage.emailValid}
+                  $isValid={!showValidation || !displayedEmailError}
                   onChange={(e) => {
                     setEmail(e.target.value.trim());
+                    setRejectedEmail(undefined);
                   }}
                 />
-                {errorMessage.emailError && (
-                  <InputErrorText>{errorMessage.emailError}</InputErrorText>
+                {showValidation && displayedEmailError && (
+                  <InputErrorText>{displayedEmailError}</InputErrorText>
                 )}
               </InputWrapper>
               <InputWrapper>
@@ -647,13 +463,13 @@ const Signup = () => {
                   type="password"
                   required
                   autoComplete="off"
-                  $isValid={errorMessage.passwordValid}
+                  $isValid={!showValidation || !passwordError}
                   onChange={(e) => {
                     setPassword(e.target.value);
                   }}
                 />
-                {errorMessage.passwordError && (
-                  <InputErrorText>{errorMessage.passwordError}</InputErrorText>
+                {showValidation && passwordError && (
+                  <InputErrorText>{passwordError}</InputErrorText>
                 )}
               </InputWrapper>
               <InputWrapper>
@@ -662,14 +478,14 @@ const Signup = () => {
                   type="password"
                   required
                   autoComplete="off"
-                  $isValid={errorMessage.passwordConfirmValid}
+                  $isValid={!showValidation || !passwordConfirmError}
                   onChange={(e) => {
                     setPasswordConfirm(e.target.value);
                   }}
                 />
-                {errorMessage.passwordConfirmError && (
+                {showValidation && passwordConfirmError && (
                   <InputErrorText>
-                    {errorMessage.passwordConfirmError}
+                    {passwordConfirmError}
                   </InputErrorText>
                 )}
               </InputWrapper>
