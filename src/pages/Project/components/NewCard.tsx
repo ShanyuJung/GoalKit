@@ -68,7 +68,7 @@ interface Props {
 }
 
 const NewCard = ({ onSubmit, parentID }: Props) => {
-  const saving = useRef(false);
+  const savingRef = useRef(false);
   const [isSaving, setIsSaving] = useState(false);
   const textRef = useRef<HTMLTextAreaElement>(null);
   const ref = useRef(null);
@@ -87,7 +87,7 @@ const NewCard = ({ onSubmit, parentID }: Props) => {
 
   const onSubmitHandler = async (event: React.FormEvent) => {
     event.preventDefault();
-    if (saving.current) return;
+    if (savingRef.current) return;
     if (!textRef.current?.value.trim()) {
       showAlert(
         "Invalid card name",
@@ -106,14 +106,14 @@ const NewCard = ({ onSubmit, parentID }: Props) => {
     }
     const input = textRef.current;
     const title = input.value.trim();
-    saving.current = true;
+    savingRef.current = true;
     setIsSaving(true);
     try {
       if (await onSubmit(title, parentID) && textRef.current === input && input.value.trim() === title) {
         input.value = "";
       }
     } finally {
-      saving.current = false;
+      savingRef.current = false;
       setIsSaving(false);
     }
   };
