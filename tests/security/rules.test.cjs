@@ -2,7 +2,7 @@ const {readFileSync} = require('node:fs');
 const {test, before, beforeEach, after} = require('node:test');
 const {deepStrictEqual} = require('node:assert/strict');
 const {initializeTestEnvironment, assertSucceeds, assertFails} = require('@firebase/rules-unit-testing');
-const {doc, collection, setDoc, getDoc, getDocs, updateDoc, deleteDoc, query, where, orderBy, limit, startAfter, arrayUnion, arrayRemove, serverTimestamp, runTransaction} = require('firebase/firestore');
+const {doc, collection, setDoc, getDoc, getDocs, updateDoc, deleteDoc, query, where, orderBy, limit, startAfter, arrayUnion, arrayRemove, serverTimestamp, runTransaction, writeBatch} = require('firebase/firestore');
 let env;
 before(async () => {
   env = await initializeTestEnvironment({projectId:'demo-goalkit-security', firestore:{host:'127.0.0.1', port:8088, rules:readFileSync('../../firestore.rules','utf8')}});
@@ -20,6 +20,76 @@ beforeEach(async () => {
 });
 after(async () => {if(env) await env.cleanup();});
 const dbFor = uid => env.authenticatedContext(uid, {email: `${uid}@example.test`}).firestore();
+
+test('card documents validate main fields, date ranges and every encoded list entry', async () => {
+  const owner = dbFor('owner');
+  const member = dbFor('member');
+  const board = doc(owner, 'projects/validated');
+  await assertSucceeds(setDoc(board, {id:'validated', workspaceID:'a', title:'Board', lists:[], boardLists:[], cardIds:[]}));
+  const card = doc(member, 'projects/validated/cards/card');
+  const add = writeBatch(member);
+  add.update(doc(member, 'projects/validated'), {boardLists:['todo:To do'], cardIds:['card']});
+  add.set(card, {
+    id:'card', listId:'todo', position:0, title:'Task', description:'Work', complete:false,
+    time:{start:1000, deadline:2000}, owner:['member','owner'], tagsIDs:['first','second'],
+    todo:['step1:0:設計%7C測試','step2:1:Review'],
+  });
+  await assertSucceeds(add.commit());
+
+  for (const patch of [
+    {title:' '}, {title:'a'.repeat(51)}, {description:'a'.repeat(501)}, {complete:'yes'},
+    {time:{start:2,deadline:1}}, {time:{start:0,deadline:1,extra:true}}, {time:{start:0.5,deadline:1}},
+    {owner:['member',4]}, {tagsIDs:['first','second|third']}, {todo:['step1:0:OK','step2:2:Wrong']},
+    {todo:['step1:0:OK','step2:1:  ']}, {todo:['step1:0:OK',{title:'wrong'}]},
+    {position:-1}, {listId:'outside/board'}, {extra:true},
+  ]) await assertFails(updateDoc(card, patch));
+
+  await assertFails(updateDoc(doc(member, 'projects/validated'), {lists:[{id:'todo',title:'Shadow',cards:[]}]}));
+  await assertFails(updateDoc(doc(member, 'projects/validated'), {cardIds:['card','card']}));
+  await assertFails(getDoc(doc(dbFor('outsider'), 'projects/validated/cards/card')));
+  await assertSucceeds(updateDoc(card, {title:'Revised'}));
+  await assertFails(deleteDoc(card));
+  const remove = writeBatch(member);
+  remove.update(doc(member, 'projects/validated'), {cardIds:[]});
+  remove.delete(card);
+  await assertSucceeds(remove.commit());
+});
+
+test('only the owner can atomically upgrade an existing board and failed validation preserves its cards', async () => {
+  const owner = dbFor('owner');
+  const board = doc(owner, 'projects/pa');
+  const original = [{id:'todo',title:'To do',cards:[{id:'card',title:'Original'}]}];
+  await assertSucceeds(updateDoc(board, {lists:original}));
+  const upgrade = {lists:[], boardLists:['todo:To do'], cardIds:['card']};
+  await assertFails(updateDoc(doc(dbFor('member'), 'projects/pa'), upgrade));
+
+  const bad = writeBatch(owner);
+  bad.update(board, upgrade);
+  bad.set(doc(owner, 'projects/pa/cards/card'), {id:'card', title:'', listId:'todo', position:0});
+  await assertFails(bad.commit());
+  deepStrictEqual((await getDoc(board)).data().lists, original);
+
+  const ok = writeBatch(owner);
+  ok.update(board, upgrade);
+  ok.set(doc(owner, 'projects/pa/cards/card'), {id:'card', title:'Original', listId:'todo', position:0});
+  await assertSucceeds(ok.commit());
+  await assertSucceeds(getDoc(doc(dbFor('member'), 'projects/pa/cards/card')));
+  await assertFails(updateDoc(board, {lists:original}));
+});
+
+test('an owner can upgrade a board at the supported card limit in one batch', async () => {
+  const owner = dbFor('owner');
+  const board = doc(owner, 'projects/pa');
+  const cards = Array.from({length:400}, (_, position) => ({id:`card-${position}`,title:'Card'}));
+  await assertSucceeds(updateDoc(board, {lists:[{id:'todo',title:'To do',cards}]}));
+  const upgrade = writeBatch(owner);
+  upgrade.update(board, {lists:[], boardLists:['todo:To do'], cardIds:cards.map(card => card.id)});
+  cards.forEach((card, position) => {
+    upgrade.set(doc(board, 'cards', card.id), {...card,listId:'todo',position});
+  });
+  await assertSucceeds(upgrade.commit());
+  deepStrictEqual((await getDoc(doc(board, 'cards', 'card-399'))).data().position, 399);
+});
 test('unauthenticated users cannot read or write project data', async () => {
   const db=env.unauthenticatedContext().firestore();
   await assertFails(getDoc(doc(db,'workspaces/a')));

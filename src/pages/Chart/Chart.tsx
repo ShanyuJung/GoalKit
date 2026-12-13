@@ -3,9 +3,9 @@ import { useLoaderData, useParams } from "react-router";
 import { db } from "../../firebase";
 import {
   doc,
-  onSnapshot,
 } from "firebase/firestore";
 import { getMemberProfiles } from "../../utils/memberProfiles";
+import { observeBoard } from "../Project/projectCards";
 import { useAuth } from "../../contexts/AuthContext";
 import GanttChart from "./components/GanttChart";
 import ChartSidebar from "./components/ChartSidebar";
@@ -97,11 +97,10 @@ const Chart = () => {
     }
 
     const projectRef = doc(db, "projects", projectID);
-    const unsubscribe = onSnapshot(projectRef, (snapshot) => {
-      if (snapshot.exists()) {
+    const unsubscribe = observeBoard(projectRef, newProject => {
+      if (newProject) {
         setIsExist(true);
         setIsPermission(true);
-        const newProject = snapshot.data() as ProjectInterface;
         setProject(newProject);
       } else {
         setIsExist(false);

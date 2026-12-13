@@ -11,12 +11,12 @@ import { db } from "../../firebase";
 import {
   doc,
   getDoc,
-  onSnapshot,
 } from "firebase/firestore";
 import { getMemberProfiles } from "../../utils/memberProfiles";
 import { useAuth } from "../../contexts/AuthContext";
 import { BoardAction, applyBoardAction } from "./boardActions";
 import { updateProjectLists } from "./updateProjectLists";
+import { observeBoard, upgradeBoardCards } from "./projectCards";
 import { prepareBoardDrag } from "./boardDrag";
 import { FinishDrag, startBoardDrag } from "./saveBoardDrag";
 import CardDetail from "./components/detail/CardDetail";
@@ -154,6 +154,21 @@ const Project = () => {
   const navigate = useNavigate();
   const { workspaceID, projectID, cardID } = useParams();
   const response = useLoaderData() as WorkspaceInterface | null;
+  const [upgrading, setUpgrading] = useState(false);
+
+  const upgradeCards = async () => {
+    if (!projectID || upgrading) return;
+    setUpgrading(true);
+    try {
+      await upgradeBoardCards(doc(db, "projects", projectID));
+    } catch (error) {
+      const message = error instanceof Error && !("code" in error)
+        ? error.message : "The upgrade was not saved. Check your access or the existing card fields.";
+      await showAlert("Could not upgrade project cards", message, "warning");
+    } finally {
+      setUpgrading(false);
+    }
+  };
   const { currentUser } = useAuth();
   const [keyword, setKeyword] = useState<string>("");
   const [isFiltered, setIsFiltered] = useState<boolean>(false);
@@ -275,11 +290,10 @@ const Project = () => {
       activeDrag.current = undefined;
       if (drag && !drag.ending) void drag.finish().catch(() => undefined);
     };
-    const unsubscribe = onSnapshot(projectRef, (snapshot) => {
+    const unsubscribe = observeBoard(projectRef, newProject => {
       setBoardError(undefined);
-      if (snapshot.data()) {
+      if (newProject) {
         setIsExist(true);
-        const newProject = snapshot.data() as ProjectInterface;
         setProject(newProject);
         latestLists.current = newProject.lists;
         if (!activeDrag.current) setLists(newProject.lists);
@@ -403,6 +417,11 @@ const Project = () => {
               </TitleWrapper>
               <CardFilter keyword={keyword} setKeyword={setKeyword} />
               <WorkspaceMembers members={members} />
+              {isPermission && project && !project.cardIds && response?.owner === currentUser?.uid && (
+                <button type="button" disabled={upgrading} onClick={upgradeCards}>
+                  {upgrading ? "Upgrading cards…" : "Upgrade card storage"}
+                </button>
+              )}
             </SubNavbar>
             <DragDropContext
               onDragEnd={onDragEndHandler}
