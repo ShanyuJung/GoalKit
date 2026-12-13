@@ -117,6 +117,16 @@ for (const upgraded of [false, true]) test(`two members can edit and move a card
       expect(await cardIndicator(page)).not.toBe('"Mover"');
     }
 
+    await editorPage.getByText("Filter Criteria", { exact: true }).click();
+    const keyword = editorPage.getByText("Key word", { exact: true }).locator("..").locator("input");
+    await keyword.fill("^edited");
+    await expect(editorPage.getByText("Edited while dragging", { exact: true })).toBeVisible();
+    await expect(editorPage.getByText("Existing card", { exact: true })).toHaveCount(0);
+    await keyword.fill("[");
+    await expect(editorPage.getByText("Edited while dragging", { exact: true })).toHaveCount(0);
+    await keyword.clear();
+    await expect(editorPage.getByText("Existing card", { exact: true })).toBeVisible();
+
     await editorPage.getByText("Existing card", { exact: true }).click();
     await editorPage.getByRole("button", { name: "Delete Card" }).click();
     await editorPage.getByRole("dialog", { name: "Confirm to delete selected card" })

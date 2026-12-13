@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useLoaderData, useParams } from "react-router";
 import { db } from "../../firebase";
 import {
@@ -70,55 +70,47 @@ const ErrorText = styled.div`
 `;
 
 const Chart = () => {
-  const [isExist, setIsExist] = useState<boolean | undefined>(undefined);
-  const [isPermission, setIsPermission] = useState<boolean>(false);
-  const [project, setProject] =
-    useState<ProjectInterface | undefined>(undefined);
-  const [memberError, setMemberError] = useState(false);
-  const [members, setMembers] = useState<MemberInterface[]>([]);
   const [isShowSidebar, setIsShowSidebar] = useState<boolean>(true);
   const { workspaceID, projectID, chartType } = useParams();
   const response = useLoaderData() as WorkspaceInterface | null;
   const { currentUser } = useAuth();
   const userID = currentUser?.uid;
   const canAccess = Boolean(userID && response?.members.includes(userID));
+  const boardScope = useMemo(() => ({ projectID, workspaceID, userID, response }), [projectID, workspaceID, userID, response]);
+  const memberScope = useMemo(() => ({ response, userID }), [response, userID]);
+  const [board, setBoard] = useState<{ scope: typeof boardScope; project?: ProjectInterface; denied?: boolean }>();
+  const [roster, setRoster] = useState<{ scope: typeof memberScope; profiles: MemberInterface[]; error?: boolean }>();
+  const currentBoard = canAccess && board?.scope === boardScope ? board : undefined;
+  const currentRoster = canAccess && roster?.scope === memberScope ? roster : undefined;
+  const project = currentBoard?.project;
 
   useEffect(() => {
-    setProject(undefined);
-    setIsExist(response ? undefined : false);
-    setIsPermission(false);
-    if (!projectID || !workspaceID || !userID || !canAccess) return;
+    if (!boardScope.projectID || !boardScope.workspaceID || !canAccess) return;
 
     let active = true;
-    const projectRef = doc(db, "projects", projectID);
+    const projectRef = doc(db, "projects", boardScope.projectID);
     const unsubscribe = observeBoard(projectRef, newProject => {
-      if (!active) return;
-      setIsExist(Boolean(newProject));
-      setIsPermission(Boolean(newProject));
-      setProject(newProject);
+      if (active) setBoard({ scope: boardScope, project: newProject });
     }, () => {
       if (!active) return;
-      setIsExist(true);
-      setIsPermission(false);
-      setProject(undefined);
+      active = false;
+      setBoard({ scope: boardScope, denied: true });
     });
 
     return () => {
       active = false;
       unsubscribe();
     };
-  }, [canAccess, projectID, response, userID, workspaceID]);
+  }, [boardScope, canAccess]);
 
   useEffect(() => {
+    if (!memberScope.response || !canAccess) return;
     let active = true;
-    setMembers([]);
-    setMemberError(false);
-    if (!response || !canAccess) return;
-    getMemberProfiles(response.members).then(profiles => {
-      if (active) setMembers(profiles);
-    }).catch(() => { if (active) setMemberError(true); });
+    getMemberProfiles(memberScope.response.members).then(profiles => {
+      if (active) setRoster({ scope: memberScope, profiles });
+    }).catch(() => { if (active) setRoster({ scope: memberScope, profiles: [], error: true }); });
     return () => { active = false; };
-  }, [response, canAccess, userID]);
+  }, [memberScope, canAccess]);
 
   const renderDisplayChart = () => {
     if (!project) return;
@@ -130,7 +122,7 @@ const Chart = () => {
         <ProgressChart
           lists={project.lists}
           tags={project.tags || []}
-          members={members}
+          members={currentRoster?.profiles ?? []}
         />
       );
     }
@@ -152,13 +144,13 @@ const Chart = () => {
         <ChartArea isShowSidebar={isShowSidebar}>
           <SubNavbar isShowSidebar={isShowSidebar}>
             <ProjectTitle>
-              {canAccess && project?.title}
+              {project?.title}
             </ProjectTitle>
           </SubNavbar>
-          {memberError && <ErrorText role="alert">Member names could not be loaded. Please reload to retry.</ErrorText>}
-          {canAccess && isExist && isPermission && renderDisplayChart()}
-          {isExist === false && <ErrorText>Project is not exist.</ErrorText>}
-          {response && (!canAccess || (isExist && !isPermission)) && (
+          {currentRoster?.error && <ErrorText role="alert">Member names could not be loaded. Please reload to retry.</ErrorText>}
+          {renderDisplayChart()}
+          {(!response || (currentBoard && !project && !currentBoard.denied)) && <ErrorText>Project is not exist.</ErrorText>}
+          {response && (!canAccess || currentBoard?.denied) && (
             <ErrorText>
               You do not have permission to enter this workspace.
             </ErrorText>

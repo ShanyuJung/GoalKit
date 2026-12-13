@@ -1,4 +1,4 @@
-import { useEffect, useState, useRef, FormEvent } from "react";
+import { useEffect, useMemo, useState, useRef, FormEvent } from "react";
 import {
   useLoaderData,
   useNavigate,
@@ -418,7 +418,6 @@ export const getProjectsHandler = async ({ params }: LoaderFunctionArgs) => {
 };
 
 const Workspace = () => {
-  const [memberState, setMemberState] = useState<{ workspace: Response; userID: string; profiles: MemberInterface[] }>();
   const [contentType, setContentType] = useState<string>("project");
   const [isShowSidebar, setIsShowSidebar] = useState<boolean>(true);
   const memberRef = useRef<HTMLInputElement>(null);
@@ -433,9 +432,11 @@ const Workspace = () => {
   const userID = currentUser?.uid;
   const isExist = Boolean(response);
   const isPermission = Boolean(userID && response?.members.includes(userID));
+  const memberScope = useMemo(() => ({ response, userID, workspaceID }), [response, userID, workspaceID]);
+  const memberScopeRef = useRef<typeof memberScope>();
+  const [memberState, setMemberState] = useState<{ scope: typeof memberScope; profiles: MemberInterface[] }>();
   const { projects = [], title = "", owner: ownerID } = response ?? {};
-  const membersInfo = isPermission && memberState?.workspace === response && memberState.userID === userID
-    ? memberState.profiles : [];
+  const membersInfo = isPermission && memberState?.scope === memberScope ? memberState.profiles : [];
   const { messages, hasOlder, loadingOlder, loadOlder, chatError, isOpen: isShowChatRoom, toggleChat, closeChat } =
     useWorkspaceChat(workspaceID, isPermission);
   const newestMessageID = messages.at(-1)?.id;
@@ -489,9 +490,9 @@ const Workspace = () => {
   };
 
   const getMemberInfo = async (members: string[]) => {
+    if (memberScopeRef.current !== memberScope) return;
     const profiles = await getMemberProfiles(members);
-    setMemberState(current => current && current.workspace === response && current.userID === userID
-      ? { ...current, profiles } : current);
+    if (memberScopeRef.current === memberScope) setMemberState({ scope: memberScope, profiles });
   };
 
   const addMemberHandler = async (event: FormEvent) => {
@@ -604,17 +605,23 @@ const Workspace = () => {
   };
 
   useEffect(() => {
-    if (!response || !userID || !isPermission) return;
-    const initialMembers = { workspace: response, userID, profiles: [] };
+    if (!memberScope.response || !isPermission) return;
     let active = true;
-    setMemberState(initialMembers);
-    getMemberProfiles(response.members).then(profiles => {
-      if (active) setMemberState(current => current === initialMembers ? { ...initialMembers, profiles } : current);
+    memberScopeRef.current = memberScope;
+    getMemberProfiles(memberScope.response.members).then(profiles => {
+      if (active) {
+        setMemberState(current => current?.scope === memberScope ? current : { scope: memberScope, profiles });
+      }
     }).catch(error => {
-      if (active) showAlert("Could not load workspace members", firestoreErrorMessage(error), "warning");
+      if (active) {
+        showAlert("Could not load workspace members", firestoreErrorMessage(error), "warning");
+      }
     });
-    return () => { active = false; };
-  }, [response, userID, isPermission]);
+    return () => {
+      active = false;
+      memberScopeRef.current = undefined;
+    };
+  }, [memberScope, isPermission]);
 
   useEffect(() => {
     const scrollToBottomHandler = () => {
