@@ -1,9 +1,9 @@
-import { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router";
 import styled from "styled-components";
 import descriptionIcon from "../../../assets/text-description-svgrepo-com.svg?react";
 import todoIcon from "../../../assets/checkbox-svgrepo-com.svg?react";
 import { CardInterface, MemberInterface } from "../../../types";
+import { useCurrentTime } from "../../../utils/useCurrentTime";
 
 interface IsDraggingProps {
   $isDragging: boolean;
@@ -191,9 +191,11 @@ interface Props {
 }
 
 const Card: React.FC<Props> = ({ cardInfo, tags, members, draggingCards }) => {
-  const [timeLabelColor, setTimeLabelColor] = useState<string>(
-    "rgba(253, 216, 53, 0.9)"
-  );
+  const deadline = cardInfo.time?.deadline;
+  const now = useCurrentTime();
+  const timeLabelColor = cardInfo.complete
+    ? "rgba(139, 195, 74, 0.5)"
+    : deadline && deadline < now ? "rgba(239, 83, 80, 0.9)" : "rgba(253, 216, 53, 0.9)";
   const dragging = draggingCards?.find(card => card.cardID === cardInfo.id);
   const navigate = useNavigate();
   const { workspaceID, projectID } = useParams();
@@ -293,23 +295,6 @@ const Card: React.FC<Props> = ({ cardInfo, tags, members, draggingCards }) => {
       </TodoWrapper>
     );
   };
-
-  useEffect(() => {
-    const TimeCheckboxColorHandler = () => {
-      if (cardInfo.complete) {
-        setTimeLabelColor("rgba(139, 195, 74, 0.5)");
-      } else if (!cardInfo.complete && cardInfo.time?.deadline) {
-        const curTime = new Date().getTime();
-        const newColorCode =
-          cardInfo.time.deadline < curTime
-            ? "rgba(239, 83, 80, 0.9)"
-            : "rgba(253, 216, 53, 0.9)";
-        setTimeLabelColor(newColorCode);
-      }
-    };
-
-    TimeCheckboxColorHandler();
-  }, [cardInfo]);
 
   return (
     <Container

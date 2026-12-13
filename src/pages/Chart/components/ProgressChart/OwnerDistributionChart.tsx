@@ -1,6 +1,5 @@
-import { useEffect, useState } from "react";
+import { useMemo } from "react";
 import styled from "styled-components";
-import produce from "immer";
 import {
   BarChart,
   CartesianGrid,
@@ -33,62 +32,18 @@ interface Props {
 }
 
 const OwnerDistribution: React.FC<Props> = ({ lists, members }) => {
-  const [ownerData, setOwnerData] = useState<
-    {
-      name: string;
-      total: number;
-      id: string;
-    }[]
-  >([]);
-  const [barChartWidth, setBarChartWidth] = useState<number>(CHART_SIZE.width);
-
-  useEffect(() => {
-    const ownerDataHandler = () => {
-      const ownerList = lists.flatMap((list) => {
-        return list.cards.flatMap((card) => {
-          return card.owner;
-        });
-      });
-
-      const ownerAmount = produce(
-        {} as { [key: string]: number },
-        (draftState) => {
-          ownerList.forEach((owner) => {
-            if (!owner) return;
-            if (owner in draftState) {
-              draftState[`${owner}`] += 1;
-            } else {
-              draftState[`${owner}`] = 1;
-            }
-          });
+  const ownerData = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const list of lists) {
+      for (const card of list.cards) {
+        for (const id of card.owner ?? []) {
+          if (id) counts.set(id, (counts.get(id) ?? 0) + 1);
         }
-      );
-
-      const displayOwnerData = members.map((member) => {
-        if (ownerAmount[`${member.uid}`]) {
-          return {
-            name: member.displayName,
-            total: ownerAmount[`${member.uid}`],
-            id: member.uid,
-          };
-        }
-        return {
-          name: member.displayName,
-          total: 0,
-          id: member.uid,
-        };
-      });
-
-      setOwnerData(displayOwnerData);
-    };
-
-    ownerDataHandler();
-    if (members.length > CHART_SIZE.baseNumber) {
-      setBarChartWidth(
-        members.length * (CHART_SIZE.width / CHART_SIZE.baseNumber)
-      );
+      }
     }
+    return members.map(member => ({ name: member.displayName, total: counts.get(member.uid) ?? 0, id: member.uid }));
   }, [lists, members]);
+  const barChartWidth = CHART_SIZE.width * Math.max(1, members.length / CHART_SIZE.baseNumber);
 
   const tickFormatter = (value: string) => {
     const limit = CHART_SIZE.maxCharacter; // put your maximum character

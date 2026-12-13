@@ -1,8 +1,9 @@
-import { useEffect, useState } from "react";
+import { useMemo } from "react";
 import styled from "styled-components";
 import produce from "immer";
 import { RadialBarChart, PolarAngleAxis, RadialBar } from "recharts";
 import { ListInterface } from "../../../../types";
+import { useCurrentTime } from "../../../../utils/useCurrentTime";
 
 const ErrorText = styled.div`
   width: 460px;
@@ -33,35 +34,27 @@ interface Props {
 }
 
 const DurationChart: React.FC<Props> = ({ lists }) => {
-  const [timeData, setTimeData] =
-    useState<{ start: number; end: number; passed: number }>(DUMMY_TIME_DATA);
-
-  useEffect(() => {
-    const timeDataHandler = () => {
-      const newTimeData = produce(DUMMY_TIME_DATA, (draftState) => {
-        lists.forEach((list) => {
-          list.cards.forEach((card) => {
-            if (card.time?.start && draftState.start === 0) {
-              draftState.start = card.time.start;
-            }
-            if (card.time?.deadline && draftState.end === 1) {
-              draftState.end = card.time.deadline;
-            }
-            if (card.time?.start && card.time?.start < draftState.start) {
-              draftState.start = card.time.start;
-            }
-            if (card.time?.deadline && card.time?.deadline > draftState.end) {
-              draftState.end = card.time.deadline;
-            }
-          });
+  const now = useCurrentTime();
+  const timeData = useMemo(() =>
+    produce(DUMMY_TIME_DATA, (draftState) => {
+      lists.forEach((list) => {
+        list.cards.forEach((card) => {
+          if (card.time?.start && draftState.start === 0) {
+            draftState.start = card.time.start;
+          }
+          if (card.time?.deadline && draftState.end === 1) {
+            draftState.end = card.time.deadline;
+          }
+          if (card.time?.start && card.time?.start < draftState.start) {
+            draftState.start = card.time.start;
+          }
+          if (card.time?.deadline && card.time?.deadline > draftState.end) {
+            draftState.end = card.time.deadline;
+          }
         });
-        const curTime = new Date().getTime();
-        draftState.passed = curTime - draftState.start;
       });
-      setTimeData({ ...newTimeData });
-    };
-    timeDataHandler();
-  }, [lists]);
+      draftState.passed = now - draftState.start;
+    }), [lists, now]);
 
   if (timeData.start === 0) {
     return (

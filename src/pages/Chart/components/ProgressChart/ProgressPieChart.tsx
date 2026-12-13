@@ -1,6 +1,5 @@
-import { useEffect, useState } from "react";
+import { useMemo } from "react";
 import styled from "styled-components";
-import produce from "immer";
 import { RadialBarChart, PolarAngleAxis, RadialBar } from "recharts";
 import { ListInterface } from "../../../../types";
 
@@ -9,13 +8,6 @@ const ErrorText = styled.div`
   padding: 20px 30px;
   font-size: 16px;
 `;
-
-const DUMMY_DATA = [
-  { name: "Complete", value: 0, total: 0 },
-  { name: "In Progress", value: 0, total: 0 },
-  { name: "Over Time", value: 0, total: 0 },
-  { name: "Without Plan", value: 0, total: 0 },
-];
 
 const CHART_SIZE = {
   width: 460,
@@ -38,45 +30,12 @@ interface Props {
 }
 
 const ProgressPieChart: React.FC<Props> = ({ lists }) => {
-  const [data, setData] =
-    useState<{ name: string; value: number; total: number }[]>(DUMMY_DATA);
-
-  useEffect(() => {
-    const taskNumberHandler = () => {
-      const newData = produce(DUMMY_DATA, (draftState) => {
-        const curTime = new Date().getTime();
-        lists.forEach((list) => {
-          list.cards.forEach((card) => {
-            if (card.complete) {
-              draftState[0].value += 1;
-            } else if (
-              !card.complete &&
-              card.time?.deadline &&
-              card.time?.deadline > curTime
-            ) {
-              draftState[1].value += 1;
-            } else if (
-              !card.complete &&
-              card.time?.deadline &&
-              card.time?.deadline < curTime
-            ) {
-              draftState[2].value += 1;
-            } else {
-              draftState[3].value += 1;
-            }
-            draftState.forEach((item) => {
-              item.total += 1;
-            });
-          });
-        });
-      });
-      setData(newData);
-    };
-
-    taskNumberHandler();
+  const data = useMemo(() => {
+    const cards = lists.flatMap(list => list.cards);
+    return { name: "Complete", value: cards.filter(card => card.complete).length, total: cards.length };
   }, [lists]);
 
-  if (data[0].total === 0) {
+  if (data.total === 0) {
     return (
       <ErrorText>
         There is no task card with planning time, add planning time to generate
@@ -89,7 +48,7 @@ const ProgressPieChart: React.FC<Props> = ({ lists }) => {
     <RadialBarChart
       width={CHART_SIZE.width}
       height={CHART_SIZE.height}
-      data={[data[0]]}
+      data={[data]}
       cx={"50%"}
       cy={"50%"}
       innerRadius={CHART_SIZE.innerRadius}
@@ -99,7 +58,7 @@ const ProgressPieChart: React.FC<Props> = ({ lists }) => {
     >
       <PolarAngleAxis
         type="number"
-        domain={[0, data[0].total]}
+        domain={[0, data.total]}
         angleAxisId={0}
         tick={false}
       />
@@ -118,7 +77,7 @@ const ProgressPieChart: React.FC<Props> = ({ lists }) => {
         fontSize={CHART_SIZE.percentageFontSize}
         fill="#666"
       >
-        {`${Math.round((data[0].value / data[0].total) * 100)}`}
+        {`${Math.round((data.value / data.total) * 100)}`}
       </text>
       <text
         x={CHART_SIZE.percentageMarkX}
@@ -140,7 +99,7 @@ const ProgressPieChart: React.FC<Props> = ({ lists }) => {
         fontSize={CHART_SIZE.detailFontSize}
         fill="#666"
       >
-        {`${data[0].value} / ${data[0].total} Card Complete.`}
+        {`${data.value} / ${data.total} Card Complete.`}
       </text>
     </RadialBarChart>
   );
