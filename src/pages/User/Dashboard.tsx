@@ -168,8 +168,8 @@ async function readWorkspaces(userID: string, owned: boolean) {
 }
 
 const DashboardContent = ({ currentUser }: { currentUser: MemberInterface }) => {
-  const [workspaces, setWorkspace] = useState<WorkspaceInterface[]>([]);
-  const [guestWorkspaces, setGuestWorkspace] = useState<WorkspaceInterface[]>(
+  const [workspaces, setWorkspaces] = useState<WorkspaceInterface[]>([]);
+  const [guestWorkspaces, setGuestWorkspaces] = useState<WorkspaceInterface[]>(
     []
   );
   const [contentType, setContentType] = useState<string>("workspace");
@@ -193,7 +193,7 @@ const DashboardContent = ({ currentUser }: { currentUser: MemberInterface }) => 
       await setDoc(setRef, newWorkspace);
       const roomRef = doc(db, "chatRooms", setRef.id);
       await setDoc(roomRef, { message: "create room succeed." });
-      setWorkspace(await readWorkspaces(userID, true));
+      setWorkspaces(await readWorkspaces(userID, true));
     } catch (e) {
       console.log(e);
     }
@@ -207,9 +207,9 @@ const DashboardContent = ({ currentUser }: { currentUser: MemberInterface }) => 
       try {
         const owned = await readWorkspaces(userID, true);
         if (!active) return;
-        setWorkspace(owned);
+        setWorkspaces(owned);
         const guest = await readWorkspaces(userID, false);
-        if (active) setGuestWorkspace(guest);
+        if (active) setGuestWorkspaces(guest);
       } catch (error) {
         if (active) showAlert("Could not load workspaces", firestoreErrorMessage(error), "warning");
       } finally {

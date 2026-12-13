@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useMemo, useState } from "react";
 import { useParams } from "react-router";
 import styled from "styled-components";
 import { Gantt, Task, ViewMode } from "gantt-task-react";
@@ -147,7 +147,6 @@ interface Props {
 }
 
 const GanttChart: React.FC<Props> = ({ lists }) => {
-  const [tasks, setTasks] = useState<Task[]>([]);
   const [view, setView] = useState(ViewMode.Day);
   const [columnWidth, setColumnWidth] = useState<number>(45);
   const [isHeader, setIsHeader] = useState<boolean>(true);
@@ -184,54 +183,47 @@ const GanttChart: React.FC<Props> = ({ lists }) => {
     }
   };
 
-  useEffect(() => {
-    const listTransformHandler = () => {
-      if (lists.length === 0) return;
+  const tasks = useMemo(() => {
+    const newTasks: Task[] = [];
+    lists.forEach((list) => {
+      list.cards.forEach((card) => {
+        if (
+          card.time?.start &&
+          card.time?.deadline &&
+          card.time?.start < card.time?.deadline
+        ) {
+          const newStart = new Date(card.time?.start);
+          const newDeadline = new Date(card.time.deadline);
 
-      const newTasks: Task[] = [];
-      lists.forEach((list) => {
-        list.cards.forEach((card) => {
-          if (
-            card.time?.start &&
-            card.time?.deadline &&
-            card.time?.start < card.time?.deadline
-          ) {
-            const newStart = new Date(card.time?.start);
-            const newDeadline = new Date(card.time.deadline);
-
-            const newCard = {
-              start: new Date(
-                newStart.getFullYear(),
-                newStart.getMonth(),
-                newStart.getDate()
-              ),
-              end: new Date(
-                newDeadline.getFullYear(),
-                newDeadline.getMonth(),
-                newDeadline.getDate()
-              ),
-              name: card.title,
-              id: card.id,
-              type: "task" as TaskType,
-              progress: 100,
-              isDisabled: true,
-              styles: {
-                progressColor: "#ffbb54",
-                progressSelectedColor: "#ff9e0d",
-              },
-            };
-            newTasks.push(newCard);
-          }
-        });
+          const newCard = {
+            start: new Date(
+              newStart.getFullYear(),
+              newStart.getMonth(),
+              newStart.getDate()
+            ),
+            end: new Date(
+              newDeadline.getFullYear(),
+              newDeadline.getMonth(),
+              newDeadline.getDate()
+            ),
+            name: card.title,
+            id: card.id,
+            type: "task" as TaskType,
+            progress: 100,
+            isDisabled: true,
+            styles: {
+              progressColor: "#ffbb54",
+              progressSelectedColor: "#ff9e0d",
+            },
+          };
+          newTasks.push(newCard);
+        }
       });
+    });
 
-      const displayTasks = newTasks.sort((a, b) => {
-        return a.start.getTime() - b.start.getTime();
-      });
-
-      setTasks(displayTasks);
-    };
-    listTransformHandler();
+    return newTasks.sort((a, b) => {
+      return a.start.getTime() - b.start.getTime();
+    });
   }, [lists]);
 
   const renderDisplayChart = () => {

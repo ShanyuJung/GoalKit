@@ -26,11 +26,11 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
   const [currentUser, setCurrentUser] = useState<MemberInterface | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [profileError, setProfileError] = useState(false);
-  const signingUp = useRef(false);
+  const signingUpRef = useRef(false);
   const signup = async (email: string, password: string, displayName: string) => {
     const name = displayName.trim();
     if (!name || name.length > 80) throw new Error("Name must be 1–80 characters.");
-    signingUp.current = true;
+    signingUpRef.current = true;
     try {
       const { user } = await createUserWithEmailAndPassword(auth, email, password);
       await updateProfile(user, { displayName: name });
@@ -41,7 +41,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
       if (auth.currentUser) setProfileError(true);
       throw error;
     } finally {
-      signingUp.current = false;
+      signingUpRef.current = false;
     }
   };
   const login = async (email: string, password: string) => {
@@ -75,7 +75,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
         setIsLoading(!!user);
       }
       try {
-        if (user && !signingUp.current) await syncMemberProfile(user);
+        if (user && !signingUpRef.current) await syncMemberProfile(user);
       } catch {
         if (active && currentRevision === revision) setProfileError(true);
       } finally {

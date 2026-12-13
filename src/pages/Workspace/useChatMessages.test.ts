@@ -86,6 +86,26 @@ test("permission loss clears displayed data and exposes an error", async () => {
   expect(result.current.messages).toEqual([]);
   expect(result.current.chatError).toBe(true);
 });
+test("permission changes hide old history and ignore a pending page from the revoked session", async () => {
+  const { result, rerender } = renderHook(({ enabled }) => useChatMessages("a", enabled), {
+    initialProps: { enabled: true },
+  });
+  emit(page(Array.from({ length: 50 }, (_, i) => 100 - i)));
+  let resolvePage: (value: unknown) => void = () => undefined;
+  (getDocs as Mock).mockReturnValue(new Promise(resolve => { resolvePage = resolve; }));
+  let pending: Promise<void>;
+  act(() => { pending = result.current.loadOlder(); });
+  expect(result.current.loadingOlder).toBe(true);
+  rerender({ enabled: false });
+  expect(result.current.messages).toEqual([]);
+  expect(result.current.loadingOlder).toBe(false);
+  rerender({ enabled: true });
+  expect(result.current.hasOlder).toBe(false);
+  await act(async () => { resolvePage(page([1])); await pending; });
+  expect(result.current.messages).toEqual([]);
+  emit(page([200]));
+  expect(result.current.messages.map(message => message.id)).toEqual(["200"]);
+});
 test("a rejected pending write is not preserved as history", async () => {
   const { result } = renderHook(() => useChatMessages("a", true));
   emit({ ...page([1]), docs: [snapshotDoc(2, true), snapshotDoc(1)] });

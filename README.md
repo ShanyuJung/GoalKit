@@ -100,7 +100,7 @@ Vercel 若顯示 `Found invalid or discontinued Node.js Version: "16.x"`，表�
 根目錄的開發工具使用 ESLint 10、TypeScript ESLint 8 與 @eslint-react，規則設定集中在 `eslint.config.mjs`。執行 `npm run lint` 檢查 TypeScript 和 React 原始碼。
 
 ```sh
-npm run lint
+npm run lint -- --max-warnings 0
 npm test
 npm run build
 npm audit
@@ -108,6 +108,8 @@ npm audit --omit=dev
 ```
 
 `npm test` 會用 Vitest 執行一次前端測試，開發時可用 `npm run test:watch` 持續重跑。正式建置前會執行 TypeScript 型別檢查。
+
+卡片期限顏色與工期、任務分布圖共用每分鐘更新的時間，開著看板或圖表也會反映逾期狀態。
 
 `npm audit` 檢查根目錄鎖定檔的全部相依套件，`npm audit --omit=dev` 檢查正式相依套件。更新 ESLint 與相關外掛後，這兩項掃描當下均為 0 項通報。另有獨立鎖定檔的子目錄須各自執行掃描。
 
@@ -119,7 +121,7 @@ npm ci --ignore-scripts
 npm test
 ```
 
-測試涵蓋跨工作區存取、拖曳寫入、移除成員後撤權、私人資料與名片欄位限制、聊天作者與分頁限制，以及前端名片同步和舊資料 fallback。前端回歸測試也會模擬切換帳號、聊天室、工作區與看板圖表，確認舊的查詢結果或監聽回呼不會覆蓋目前畫面。註冊表單測試會確認 Firebase 回傳的 email 錯誤會保留至使用者修改 email。
+測試涵蓋跨工作區存取、拖曳寫入、移除成員後撤權、私人資料與名片欄位限制、聊天作者與分頁限制，以及前端名片同步和舊資料 fallback。前端回歸測試也會模擬切換帳號、聊天室、工作區與看板圖表，確認舊的查詢結果或監聽回呼不會覆蓋目前畫面。聊天權限變更時會清除上一段監聽的分頁結果。甘特圖和分布圖測試會確認最後一個清單移除後清空圖表，以及移除成員或標籤後重新計算圖表寬度。註冊表單測試會確認 Firebase 回傳的 email 錯誤會保留至使用者修改 email。
 
 ### 本機雙帳號瀏覽器測試
 
@@ -130,7 +132,7 @@ npm ci --ignore-scripts --prefix tests/browser
 npm test --prefix tests/browser
 ```
 
-這組測試會啟動本機網站和 Firebase Authentication／Firestore 模擬器，使用 `demo-goalkit-browser` 及兩個獨立的 Chrome 工作階段。舊看板和升級後的看板都會測試兩位成員同時拖曳與編輯同一張卡片，確認拖曳提示在放下後清除，以及重新載入後的位置和標題都正確。升級測試也會核對檢查清單原文。模擬器使用本機測試資料，不需正式帳密。若使用 Microsoft Edge，將環境變數 `GOALKIT_BROWSER_CHANNEL` 設為 `msedge`。
+這組測試會啟動本機網站和 Firebase Authentication／Firestore 模擬器，使用 `demo-goalkit-browser` 及兩個獨立的 Chrome 工作階段。舊看板和升級後的看板都會測試兩位成員同時拖曳與編輯同一張卡片，確認拖曳提示在放下後清除、重新載入後的位置和標題都正確，以及關鍵字篩選後能恢復完整卡片清單。升級測試也會核對檢查清單原文。模擬器使用本機測試資料，不需正式帳密。若使用 Microsoft Edge，將環境變數 `GOALKIT_BROWSER_CHANNEL` 設為 `msedge`。
 
 ### 正式站驗收
 

@@ -71,7 +71,7 @@ interface Props {
 }
 
 const NewList = ({ onSubmit }: Props) => {
-  const saving = useRef(false);
+  const savingRef = useRef(false);
   const [isSaving, setIsSaving] = useState(false);
   const textRef = useRef<HTMLTextAreaElement>(null);
   const ref = useRef(null);
@@ -90,7 +90,7 @@ const NewList = ({ onSubmit }: Props) => {
 
   const onSubmitHandler = async (event: React.FormEvent) => {
     event.preventDefault();
-    if (saving.current) return;
+    if (savingRef.current) return;
     if (!textRef.current?.value.trim()) {
       showAlert(
         "Invalid list name",
@@ -109,14 +109,14 @@ const NewList = ({ onSubmit }: Props) => {
     }
     const input = textRef.current;
     const title = input.value.trim();
-    saving.current = true;
+    savingRef.current = true;
     setIsSaving(true);
     try {
       if (await onSubmit(title) && textRef.current === input && input.value.trim() === title) {
         input.value = "";
       }
     } finally {
-      saving.current = false;
+      savingRef.current = false;
       setIsSaving(false);
     }
   };
