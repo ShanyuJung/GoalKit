@@ -1,16 +1,13 @@
-import { useEffect, useRef, useState, type Dispatch, type SetStateAction } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type Dispatch, type SetStateAction } from "react";
 import {
   useNavigate,
   useParams,
-  LoaderFunctionArgs,
   useLoaderData,
 } from "react-router";
 import { firestoreErrorMessage } from "../../utils/firestoreErrorMessage";
-import { authReady } from "../../utils/authReady";
 import { db } from "../../firebase";
 import {
   doc,
-  getDoc,
 } from "firebase/firestore";
 import { getMemberProfiles } from "../../utils/memberProfiles";
 import { useAuth } from "../../contexts/AuthContext";
@@ -18,6 +15,7 @@ import { BoardAction, applyBoardAction } from "./boardActions";
 import { updateProjectLists } from "./updateProjectLists";
 import { observeBoard, upgradeBoardCards } from "./projectCards";
 import { prepareBoardDrag } from "./boardDrag";
+import { boardDragSensors, DragInProgressContext } from "./boardDragSensors";
 import { FinishDrag, startBoardDrag } from "./saveBoardDrag";
 import CardDetail from "./components/detail/CardDetail";
 import CardFilter from "./components/CardFilter";
@@ -109,36 +107,6 @@ const ErrorText = styled.div`
   text-align: center;
 `;
 
-export const checkPermissionHandler = async ({
-  params,
-}: LoaderFunctionArgs) => {
-  if (!params.workspaceID || !params.projectID) return null;
-  try {
-    await authReady();
-    const workspaceRef = doc(db, "workspaces", params.workspaceID);
-    const workspaceDocSnap = await getDoc(workspaceRef);
-    if (!workspaceDocSnap.exists()) {
-      showAlert("Error", "Workspace is not exist!", "warning");
-      return null;
-    }
-    const workspaceResponse = workspaceDocSnap.data() as WorkspaceInterface;
-    const projectIDs = workspaceResponse.projects.map((project) => {
-      return project.id;
-    });
-
-    if (!projectIDs.includes(params.projectID)) {
-      showAlert("Error", "Project is not exist!", "warning");
-      return null;
-    }
-
-    const response = workspaceResponse;
-    return response;
-  } catch (error) {
-    showAlert("Could not open the project", firestoreErrorMessage(error), "warning");
-    return null;
-  }
-};
-
 const ProjectBoard = ({ currentUser, response, isShowSidebar, setIsShowSidebar }: {
   currentUser: MemberInterface | null;
   response: WorkspaceInterface | null;
@@ -154,6 +122,10 @@ const ProjectBoard = ({ currentUser, response, isShowSidebar, setIsShowSidebar }
     useState<ProjectInterface | undefined>(undefined);
   const [roster, setRoster] = useState<{ workspace: WorkspaceInterface; profiles: MemberInterface[] }>();
   const [isLoading, setIsLoading] = useState<boolean>(false);
+  const [activeDragID, setActiveDragID] = useState<string>();
+  const boardRootRef = useRef<HTMLDivElement>(null);
+  const keyboardDropRef = useRef<{ id: string; destination: string }>();
+  const isDragInProgress = useCallback(() => Boolean(activeDragRef.current), []);
   const navigate = useNavigate();
   const { workspaceID, projectID, cardID } = useParams();
   const [upgrading, setUpgrading] = useState(false);
@@ -194,7 +166,11 @@ const ProjectBoard = ({ currentUser, response, isShowSidebar, setIsShowSidebar }
   const onDragStartHandler = (result: DragStart) => {
     if (!projectID || !currentUser || isLoading || activeDragRef.current) return;
     const finish = startBoardDrag(projectID, result.draggableId, result.type, currentUser.displayName);
-    if (finish) activeDragRef.current = { id: result.draggableId, visible: lists, finish };
+    if (finish) {
+      keyboardDropRef.current = undefined;
+      activeDragRef.current = { id: result.draggableId, visible: lists, finish };
+      setActiveDragID(result.draggableId);
+    }
   };
 
   const onDragEndHandler = async (result: DropResult) => {
@@ -203,6 +179,9 @@ const ProjectBoard = ({ currentUser, response, isShowSidebar, setIsShowSidebar }
     drag.ending = true;
     const move = prepareBoardDrag(drag.visible, result);
     if (move) {
+      if (result.mode === "SNAP" && result.destination) {
+        keyboardDropRef.current = { id: drag.id, destination: result.destination.droppableId };
+      }
       const optimisticLists = move(latestListsRef.current);
       if (optimisticLists) setLists(optimisticLists);
       setIsLoading(true);
@@ -211,11 +190,15 @@ const ProjectBoard = ({ currentUser, response, isShowSidebar, setIsShowSidebar }
     try {
       await drag.finish(move ?? undefined);
     } catch (error) {
+      if (keyboardDropRef.current?.id === drag.id) {
+        keyboardDropRef.current = { id: drag.id, destination: result.source.droppableId };
+      }
       const title = move ? "Could not save the move" : "Could not clear the drag indicator";
       showAlert(title, firestoreErrorMessage(error, "The board may have changed. Please try again."), "warning");
     } finally {
       if (activeDragRef.current === drag) {
         activeDragRef.current = undefined;
+        setActiveDragID(undefined);
         setLists(latestListsRef.current);
       }
       if (move) setIsLoading(false);
@@ -243,6 +226,27 @@ const ProjectBoard = ({ currentUser, response, isShowSidebar, setIsShowSidebar }
   const onCloseHandler = () => {
     navigate(`/workspace/${workspaceID}/project/${projectID}`);
   };
+
+  useLayoutEffect(() => {
+    const dropped = keyboardDropRef.current;
+    if (!dropped) return;
+
+    // Moving between lists can replace the handle after the library restores focus.
+    const request = requestAnimationFrame(() => {
+      const handles = boardRootRef.current?.querySelectorAll<HTMLElement>("[data-rbd-drag-handle-draggable-id]");
+      const movedHandle = Array.from(handles ?? []).find(handle =>
+        handle.dataset.rbdDragHandleDraggableId === dropped.id &&
+        handle.closest<HTMLElement>("[data-rbd-droppable-id]")?.dataset.rbdDroppableId === dropped.destination
+      );
+      if (!movedHandle) return;
+      const activeElement = document.activeElement;
+      if (!activeElement || activeElement === document.body || activeElement === document.documentElement) {
+        movedHandle.focus({ preventScroll: true });
+      }
+      if (!activeDragID) keyboardDropRef.current = undefined;
+    });
+    return () => cancelAnimationFrame(request);
+  }, [lists, activeDragID]);
 
   useEffect(() => {
     if (!response || !canAccess) return;
@@ -277,6 +281,8 @@ const ProjectBoard = ({ currentUser, response, isShowSidebar, setIsShowSidebar }
       setProject(undefined);
       latestListsRef.current = [];
       stopActiveDrag();
+      keyboardDropRef.current = undefined;
+      setActiveDragID(undefined);
       setLists([]);
     });
 
@@ -304,14 +310,14 @@ const ProjectBoard = ({ currentUser, response, isShowSidebar, setIsShowSidebar }
                       key={`draggable-${list.id}`}
                       draggableId={list.id}
                       index={index}
-                      isDragDisabled={
+                      isDragDisabled={activeDragID !== list.id && (
                         isLoading ||
                         isFiltered ||
                         project?.draggingLists?.some(
                           (draggingList) => draggingList.listID === list.id
                         ) ||
                         false
-                      }
+                      )}
                     >
                       {(provided, snapshot) => (
                         <div
@@ -337,6 +343,7 @@ const ProjectBoard = ({ currentUser, response, isShowSidebar, setIsShowSidebar }
                             moveAllCardsHandler={moveAllCardsHandler}
                             isFilter={isFiltered}
                             isSaving={isLoading}
+                            activeDragID={activeDragID}
                             keyword={keyword}
                           />
                         </div>
@@ -382,7 +389,7 @@ const ProjectBoard = ({ currentUser, response, isShowSidebar, setIsShowSidebar }
             isShowSidebar={isShowSidebar}
             setIsShowSidebar={setIsShowSidebar}
           />
-          <BorderWrapper isShowSidebar={isShowSidebar}>
+          <BorderWrapper ref={boardRootRef} isShowSidebar={isShowSidebar}>
             <SubNavbar isShowSidebar={isShowSidebar}>
               <TitleWrapper>
                 {isPermission && project?.id === projectID && project?.title}
@@ -395,21 +402,25 @@ const ProjectBoard = ({ currentUser, response, isShowSidebar, setIsShowSidebar }
                 </button>
               )}
             </SubNavbar>
-            <DragDropContext
-              onDragEnd={onDragEndHandler}
-              onDragStart={onDragStartHandler}
-            >
-              {isExist && isPermission && project?.id === projectID && renderProjectBoard()}
-              {isExist === false && (
-                <ErrorText>Project is not exist.</ErrorText>
-              )}
-              {boardError && boardError.projectID === projectID && <ErrorText role="alert">{boardError.text}</ErrorText>}
-              {isExist && !isPermission && boardError?.projectID !== projectID && (
-                <ErrorText>
-                  You do not have permission to enter this workspace.
-                </ErrorText>
-              )}
-            </DragDropContext>
+            <DragInProgressContext.Provider value={isDragInProgress}>
+              <DragDropContext
+                enableDefaultSensors={false}
+                sensors={boardDragSensors}
+                onDragEnd={onDragEndHandler}
+                onDragStart={onDragStartHandler}
+              >
+                {isExist && isPermission && project?.id === projectID && renderProjectBoard()}
+                {isExist === false && (
+                  <ErrorText>Project is not exist.</ErrorText>
+                )}
+                {boardError && boardError.projectID === projectID && <ErrorText role="alert">{boardError.text}</ErrorText>}
+                {isExist && !isPermission && boardError?.projectID !== projectID && (
+                  <ErrorText>
+                    You do not have permission to enter this workspace.
+                  </ErrorText>
+                )}
+              </DragDropContext>
+            </DragInProgressContext.Provider>
           </BorderWrapper>
         </Container>
       </>

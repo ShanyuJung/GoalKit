@@ -3,14 +3,88 @@ const { initializeApp, deleteApp } = require("firebase/app");
 const { connectAuthEmulator, createUserWithEmailAndPassword, getAuth, updateProfile } = require("firebase/auth");
 const { connectFirestoreEmulator, doc, getDocFromServer, getFirestore, setDoc, updateDoc } = require("firebase/firestore");
 const { randomUUID } = require("node:crypto");
+const { readdir, stat } = require("node:fs/promises");
+const path = require("node:path");
 
 const projectId = "demo-goalkit-browser";
 const password = "local-only-password";
 
+function watchBrowser(page, problems) {
+  page.on("pageerror", error => problems.push(error.message));
+  page.on("response", response => {
+    if (response.status() >= 400) {
+      const { origin, pathname } = new URL(response.url());
+      problems.push(`HTTP ${response.status()} ${origin}${pathname}`);
+    }
+  });
+  page.on("console", message => {
+    if (message.type() === "warning" || message.type() === "error") {
+      problems.push(`${page.url()} ${message.text()}`);
+    }
+  });
+}
+
 test("an unknown URL redirects to the home page", async ({ page }) => {
+  const problems = [];
+  watchBrowser(page, problems);
   await page.goto("/unknown-route");
   await page.waitForURL("/");
   await expect(page).toHaveTitle("GoalKit");
+  expect(problems).toEqual([]);
+});
+
+test("the production build serves lazy public routes within the JavaScript size limit", async ({ page }, testInfo) => {
+  const { build, createLogger, preview } = await import("vite");
+  const root = path.resolve(__dirname, "../..");
+  const outDir = testInfo.outputPath("dist");
+  const problems = [];
+  const define = Object.fromEntries(Object.entries({
+    API_KEY: projectId, AUTH_DOMAIN: `${projectId}.firebaseapp.com`, PROJECT_ID: projectId, APP_ID: "1:123:web:goalkit-browser",
+  }).map(([key, value]) => [`import.meta.env.REACT_APP_FIREBASE_${key}`, JSON.stringify(value)]));
+  const logger = createLogger();
+  const customLogger = {
+    ...logger,
+    warn(message, options) {
+      problems.push(message);
+      logger.warn(message, options);
+    },
+    warnOnce(message, options) {
+      problems.push(message);
+      logger.warnOnce(message, options);
+    },
+    error(message, options) {
+      problems.push(message);
+      logger.error(message, options);
+    },
+  };
+  await build({ root, define, customLogger, build: { outDir } });
+  const assetsDir = path.join(outDir, "assets");
+  const files = await readdir(assetsDir);
+  for (const file of files.filter(name => name.endsWith(".js"))) {
+    expect((await stat(path.join(assetsDir, file))).size, file).toBeLessThanOrEqual(500_000);
+  }
+
+  const server = await preview({ root, build: { outDir }, preview: { host: "127.0.0.1", port: 0, strictPort: true } });
+  try {
+    watchBrowser(page, problems);
+    const loadedScripts = [];
+    page.on("response", response => {
+      if (response.request().resourceType() === "script") loadedScripts.push(new URL(response.url()).pathname);
+    });
+    const origin = `http://127.0.0.1:${server.httpServer.address().port}`;
+    await page.goto(origin);
+    await expect(page.getByText("GoalKit let you work more collaboratively and get more done.")).toBeVisible();
+    expect(loadedScripts.filter(file => /\/(?:Project|Chart|Login|Signup)-/.test(file))).toEqual([]);
+    await page.goto(`${origin}/login`);
+    await expect(page.getByRole("button", { name: "Login", exact: true })).toBeVisible();
+    await page.goto(`${origin}/signup`);
+    await expect(page.getByRole("button", { name: "Signup", exact: true })).toBeVisible();
+    expect(loadedScripts.some(file => file.includes("/Login-"))).toBe(true);
+    expect(loadedScripts.some(file => file.includes("/Signup-"))).toBe(true);
+    expect(problems).toEqual([]);
+  } finally {
+    await new Promise((resolve, reject) => server.httpServer.close(error => error ? reject(error) : resolve()));
+  }
 });
 
 async function createAccount(app, name, suffix) {
@@ -22,13 +96,14 @@ async function createAccount(app, name, suffix) {
   return { email, uid: user.uid };
 }
 
-async function login(page, email, boardPath) {
+async function login(page, email) {
   await page.goto("/login");
   await page.locator('input[type="email"]').fill(email);
   await page.locator('input[type="password"]').fill(password);
   await page.getByRole("button", { name: "Login", exact: true }).click();
   await page.waitForURL("**/dashboard");
-  await page.goto(boardPath);
+  await page.getByText("Test workspace", { exact: true }).click();
+  await page.getByText("Test board", { exact: true }).click();
   await expect(page.getByText("Original card", { exact: true })).toBeVisible();
 }
 
@@ -61,7 +136,10 @@ for (const upgraded of [false, true]) test(`two members can edit and move a card
 
     const editorPage = await editorContext.newPage();
     const moverPage = await moverContext.newPage();
-    await Promise.all([login(editorPage, owner.email, boardPath), login(moverPage, mover.email, boardPath)]);
+    const problems = [];
+    watchBrowser(editorPage, problems);
+    watchBrowser(moverPage, problems);
+    await Promise.all([login(editorPage, owner.email), login(moverPage, mover.email)]);
     if (upgraded) {
       await expect(moverPage.getByRole("button", { name: "Upgrade card storage" })).toHaveCount(0);
       const upgrade = editorPage.getByRole("button", { name: "Upgrade card storage" });
@@ -82,6 +160,7 @@ for (const upgraded of [false, true]) test(`two members can edit and move a card
     if (upgraded) await expect(editorPage.getByText(checklist[0].title, { exact: true })).toBeVisible();
 
     const handle = moverPage.locator('[data-rbd-drag-handle-draggable-id="moving"]');
+    await moverPage.bringToFront();
     await handle.press("Space");
     await expect.poll(async () => (await getDocFromServer(board)).data().draggingCards).toEqual([
       { cardID: "moving", displayName: "Mover" },
@@ -97,6 +176,7 @@ for (const upgraded of [false, true]) test(`two members can edit and move a card
       : (await getDocFromServer(board)).data().lists[0].cards[0]?.title)
       .toBe("Edited while dragging");
 
+    await moverPage.bringToFront();
     await moverPage.keyboard.press("ArrowRight");
     await moverPage.keyboard.press("Space");
     if (upgraded) {
@@ -108,6 +188,10 @@ for (const upgraded of [false, true]) test(`two members can edit and move a card
         return { source: lists[0].cards, target: lists[1].cards.find(card => card.id === "moving"), draggingCards };
       }).toEqual({ source: [], target: { id: "moving", title: "Edited while dragging" }, draggingCards: [] });
     }
+    await expect.poll(() => moverPage.evaluate(() => {
+      const active = document.activeElement;
+      return active?.getAttribute("data-rbd-drag-handle-draggable-id") ?? active?.tagName;
+    })).toBe("moving");
 
     await Promise.all([editorPage.goto(boardPath), moverPage.reload()]);
     for (const page of [editorPage, moverPage]) {
@@ -147,9 +231,33 @@ for (const upgraded of [false, true]) test(`two members can edit and move a card
       return lists[1].cards.find(card => card.title === "Generated ID card")?.id;
     }).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i);
 
-    await moverPage.goto(`${boardPath}/chart/progress`);
+    const toDo = moverPage.locator('[data-rbd-droppable-id="todo"]');
+    const mouseCard = await done.getByText("Generated ID card", { exact: true }).boundingBox();
+    const targetList = await toDo.boundingBox();
+    const startX = mouseCard.x + mouseCard.width / 2;
+    const startY = mouseCard.y + mouseCard.height / 2;
+    await moverPage.mouse.move(startX, startY);
+    await moverPage.mouse.down();
+    await moverPage.mouse.move(startX - 12, startY, { steps: 3 });
+    await moverPage.mouse.move(targetList.x + targetList.width / 2, targetList.y + 45, { steps: 18 });
+    await moverPage.mouse.up();
+    await expect(toDo.getByText("Generated ID card", { exact: true })).toBeVisible();
+    await expect(editorPage.locator('[data-rbd-droppable-id="todo"]')
+      .getByText("Generated ID card", { exact: true })).toBeVisible();
+
+    await moverPage.getByRole("link", { name: "Progress Chart" }).click();
     await expect(moverPage.getByText("Task Distribution", { exact: true })).toBeVisible();
-    await expect(moverPage.locator(".recharts-pie-sector").first()).toBeVisible();
+    const taskChart = moverPage.locator("svg.recharts-surface").filter({ has: moverPage.locator(".recharts-pie") });
+    await expect(taskChart.locator('.recharts-pie-sector path[fill="#999"]').first()).toBeVisible();
+    await expect(async () => {
+      // The unplanned tasks fill a ring centered at (230, 150) with radii of 60 and 100.
+      await taskChart.hover({ position: { x: 230, y: 70 } });
+      await expect(moverPage.getByText("Without Plan", { exact: true })).toBeVisible({ timeout: 500 });
+    }).toPass({ timeout: 5000 });
+    await expect(moverPage.getByText("2 Card", { exact: true })).toBeVisible();
+    await moverPage.getByRole("link", { name: "Gantt Chart" }).click();
+    await expect(moverPage.getByText(/add planning time to generate gantt chart/i)).toBeVisible();
+    expect(problems).toEqual([]);
   } finally {
     await Promise.all([editorContext.close(), moverContext.close(), deleteApp(ownerApp), deleteApp(moverApp)]);
   }

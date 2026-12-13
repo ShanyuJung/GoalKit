@@ -212,6 +212,7 @@ interface Props {
   moveAllCardsHandler: (curListID: string, targetListID: string) => void;
   isFilter: boolean;
   isSaving: boolean;
+  activeDragID?: string;
   keyword: string;
 }
 
@@ -229,6 +230,7 @@ const List = ({
   moveAllCardsHandler,
   isFilter,
   isSaving,
+  activeDragID,
   keyword,
 }: Props) => {
   const [isShowModal, setIsShowModal] = useState<boolean>(false);
@@ -366,14 +368,14 @@ const List = ({
                   key={`draggable-card-${card.id}`}
                   draggableId={card.id}
                   index={index}
-                  isDragDisabled={
+                  isDragDisabled={activeDragID !== card.id && (
                     isSaving ||
                     isFilter ||
                     draggingCards?.some(
                       (draggingCard) => draggingCard.cardID === card.id
                     ) ||
                     false
-                  }
+                  )}
                 >
                   {(provided, snapshot) => (
                     <div
