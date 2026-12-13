@@ -17,10 +17,9 @@ import { PrivateRoute } from "../../components/route/PrivateRoute";
 import Profile from "./components/Profile";
 import SidebarButton from "../../components/layout/sidebar/SidebarButton";
 import styled from "styled-components";
-import produce from "immer";
 import { showAlert } from "../../utils/showAlert";
 import ReactLoading from "react-loading";
-import { WorkspaceInterface } from "../../types";
+import { MemberInterface, WorkspaceInterface } from "../../types";
 
 const Wrapper = styled.div`
   display: flex;
@@ -160,7 +159,15 @@ const Loading = styled(ReactLoading)`
   margin: auto;
 `;
 
-const Dashboard = () => {
+async function readWorkspaces(userID: string, owned: boolean) {
+  const workspaceRef = collection(db, "workspaces");
+  const filter = owned ? where("owner", "==", userID) : where("members", "array-contains-any", [userID]);
+  const snapshot = await getDocs(query(workspaceRef, filter));
+  const workspaces = snapshot.docs.map(item => item.data() as WorkspaceInterface);
+  return owned ? workspaces : workspaces.filter(workspace => workspace.owner !== userID);
+}
+
+const DashboardContent = ({ currentUser }: { currentUser: MemberInterface }) => {
   const [workspaces, setWorkspace] = useState<WorkspaceInterface[]>([]);
   const [guestWorkspaces, setGuestWorkspace] = useState<WorkspaceInterface[]>(
     []
@@ -169,83 +176,50 @@ const Dashboard = () => {
   const [isLoading, setIsLoading] = useState<boolean>(false);
   const [isShowSidebar, setIsShowSidebar] = useState<boolean>(true);
   const navigate = useNavigate();
-  const { currentUser } = useAuth();
-
-  const getWorkspaceHandler = async () => {
-    if (!currentUser) return;
-    const userID = currentUser.uid;
-    const workspaceRef = collection(db, "workspaces");
-    const q = query(workspaceRef, where("owner", "==", userID));
-    const querySnapshot = await getDocs(q);
-    const emptyArr: WorkspaceInterface[] = [];
-    const newWorkspaces = produce(emptyArr, (draftState) => {
-      querySnapshot.forEach((doc) => {
-        const docData = doc.data() as WorkspaceInterface;
-        draftState.push(docData);
-      });
-    });
-    setWorkspace(newWorkspaces);
-  };
+  const userID = currentUser.uid;
 
   const newWorkspaceHandler = async (newWorkspaceTitle: string) => {
-    if (isLoading || !currentUser) return;
+    if (isLoading) return;
     try {
       setIsLoading(true);
       const setRef = doc(collection(db, "workspaces"));
-      const userUid = currentUser.uid;
       const newWorkspace = {
         id: setRef.id,
         title: newWorkspaceTitle,
         projects: [],
-        owner: userUid,
-        members: [userUid],
+        owner: userID,
+        members: [userID],
       };
       await setDoc(setRef, newWorkspace);
       const roomRef = doc(db, "chatRooms", setRef.id);
       await setDoc(roomRef, { message: "create room succeed." });
-      await getWorkspaceHandler();
+      setWorkspace(await readWorkspaces(userID, true));
     } catch (e) {
       console.log(e);
     }
     setIsLoading(false);
   };
 
-  const getGuestWorkspaceHandler = async () => {
-    if (!currentUser) return;
-    const userID = currentUser.uid;
-    const workspaceRef = collection(db, "workspaces");
-    const q = query(
-      workspaceRef,
-      where("members", "array-contains-any", [userID])
-    );
-    const querySnapshot = await getDocs(q);
-    const emptyArr: WorkspaceInterface[] = [];
-    const newWorkspaces = produce(emptyArr, (draftState) => {
-      querySnapshot.forEach((doc) => {
-        const docData = doc.data() as WorkspaceInterface;
-        if (docData.owner !== userID) {
-          draftState.push(docData);
-        }
-      });
-    });
-    setGuestWorkspace(newWorkspaces);
-  };
-
   useEffect(() => {
+    let active = true;
     const getDataHandler = async () => {
-      if (isLoading || !currentUser) return;
+      setIsLoading(true);
       try {
-        setIsLoading(true);
-        await getWorkspaceHandler();
-        await getGuestWorkspaceHandler();
+        const owned = await readWorkspaces(userID, true);
+        if (!active) return;
+        setWorkspace(owned);
+        const guest = await readWorkspaces(userID, false);
+        if (active) setGuestWorkspace(guest);
       } catch (error) {
-        showAlert("Could not load workspaces", firestoreErrorMessage(error), "warning");
+        if (active) showAlert("Could not load workspaces", firestoreErrorMessage(error), "warning");
+      } finally {
+        if (active) setIsLoading(false);
       }
-      setIsLoading(false);
     };
 
     getDataHandler();
-  }, []);
+    return () => { active = false; };
+  }, [userID]);
 
   const renderWorkspaceList = () => {
     return (
@@ -298,8 +272,7 @@ const Dashboard = () => {
   };
 
   return (
-    <PrivateRoute>
-      <Wrapper>
+    <Wrapper>
         <DashboardSidebar
           isShow={isShowSidebar}
           contentType={contentType}
@@ -319,9 +292,15 @@ const Dashboard = () => {
           {contentType === "workspace" && renderWorkspaceList()}
           {contentType === "profile" && <Profile />}
         </WorkspaceWrapper>
-      </Wrapper>
-    </PrivateRoute>
+    </Wrapper>
   );
+};
+
+const Dashboard = () => {
+  const { currentUser } = useAuth();
+  return <PrivateRoute>
+    <>{currentUser && <DashboardContent key={currentUser.uid} currentUser={currentUser} />}</>
+  </PrivateRoute>;
 };
 
 export default Dashboard;
