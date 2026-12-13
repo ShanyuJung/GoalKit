@@ -1,7 +1,7 @@
 {
   "private": true,
   "scripts": {
-    "test": "firebase emulators:exec --only firestore --project demo-goalkit-security --config ../../firebase.json \"node --test rules.test.cjs\""
+    "test": "firebase emulators:exec --only firestore --project demo-goalkit-security --config ../../firebase.json \"node ../runEmulatorTest.cjs --test rules.test.cjs\""
   },
   "devDependencies": {
     "@firebase/rules-unit-testing": "3.0.4",

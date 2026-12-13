@@ -1,9 +1,35 @@
 const {readFileSync} = require('node:fs');
 const {test, before, beforeEach, after} = require('node:test');
 const {deepStrictEqual} = require('node:assert/strict');
-const {initializeTestEnvironment, assertSucceeds, assertFails} = require('@firebase/rules-unit-testing');
+const {initializeTestEnvironment, assertSucceeds, assertFails: assertPermissionDenied} = require('@firebase/rules-unit-testing');
 const {doc, collection, setDoc, getDoc, getDocs, updateDoc, deleteDoc, query, where, orderBy, limit, startAfter, arrayUnion, arrayRemove, serverTimestamp, runTransaction, writeBatch} = require('firebase/firestore');
 let env;
+let expectedDenials = 0;
+
+async function assertFails(operation) {
+  const warn = console.warn;
+  const denialLogs = [];
+  console.warn = (...args) => {
+    const message = args.join(' ');
+    if (message.includes('@firebase/firestore: Firestore (') &&
+        message.includes("GrpcConnection RPC 'Write' stream") &&
+        message.includes('Code: 7 Message: 7 PERMISSION_DENIED')) {
+      denialLogs.push(args);
+    } else {
+      warn(...args);
+    }
+  };
+  try {
+    const denial = await assertPermissionDenied(operation);
+    expectedDenials++;
+    return denial;
+  } catch (error) {
+    denialLogs.forEach(args => warn(...args));
+    throw error;
+  } finally {
+    console.warn = warn;
+  }
+}
 before(async () => {
   env = await initializeTestEnvironment({projectId:'demo-goalkit-security', firestore:{host:'127.0.0.1', port:8088, rules:readFileSync('../../firestore.rules','utf8')}});
 });
@@ -18,7 +44,10 @@ beforeEach(async () => {
     await setDoc(doc(db,'chatRooms/a/messages/old'),{id:'old',userID:'owner',message:'History',time:new Date()});
   });
 });
-after(async () => {if(env) await env.cleanup();});
+after(async () => {
+  if (env) await env.cleanup();
+  console.info(`Confirmed ${expectedDenials} expected Firestore permission denials.`);
+});
 const dbFor = uid => env.authenticatedContext(uid, {email: `${uid}@example.test`}).firestore();
 
 test('card documents validate main fields, date ranges and every encoded list entry', async () => {
