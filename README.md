@@ -91,7 +91,7 @@ service firebase.storage {
 
 Vercel 若顯示 `Found invalid or discontinued Node.js Version: "16.x"`，表示在編譯前就被舊執行環境設定擋住。此版本的 `engines.node` 選用支援的 Node.js 24，部署時應包含此設定。Vercel 的 Settings → Build and Deployment → Node.js Version 也建議同步設定為 24.x。版本覆蓋行為見 [Vercel 官方文件](https://vercel.com/docs/functions/runtimes/node-js/node-js-versions)。
 
-`vercel.json` 指定 Vite 建置、`dist` 輸出和單頁應用程式路由的回退設定。若想本機預覽正式建置的檔案，執行 `npm run build` 後執行 `npm run preview`。
+`vercel.json` 指定 Vite 建置、`dist` 輸出和單頁應用程式路由的回退設定。Vercel 的安裝命令使用 `npm install --ignore-scripts`，並在安裝及建置時移除 npm 已不接受的 `npm_config_cache_dir` 環境變數。若想本機預覽正式建置的檔案，執行 `npm run build` 後執行 `npm run preview`。
 
 ## 新增協作成員
 
