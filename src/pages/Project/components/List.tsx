@@ -232,7 +232,7 @@ const List = ({
   keyword,
 }: Props) => {
   const [isShowModal, setIsShowModal] = useState<boolean>(false);
-  const [draggingUser, setDraggingUser] = useState<string>("");
+  const dragging = draggingLists?.find(list => list.listID === id);
   const [displayCards, setDisplayCards] = useState<CardInterface[]>([]);
   const ref = useRef(null);
 
@@ -307,17 +307,6 @@ const List = ({
 
   useOnClickOutside(ref, () => setIsShowModal(false));
 
-  useEffect(() => {
-    const draggingInfo = draggingLists?.find(
-      (draggingList) => draggingList.listID === id
-    );
-    if (!draggingInfo) {
-      setDraggingUser("");
-      return;
-    }
-    setDraggingUser(draggingInfo.displayName);
-  }, [draggingLists]);
-
   const listGroup = () => {
     return (
       <MoveAllWrapper>
@@ -347,11 +336,8 @@ const List = ({
         <Container
           {...provided.droppableProps}
           ref={provided.innerRef}
-          $isDragging={
-            draggingLists?.some((draggingList) => draggingList.listID === id) ||
-            false
-          }
-          $draggingUser={draggingUser}
+          $isDragging={Boolean(dragging)}
+          $draggingUser={dragging?.displayName ?? ""}
         >
           <TitleWrapper>
             <Title>{title}</Title>

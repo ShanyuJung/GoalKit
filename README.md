@@ -119,7 +119,7 @@ npm ci --ignore-scripts
 npm test
 ```
 
-測試涵蓋跨工作區存取、拖曳寫入、移除成員後撤權、私人資料與名片欄位限制、聊天作者與分頁限制，以及前端名片同步、舊資料 fallback、聊天切換與錯誤處理。
+測試涵蓋跨工作區存取、拖曳寫入、移除成員後撤權、私人資料與名片欄位限制、聊天作者與分頁限制，以及前端名片同步和舊資料 fallback。前端回歸測試也會模擬切換帳號、聊天室、工作區與看板圖表，確認舊的查詢結果或監聽回呼不會覆蓋目前畫面。註冊表單測試會確認 Firebase 回傳的 email 錯誤會保留至使用者修改 email。
 
 ### 本機雙帳號瀏覽器測試
 
@@ -130,7 +130,7 @@ npm ci --ignore-scripts --prefix tests/browser
 npm test --prefix tests/browser
 ```
 
-這組測試會啟動本機網站和 Firebase Authentication／Firestore 模擬器，使用 `demo-goalkit-browser` 及兩個獨立的 Chrome 工作階段。舊看板和升級後的看板都會測試兩位成員同時拖曳與編輯同一張卡片，並確認重新載入後的位置和標題都正確。升級測試也會核對檢查清單原文。模擬器使用本機測試資料，不需正式帳密。若使用 Microsoft Edge，將環境變數 `GOALKIT_BROWSER_CHANNEL` 設為 `msedge`。
+這組測試會啟動本機網站和 Firebase Authentication／Firestore 模擬器，使用 `demo-goalkit-browser` 及兩個獨立的 Chrome 工作階段。舊看板和升級後的看板都會測試兩位成員同時拖曳與編輯同一張卡片，確認拖曳提示在放下後清除，以及重新載入後的位置和標題都正確。升級測試也會核對檢查清單原文。模擬器使用本機測試資料，不需正式帳密。若使用 Microsoft Edge，將環境變數 `GOALKIT_BROWSER_CHANNEL` 設為 `msedge`。
 
 ### 正式站驗收
 
