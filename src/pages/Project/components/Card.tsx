@@ -194,7 +194,7 @@ const Card: React.FC<Props> = ({ cardInfo, tags, members, draggingCards }) => {
   const [timeLabelColor, setTimeLabelColor] = useState<string>(
     "rgba(253, 216, 53, 0.9)"
   );
-  const [draggingUser, setDraggingUser] = useState<string>("");
+  const dragging = draggingCards?.find(card => card.cardID === cardInfo.id);
   const navigate = useNavigate();
   const { workspaceID, projectID } = useParams();
 
@@ -311,23 +311,10 @@ const Card: React.FC<Props> = ({ cardInfo, tags, members, draggingCards }) => {
     TimeCheckboxColorHandler();
   }, [cardInfo]);
 
-  useEffect(() => {
-    const draggingInfo = draggingCards?.find(
-      (card) => card.cardID === cardInfo.id
-    );
-    if (!draggingInfo) {
-      setDraggingUser("");
-      return;
-    }
-    setDraggingUser(draggingInfo.displayName);
-  }, [draggingCards]);
-
   return (
     <Container
-      $isDragging={
-        draggingCards?.some((card) => card.cardID === cardInfo.id) || false
-      }
-      $draggingUser={draggingUser}
+      $isDragging={Boolean(dragging)}
+      $draggingUser={dragging?.displayName ?? ""}
       onClick={() => {
         navigate(
           `/workspace/${workspaceID}/project/${projectID}/card/${cardInfo.id}`

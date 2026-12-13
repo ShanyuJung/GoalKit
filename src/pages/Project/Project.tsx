@@ -140,8 +140,7 @@ export const checkPermissionHandler = async ({
 };
 
 const Project = () => {
-  const [isExist, setIsExist] = useState<boolean | undefined>(undefined);
-  const [isPermission, setIsPermission] = useState<boolean>(false);
+  const [boardExists, setBoardExists] = useState<boolean>();
   const [boardError, setBoardError] = useState<{ projectID: string; text: string }>();
   const [lists, setLists] = useState<ListInterface[]>([]);
   const latestLists = useRef<ListInterface[]>([]);
@@ -170,6 +169,10 @@ const Project = () => {
     }
   };
   const { currentUser } = useAuth();
+  const userID = currentUser?.uid;
+  const canAccess = Boolean(userID && response?.members.includes(userID));
+  const isPermission = canAccess && boardError?.projectID !== projectID;
+  const isExist = response ? (canAccess ? boardExists : true) : false;
   const [keyword, setKeyword] = useState<string>("");
   const [isFiltered, setIsFiltered] = useState<boolean>(false);
 
@@ -247,43 +250,25 @@ const Project = () => {
   }, [keyword]);
 
   useEffect(() => {
-    const getMembersHandler = async (members: string[]) => {
-      setMembers(await getMemberProfiles(members));
-    };
-
-    const projectsHandler = async () => {
-      if (isLoading) return;
-      if (!response) {
-        setIsExist(false);
-        setIsPermission(false);
-        return;
-      }
-
-      if (currentUser && !response.members.includes(currentUser?.uid)) {
-        setIsExist(true);
-        setIsPermission(false);
-        return;
-      }
-
-      if (currentUser && response.members.includes(currentUser?.uid)) {
-        try {
-          setIsLoading(true);
-          setIsExist(true);
-          setIsPermission(true);
-          await getMembersHandler(response.members);
-        } catch (error) {
-          setIsLoading(false);
-          showAlert("Could not load workspace members", firestoreErrorMessage(error), "warning");
-        }
-        setIsLoading(false);
-      }
-    };
-
-    projectsHandler();
-  }, [response]);
+    setMembers([]);
+    if (!response || !canAccess) return;
+    let active = true;
+    getMemberProfiles(response.members).then(profiles => {
+      if (active) setMembers(profiles);
+    }).catch(error => {
+      if (active) showAlert("Could not load workspace members", firestoreErrorMessage(error), "warning");
+    });
+    return () => { active = false; };
+  }, [response, canAccess, userID]);
 
   useEffect(() => {
-    if (!projectID || !isPermission) return;
+    setBoardExists(undefined);
+    setBoardError(undefined);
+    setProject(undefined);
+    latestLists.current = [];
+    setLists([]);
+    if (!projectID || !canAccess) return;
+    let active = true;
     const projectRef = doc(db, "projects", projectID);
     const stopActiveDrag = () => {
       const drag = activeDrag.current;
@@ -291,18 +276,15 @@ const Project = () => {
       if (drag && !drag.ending) void drag.finish().catch(() => undefined);
     };
     const unsubscribe = observeBoard(projectRef, newProject => {
-      setBoardError(undefined);
-      if (newProject) {
-        setIsExist(true);
-        setProject(newProject);
-        latestLists.current = newProject.lists;
-        if (!activeDrag.current) setLists(newProject.lists);
-      } else {
-        setIsExist(false);
-      }
+      if (!active) return;
+      setBoardExists(Boolean(newProject));
+      setProject(newProject && { ...newProject, id: projectID });
+      latestLists.current = newProject?.lists ?? [];
+      if (!activeDrag.current) setLists(latestLists.current);
     }, error => {
+      if (!active) return;
+      active = false;
       setBoardError({ projectID, text: firestoreErrorMessage(error) });
-      setIsPermission(false);
       setProject(undefined);
       latestLists.current = [];
       stopActiveDrag();
@@ -310,10 +292,11 @@ const Project = () => {
     });
 
     return () => {
+      active = false;
       stopActiveDrag();
       unsubscribe();
     };
-  }, [isPermission, projectID]);
+  }, [canAccess, projectID, userID, workspaceID]);
 
   const renderProjectBoard = () => {
     return (
@@ -384,7 +367,7 @@ const Project = () => {
   return (
     <PrivateRoute>
       <>
-        {cardID !== undefined && (
+        {isPermission && project?.id === projectID && cardID !== undefined && (
           <Modal onClose={onCloseHandler}>
             {lists.length > 0 ? (
               <CardDetail
@@ -413,10 +396,10 @@ const Project = () => {
           <BorderWrapper isShowSidebar={isShowSidebar}>
             <SubNavbar isShowSidebar={isShowSidebar}>
               <TitleWrapper>
-                {project !== undefined && isPermission && project.title}
+                {isPermission && project?.id === projectID && project?.title}
               </TitleWrapper>
               <CardFilter keyword={keyword} setKeyword={setKeyword} />
-              <WorkspaceMembers members={members} />
+              <WorkspaceMembers members={isPermission ? members : []} />
               {isPermission && project && !project.cardIds && response?.owner === currentUser?.uid && (
                 <button type="button" disabled={upgrading} onClick={upgradeCards}>
                   {upgrading ? "Upgrading cards…" : "Upgrade card storage"}
@@ -427,7 +410,7 @@ const Project = () => {
               onDragEnd={onDragEndHandler}
               onDragStart={onDragStartHandler}
             >
-              {isExist && isPermission && renderProjectBoard()}
+              {isExist && isPermission && project?.id === projectID && renderProjectBoard()}
               {isExist === false && (
                 <ErrorText>Project is not exist.</ErrorText>
               )}
