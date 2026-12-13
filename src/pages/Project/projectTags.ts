@@ -1,6 +1,7 @@
 import { doc, runTransaction } from "firebase/firestore";
 import { db } from "../../firebase";
 import type { ProjectInterface } from "../../types";
+import { readBoard, writeBoard } from "./projectCards";
 
 export type ProjectTag = NonNullable<ProjectInterface["tags"]>[number];
 export type TagAction =
@@ -54,10 +55,8 @@ export const applyTagAction = (project: ProjectInterface, action: TagAction): Ta
 export const saveProjectTag = (projectID: string, action: TagAction) => {
   const ref = doc(db, "projects", projectID);
   return runTransaction(db, async transaction => {
-    const snapshot = await transaction.get(ref);
-    const project = snapshot.data() as ProjectInterface | undefined;
-    if (!project) throw new Error("The project no longer exists.");
-    const patch = applyTagAction(project, action);
-    if (Object.keys(patch).length) transaction.update(ref, patch);
+    const current = await readBoard(transaction, ref);
+    const { lists, ...fields } = applyTagAction(current.project, action);
+    writeBoard(transaction, ref, current, lists, fields);
   });
 };

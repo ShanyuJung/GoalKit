@@ -32,7 +32,7 @@ async function login(page, email, boardPath) {
   await expect(page.getByText("Original card", { exact: true })).toBeVisible();
 }
 
-test("two members can edit and move the same card without losing either change", async ({ browser, baseURL }) => {
+for (const upgraded of [false, true]) test(`two members can edit and move a card on a ${upgraded ? "validated" : "legacy"} board`, async ({ browser, baseURL }) => {
   const suffix = randomUUID();
   const config = { apiKey: projectId, projectId, appId: "1:123:web:goalkit-browser" };
   const ownerApp = initializeApp(config, `owner-${suffix}`);
@@ -53,14 +53,24 @@ test("two members can edit and move the same card without losing either change",
     await setDoc(workspace, { id: workspaceID, title: "Test workspace", owner: owner.uid, members: [owner.uid], projects: [] });
     await setDoc(board, { id: boardID, title: "Test board", workspaceID, lists: [] });
     await updateDoc(workspace, { members: [owner.uid, mover.uid], projects: [{ id: boardID, title: "Test board" }] });
+    const checklist = [{ id: "review", title: "檢查 | 50%：保留原文", isDone: false }];
     await updateDoc(board, { lists: [
-      { id: "todo", title: "To do", cards: [{ id: "moving", title: "Original card" }] },
+      { id: "todo", title: "To do", cards: [{ id: "moving", title: "Original card", ...(upgraded && { todo: checklist }) }] },
       { id: "done", title: "Done", cards: [{ id: "keep", title: "Existing card" }] },
     ] });
 
     const editorPage = await editorContext.newPage();
     const moverPage = await moverContext.newPage();
     await Promise.all([login(editorPage, owner.email, boardPath), login(moverPage, mover.email, boardPath)]);
+    if (upgraded) {
+      await expect(moverPage.getByRole("button", { name: "Upgrade card storage" })).toHaveCount(0);
+      const upgrade = editorPage.getByRole("button", { name: "Upgrade card storage" });
+      await upgrade.click();
+      await expect(upgrade).toHaveCount(0);
+      await expect.poll(async () => (await getDocFromServer(board)).data().cardIds).toEqual(["moving", "keep"]);
+      await expect(moverPage.getByText("Original card", { exact: true })).toBeVisible();
+    }
+    const storedCard = async id => (await getDocFromServer(doc(board, "cards", id))).data();
     await editorPage.getByText("Original card", { exact: true }).click();
     await editorPage.getByRole("button", { name: "Delete Card" }).click();
     const deleteDialog = editorPage.getByRole("dialog", { name: "Confirm to delete selected card" });
@@ -69,6 +79,7 @@ test("two members can edit and move the same card without losing either change",
     await expect(deleteDialog).toBeHidden();
     const title = editorPage.locator('input[value="Original card"]');
     await expect(title).toBeVisible();
+    if (upgraded) await expect(editorPage.getByText(checklist[0].title, { exact: true })).toBeVisible();
 
     const handle = moverPage.locator('[data-rbd-drag-handle-draggable-id="moving"]');
     await handle.press("Space");
@@ -78,15 +89,22 @@ test("two members can edit and move the same card without losing either change",
 
     await title.fill("Edited while dragging");
     await editorPage.keyboard.press("Tab");
-    await expect.poll(async () => (await getDocFromServer(board)).data().lists[0].cards[0]?.title)
+    await expect.poll(async () => upgraded
+      ? (await storedCard("moving"))?.title
+      : (await getDocFromServer(board)).data().lists[0].cards[0]?.title)
       .toBe("Edited while dragging");
 
     await moverPage.keyboard.press("ArrowRight");
     await moverPage.keyboard.press("Space");
-    await expect.poll(async () => {
-      const { lists, draggingCards } = (await getDocFromServer(board)).data();
-      return { source: lists[0].cards, target: lists[1].cards.find(card => card.id === "moving"), draggingCards };
-    }).toEqual({ source: [], target: { id: "moving", title: "Edited while dragging" }, draggingCards: [] });
+    if (upgraded) {
+      await expect.poll(async () => (await storedCard("moving"))?.listId).toBe("done");
+      await expect.poll(async () => (await getDocFromServer(board)).data().draggingCards).toEqual([]);
+    } else {
+      await expect.poll(async () => {
+        const { lists, draggingCards } = (await getDocFromServer(board)).data();
+        return { source: lists[0].cards, target: lists[1].cards.find(card => card.id === "moving"), draggingCards };
+      }).toEqual({ source: [], target: { id: "moving", title: "Edited while dragging" }, draggingCards: [] });
+    }
 
     await Promise.all([editorPage.goto(boardPath), moverPage.reload()]);
     for (const page of [editorPage, moverPage]) {
@@ -107,7 +125,11 @@ test("two members can edit and move the same card without losing either change",
     await done.getByRole("button", { name: "Add New card" }).click();
     await expect(done.getByText("Generated ID card", { exact: true })).toBeVisible();
     await expect.poll(async () => {
-      const { lists } = (await getDocFromServer(board)).data();
+      const { lists, cardIds } = (await getDocFromServer(board)).data();
+      if (upgraded) {
+        const cards = await Promise.all(cardIds.map(storedCard));
+        return cards.find(card => card?.title === "Generated ID card")?.id;
+      }
       return lists[1].cards.find(card => card.title === "Generated ID card")?.id;
     }).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i);
 

@@ -16,6 +16,54 @@ service cloud.firestore {
       ).data.owner == request.auth.uid;
     }
 
+    function validCardTime(time) {
+      return time is map
+        && time.keys().hasOnly(['start', 'deadline'])
+        && time.start is int && time.deadline is int
+        && time.start >= -8640000000000000
+        && time.deadline <= 8640000000000000
+        && time.start < time.deadline;
+    }
+
+    function validEncodedList(values, pattern, maxSize) {
+      return values is list && values.size() <= maxSize
+        && (values.size() == 0 || validEncodedEntries(values, values.join('|'), pattern));
+    }
+
+    function validEncodedEntries(values, joined, pattern) {
+      return joined.split('[|]') == values && joined.matches(pattern);
+    }
+
+    function validIds(values, maxSize) {
+      return validEncodedList(values, '[A-Za-z0-9_-]{1,128}([|][A-Za-z0-9_-]{1,128})*', maxSize);
+    }
+
+    function validBoardCard(card, cardId) {
+      return card.keys().hasOnly([
+          'id', 'title', 'listId', 'position', 'description',
+          'complete', 'time', 'owner', 'tagsIDs', 'todo'
+        ])
+        && card.id == cardId
+        && card.title is string && card.title.size() <= 50 && card.title.trim().size() > 0
+        && card.listId is string && card.listId.matches('[A-Za-z0-9_-]{1,128}')
+        && card.position is int && card.position >= 0 && card.position < 400
+        && card.get('description', '') is string && card.get('description', '').size() <= 500
+        && card.get('complete', false) is bool
+        && (!('time' in card) || validCardTime(card.time))
+        && validIds(card.get('owner', []), 100)
+        && validIds(card.get('tagsIDs', []), 100)
+        && validEncodedList(card.get('todo', []),
+          '[A-Za-z0-9_-]{1,128}:[01]:[^|]*[^|\\s][^|]*([|][A-Za-z0-9_-]{1,128}:[01]:[^|]*[^|\\s][^|]*)*', 400);
+    }
+
+    function validCardIndex(project) {
+      return validIds(project.cardIds, 400)
+        && project.cardIds.size() == project.cardIds.toSet().size()
+        && project.lists == []
+        && validEncodedList(project.boardLists,
+          '[A-Za-z0-9_-]{1,128}:[^|]+([|][A-Za-z0-9_-]{1,128}:[^|]+)*', 100);
+    }
+
     match /workspaces/{workspaceId} {
       allow read: if signedIn() && (
         resource.data.owner == request.auth.uid || request.auth.uid in resource.data.members
@@ -44,15 +92,28 @@ service cloud.firestore {
     match /projects/{projectId} {
       allow read: if workspaceAccess(resource.data.workspaceID);
       allow create: if workspaceOwner(request.resource.data.workspaceID)
-        && request.resource.data.keys().hasOnly(['id', 'workspaceID', 'title', 'lists'])
+        && request.resource.data.keys().hasOnly(['id', 'workspaceID', 'title', 'lists', 'cardIds', 'boardLists'])
         && request.resource.data.id == projectId
         && request.resource.data.lists == []
+        && request.resource.data.get('cardIds', []) == []
+        && (('cardIds' in request.resource.data && request.resource.data.boardLists == [])
+          || (!('cardIds' in request.resource.data) && !('boardLists' in request.resource.data)))
         && request.resource.data.title is string
         && request.resource.data.title.size() > 0
         && request.resource.data.title.size() <= 100;
       allow update: if workspaceAccess(resource.data.workspaceID)
-        && request.resource.data.diff(resource.data).affectedKeys()
-          .hasOnly(['lists', 'tags', 'draggingLists', 'draggingCards'])
+        && (
+          (!('cardIds' in resource.data) && !('cardIds' in request.resource.data)
+            && request.resource.data.diff(resource.data).affectedKeys()
+              .hasOnly(['lists', 'tags', 'draggingLists', 'draggingCards']))
+          || ('cardIds' in resource.data && validCardIndex(request.resource.data)
+            && request.resource.data.diff(resource.data).affectedKeys()
+              .hasOnly(['boardLists', 'cardIds', 'tags', 'draggingLists', 'draggingCards']))
+          || (!('cardIds' in resource.data) && 'cardIds' in request.resource.data
+            && workspaceOwner(resource.data.workspaceID)
+            && validCardIndex(request.resource.data)
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['lists', 'boardLists', 'cardIds']))
+        )
         && request.resource.data.lists is list
         && request.resource.data.lists.size() <= 100
         && request.resource.data.get('tags', []) is list
@@ -61,6 +122,23 @@ service cloud.firestore {
         && request.resource.data.get('draggingLists', []).size() <= 100
         && request.resource.data.get('draggingCards', []) is list
         && request.resource.data.get('draggingCards', []).size() <= 100;
+
+      match /cards/{cardId} {
+        function project() {
+          return get(/databases/$(database)/documents/projects/$(projectId)).data;
+        }
+
+        function nextProject() {
+          return getAfter(/databases/$(database)/documents/projects/$(projectId)).data;
+        }
+
+        allow read: if workspaceAccess(project().workspaceID) && 'cardIds' in project();
+        allow create, update: if workspaceAccess(project().workspaceID)
+          && cardId in nextProject().cardIds
+          && validBoardCard(request.resource.data, cardId);
+        allow delete: if workspaceAccess(project().workspaceID)
+          && 'cardIds' in nextProject() && !(cardId in nextProject().cardIds);
+      }
     }
 
     match /chatRooms/{workspaceId} {
