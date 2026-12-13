@@ -47,6 +47,8 @@ REACT_APP_FIREBASE_APP_ID=your-app-id
 
 Firebase Web SDK 更新到 13.5.0，新增 Node.js 24.12 的最低版本要求。Authentication、Firestore 的用法、Web 環境變數和本機模擬器連線方式維持相同。
 
+進度圖表使用 Recharts 2.15.4，卡片等紀錄仍使用 UUID v4，由 `uuid` 11.1.1 產生。雙帳號瀏覽器驗收也會檢查新增卡片和圖表載入。
+
 ## Firebase 規則與部署
 
 完整部署順序與 Git 流程見 [Git 流程與 Spark 恢復文件](docs/git-flow-and-spark-recovery.md)。規則與前端必須配套更新：**新規則會拒絕舊網站的 users 集合查詢及不設上限的聊天查詢**。
