@@ -470,7 +470,7 @@ const Workspace = () => {
       await updateDoc(docRef, { projects: arrayUnion(newObj) });
       showAlert("Succeed!", "Build new project succeed!", "success");
       navigate(`/workspace/${workspaceID}`);
-    } catch (e) {
+    } catch {
       showAlert(
         "Failed to create project!",
         "Please check your internet connection and try again later",
@@ -513,7 +513,7 @@ const Workspace = () => {
       }
       memberRef.current.value = "";
       showAlert("Succeed!", "Add User to workspace.", "success");
-    } catch (e) {
+    } catch {
       showAlert(
         "Failed to add member",
         "Please check your internet connection and try again later",
