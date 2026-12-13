@@ -80,52 +80,45 @@ const Chart = () => {
   const { workspaceID, projectID, chartType } = useParams();
   const response = useLoaderData() as WorkspaceInterface | null;
   const { currentUser } = useAuth();
+  const userID = currentUser?.uid;
+  const canAccess = Boolean(userID && response?.members.includes(userID));
 
   useEffect(() => {
-    if (!projectID || !workspaceID || !currentUser) return;
+    setProject(undefined);
+    setIsExist(response ? undefined : false);
+    setIsPermission(false);
+    if (!projectID || !workspaceID || !userID || !canAccess) return;
 
-    if (!response) {
-      setIsExist(false);
-      setIsPermission(false);
-      return;
-    }
-
-    if (currentUser && !response.members.includes(currentUser?.uid)) {
-      setIsExist(true);
-      setIsPermission(false);
-      return;
-    }
-
+    let active = true;
     const projectRef = doc(db, "projects", projectID);
     const unsubscribe = observeBoard(projectRef, newProject => {
-      if (newProject) {
-        setIsExist(true);
-        setIsPermission(true);
-        setProject(newProject);
-      } else {
-        setIsExist(false);
-        setIsPermission(false);
-      }
+      if (!active) return;
+      setIsExist(Boolean(newProject));
+      setIsPermission(Boolean(newProject));
+      setProject(newProject);
     }, () => {
+      if (!active) return;
+      setIsExist(true);
       setIsPermission(false);
       setProject(undefined);
     });
 
     return () => {
+      active = false;
       unsubscribe();
     };
-  }, [response]);
+  }, [canAccess, projectID, response, userID, workspaceID]);
 
   useEffect(() => {
     let active = true;
     setMembers([]);
     setMemberError(false);
-    if (!response || !currentUser || !response.members.includes(currentUser.uid)) return;
+    if (!response || !canAccess) return;
     getMemberProfiles(response.members).then(profiles => {
       if (active) setMembers(profiles);
     }).catch(() => { if (active) setMemberError(true); });
     return () => { active = false; };
-  }, [response, currentUser?.uid]);
+  }, [response, canAccess, userID]);
 
   const renderDisplayChart = () => {
     if (!project) return;
@@ -159,13 +152,13 @@ const Chart = () => {
         <ChartArea isShowSidebar={isShowSidebar}>
           <SubNavbar isShowSidebar={isShowSidebar}>
             <ProjectTitle>
-              {isExist ? project?.title : "Project is not exist"}
+              {canAccess && project?.title}
             </ProjectTitle>
           </SubNavbar>
           {memberError && <ErrorText role="alert">Member names could not be loaded. Please reload to retry.</ErrorText>}
-          {isExist && isPermission && renderDisplayChart()}
+          {canAccess && isExist && isPermission && renderDisplayChart()}
           {isExist === false && <ErrorText>Project is not exist.</ErrorText>}
-          {isExist && !isPermission && (
+          {response && (!canAccess || (isExist && !isPermission)) && (
             <ErrorText>
               You do not have permission to enter this workspace.
             </ErrorText>

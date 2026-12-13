@@ -418,13 +418,8 @@ export const getProjectsHandler = async ({ params }: LoaderFunctionArgs) => {
 };
 
 const Workspace = () => {
-  const [projects, setProjects] = useState<{ id: string; title: string }[]>([]);
-  const [isExist, setIsExist] = useState<boolean | undefined>(undefined);
-  const [isPermission, setIsPermission] = useState<boolean>(false);
-  const [membersInfo, setMembersInfo] = useState<MemberInterface[]>([]);
+  const [memberState, setMemberState] = useState<{ workspace: Response; userID: string; profiles: MemberInterface[] }>();
   const [contentType, setContentType] = useState<string>("project");
-  const [ownerID, setOwnerID] = useState<string>("");
-  const [title, setTitle] = useState<string>("");
   const [isShowSidebar, setIsShowSidebar] = useState<boolean>(true);
   const memberRef = useRef<HTMLInputElement>(null);
   const messageRef = useRef<HTMLInputElement>(null);
@@ -433,10 +428,17 @@ const Workspace = () => {
   const [isSending, setIsSending] = useState<boolean>(false);
   const navigate = useNavigate();
   const { workspaceID } = useParams();
-  const { messages, hasOlder, loadingOlder, loadOlder, chatError, isOpen: isShowChatRoom, toggleChat, closeChat } =
-    useWorkspaceChat(workspaceID, isPermission);
   const { currentUser } = useAuth();
   const response = useLoaderData() as Response | null;
+  const userID = currentUser?.uid;
+  const isExist = Boolean(response);
+  const isPermission = Boolean(userID && response?.members.includes(userID));
+  const { projects = [], title = "", owner: ownerID } = response ?? {};
+  const membersInfo = isPermission && memberState?.workspace === response && memberState.userID === userID
+    ? memberState.profiles : [];
+  const { messages, hasOlder, loadingOlder, loadOlder, chatError, isOpen: isShowChatRoom, toggleChat, closeChat } =
+    useWorkspaceChat(workspaceID, isPermission);
+  const newestMessageID = messages.at(-1)?.id;
 
   const newProjectHandler = async (projectTitle: string) => {
     if (!workspaceID || isLoading) return;
@@ -487,7 +489,9 @@ const Workspace = () => {
   };
 
   const getMemberInfo = async (members: string[]) => {
-    setMembersInfo(await getMemberProfiles(members));
+    const profiles = await getMemberProfiles(members);
+    setMemberState(current => current && current.workspace === response && current.userID === userID
+      ? { ...current, profiles } : current);
   };
 
   const addMemberHandler = async (event: FormEvent) => {
@@ -600,39 +604,17 @@ const Workspace = () => {
   };
 
   useEffect(() => {
-    const projectsHandler = async () => {
-      if (isLoading) return;
-      if (!response) {
-        setIsExist(false);
-        setIsPermission(false);
-        return;
-      }
-
-      if (currentUser && !response.members.includes(currentUser?.uid)) {
-        setIsExist(true);
-        setIsPermission(false);
-        return;
-      }
-
-      if (currentUser && response.members.includes(currentUser?.uid)) {
-        try {
-          setIsLoading(true);
-          setIsExist(true);
-          setIsPermission(true);
-          setProjects(response.projects);
-          setTitle(response.title);
-          setOwnerID(response.owner);
-          await getMemberInfo(response.members);
-        } catch (error) {
-          setIsLoading(false);
-          showAlert("Could not load workspace members", firestoreErrorMessage(error), "warning");
-        }
-        setIsLoading(false);
-      }
-    };
-
-    projectsHandler();
-  }, [response]);
+    if (!response || !userID || !isPermission) return;
+    const initialMembers = { workspace: response, userID, profiles: [] };
+    let active = true;
+    setMemberState(initialMembers);
+    getMemberProfiles(response.members).then(profiles => {
+      if (active) setMemberState(current => current === initialMembers ? { ...initialMembers, profiles } : current);
+    }).catch(error => {
+      if (active) showAlert("Could not load workspace members", firestoreErrorMessage(error), "warning");
+    });
+    return () => { active = false; };
+  }, [response, userID, isPermission]);
 
   useEffect(() => {
     const scrollToBottomHandler = () => {
@@ -650,7 +632,7 @@ const Workspace = () => {
     };
 
     scrollToBottomHandler();
-  }, [messages[messages.length - 1]?.id]);
+  }, [newestMessageID]);
 
   const renderProjectList = () => {
     return (

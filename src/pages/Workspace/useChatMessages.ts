@@ -20,7 +20,7 @@ export const useChatMessages = (workspaceID: string | undefined, enabled: boolea
   const [hasOlder, setHasOlder] = useState(false);
   const [loadingOlder, setLoadingOlder] = useState(false);
   const [chatError, setChatError] = useState(false);
-  const generation = useRef(0);
+  const chatSessionRef = useRef<{ active: boolean }>();
   const cursor = useRef<QueryDocumentSnapshot<DocumentData>>();
   const loadPending = useRef(false);
   const history = useRef(new Map<string, ChatMessage>());
@@ -33,7 +33,8 @@ export const useChatMessages = (workspaceID: string | undefined, enabled: boolea
     ));
   };
   useEffect(() => {
-    ++generation.current;
+    const session = { active: true };
+    chatSessionRef.current = session;
     cursor.current = undefined;
     loadPending.current = false;
     history.current.clear();
@@ -42,12 +43,16 @@ export const useChatMessages = (workspaceID: string | undefined, enabled: boolea
     setHasOlder(false);
     setLoadingOlder(false);
     setChatError(false);
-    if (!workspaceID || !enabled) return;
+    if (!workspaceID || !enabled) {
+      session.active = false;
+      return;
+    }
     let initialized = false;
     const unsubscribe = onSnapshot(query(
       collection(db, "chatRooms", workspaceID, "messages"),
       orderBy("time", "desc"), limit(PAGE_SIZE)
     ), { includeMetadataChanges: true }, snapshot => {
+      if (!session.active) return;
       // Preserve committed messages that slide out of the live window.
       // Pending writes stay only in the live window, so rejected sends disappear.
       live.current.filter(item => !item.metadata.hasPendingWrites).forEach(item =>
@@ -62,7 +67,8 @@ export const useChatMessages = (workspaceID: string | undefined, enabled: boolea
       setChatError(false);
       publish();
     }, () => {
-      ++generation.current;
+      if (!session.active) return;
+      session.active = false;
       history.current.clear();
       live.current = [];
       setMessages([]);
@@ -70,12 +76,15 @@ export const useChatMessages = (workspaceID: string | undefined, enabled: boolea
       setChatError(true);
       setLoadingOlder(false);
     });
-    return () => { ++generation.current; unsubscribe(); };
+    return () => {
+      session.active = false;
+      unsubscribe();
+    };
   }, [workspaceID, enabled]);
 
   const loadOlder = async () => {
-    if (!workspaceID || !cursor.current || !hasOlder || loadPending.current) return;
-    const currentGeneration = generation.current;
+    const session = chatSessionRef.current;
+    if (!session?.active || !workspaceID || !cursor.current || !hasOlder || loadPending.current) return;
     loadPending.current = true;
     setLoadingOlder(true);
     try {
@@ -83,16 +92,16 @@ export const useChatMessages = (workspaceID: string | undefined, enabled: boolea
         collection(db, "chatRooms", workspaceID, "messages"),
         orderBy("time", "desc"), startAfter(cursor.current), limit(PAGE_SIZE)
       ));
-      if (generation.current !== currentGeneration) return;
+      if (!session.active) return;
       snapshot.docs.forEach(item => history.current.set(item.id, readMessage(item)));
       if (snapshot.size) cursor.current = snapshot.docs[snapshot.size - 1];
       setHasOlder(snapshot.size === PAGE_SIZE);
       setChatError(false);
       publish();
     } catch {
-      if (generation.current === currentGeneration) setChatError(true);
+      if (session.active) setChatError(true);
     } finally {
-      if (generation.current === currentGeneration) {
+      if (session.active) {
         loadPending.current = false;
         setLoadingOlder(false);
       }

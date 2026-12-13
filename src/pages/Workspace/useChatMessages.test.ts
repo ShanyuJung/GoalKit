@@ -68,6 +68,17 @@ test("changing workspace discards a late history response", async () => {
   await act(async () => { resolvePage(page([1])); await pending; });
   expect(result.current.messages.map(message => message.id)).toEqual(["200"]);
 });
+test("late callbacks from the previous chat cannot replace the current messages", () => {
+  const { result, rerender } = renderHook(({ id }) => useChatMessages(id, true), { initialProps: { id: "a" } });
+  const [, , oldSnapshot, oldError] = (onSnapshot as Mock).mock.calls[0];
+  emit(page([10]));
+  rerender({ id: "b" });
+  emit(page([20]));
+  act(() => oldSnapshot(page([11])));
+  act(() => oldError(new Error("permission-denied")));
+  expect(result.current.messages.map(message => message.id)).toEqual(["20"]);
+  expect(result.current.chatError).toBe(false);
+});
 test("permission loss clears displayed data and exposes an error", async () => {
   const { result } = renderHook(() => useChatMessages("a", true));
   emit(page([3, 2, 1]));
