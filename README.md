@@ -97,12 +97,19 @@ Vercel 若顯示 `Found invalid or discontinued Node.js Version: "16.x"`，表�
 
 ## 驗證
 
+根目錄的開發工具使用 ESLint 10、TypeScript ESLint 8 與 @eslint-react，規則設定集中在 `eslint.config.mjs`。執行 `npm run lint` 檢查 TypeScript 和 React 原始碼。
+
 ```sh
+npm run lint
 npm test
 npm run build
+npm audit
+npm audit --omit=dev
 ```
 
 `npm test` 會用 Vitest 執行一次前端測試，開發時可用 `npm run test:watch` 持續重跑。正式建置前會執行 TypeScript 型別檢查。
+
+`npm audit` 檢查根目錄鎖定檔的全部相依套件，`npm audit --omit=dev` 檢查正式相依套件。更新 ESLint 與相關外掛後，這兩項掃描當下均為 0 項通報。另有獨立鎖定檔的子目錄須各自執行掃描。
 
 Firestore 規則測試需要 Java 21；測試使用 `demo-goalkit-security` 與 `127.0.0.1:8088`，不需要正式專案帳密：
 
