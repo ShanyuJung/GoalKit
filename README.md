@@ -43,6 +43,8 @@ REACT_APP_FIREBASE_APP_ID=your-app-id
 
 路由套件使用 React Router 7.18.7。既有工作區、專案、卡片和圖表網址可直接開啟，載入深層頁面時會先顯示載入狀態。
 
+Vite 依頁面延後載入登入、工作區、看板及圖表，Firebase Authentication 和 Firestore 亦輸出為獨立的 JavaScript 檔案。正式建置沿用 Vite 預設的 500 kB 警告門檻，可用 `npm run build` 查看各檔案大小。
+
 彈窗使用 SweetAlert2 11。應用程式透過 `showAlert` 將標題與內文當成純文字顯示，並以確認結果決定是否執行刪除或登出。
 
 Firebase Web SDK 更新到 13.5.0，新增 Node.js 24.12 的最低版本要求。Authentication、Firestore 的用法、Web 環境變數和本機模擬器連線方式維持相同。
@@ -132,7 +134,11 @@ npm ci --ignore-scripts --prefix tests/browser
 npm test --prefix tests/browser
 ```
 
-這組測試會啟動本機網站和 Firebase Authentication／Firestore 模擬器，使用 `demo-goalkit-browser` 及兩個獨立的 Chrome 工作階段。舊看板和升級後的看板都會測試兩位成員同時拖曳與編輯同一張卡片，確認拖曳提示在放下後清除、重新載入後的位置和標題都正確，以及關鍵字篩選後能恢復完整卡片清單。升級測試也會核對檢查清單原文。模擬器使用本機測試資料，不需正式帳密。若使用 Microsoft Edge，將環境變數 `GOALKIT_BROWSER_CHANNEL` 設為 `msedge`。
+這組測試會啟動本機網站和 Firebase Authentication／Firestore 模擬器，使用 `demo-goalkit-browser` 及兩個獨立的 Chrome 工作階段。舊看板和升級後的看板都會測試兩位成員同時拖曳與編輯同一張卡片，確認拖曳提示在放下後清除、鍵盤焦點回到移動後的卡片、重新載入後的位置和標題都正確，以及關鍵字篩選後能恢復完整卡片清單。升級測試也會核對檢查清單原文。瀏覽器主控台出現警告、例外或 HTTP 錯誤時，測試會失敗。模擬器使用本機測試資料，不需正式帳密。若使用 Microsoft Edge，將環境變數 `GOALKIT_BROWSER_CHANNEL` 設為 `msedge`。
+
+瀏覽器測試也會實際建置和開啟首頁、登入與註冊，驗證頁面按需載入、每個 JavaScript 檔案都在 500 kB 以內，且主控台無警告。測試用 Firestore 模擬器採用長輪詢。
+
+規則測試會統計經斷言確認的預期拒絕次數，其他警告照常輸出。規則和瀏覽器測試結束後，會透過官方 `/shutdown` 端點正常關閉本機 Firestore 模擬器；兩組測試請依序執行。
 
 ### 正式站驗收
 
