@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { lazy, Suspense, useEffect, useMemo, useState } from "react";
 import { useLoaderData, useParams } from "react-router";
 import { db } from "../../firebase";
 import {
@@ -7,18 +7,18 @@ import {
 import { getMemberProfiles } from "../../utils/memberProfiles";
 import { observeBoard } from "../Project/projectCards";
 import { useAuth } from "../../contexts/AuthContext";
-import GanttChart from "./components/GanttChart";
 import ChartSidebar from "./components/ChartSidebar";
 import ProgressChart from "./components/ProgressChart/ProgressChart";
 import { PrivateRoute } from "../../components/route/PrivateRoute";
 import SidebarButton from "../../components/layout/sidebar/SidebarButton";
 import styled from "styled-components";
-import "gantt-task-react/dist/index.css";
 import {
   MemberInterface,
   WorkspaceInterface,
   ProjectInterface,
 } from "../../types";
+
+const GanttChart = lazy(() => import("./components/GanttChart"));
 
 const Container = styled.div`
   display: flex;
@@ -115,7 +115,11 @@ const Chart = () => {
   const renderDisplayChart = () => {
     if (!project) return;
     if (chartType === "gantt") {
-      return <GanttChart lists={project.lists} />;
+      return (
+        <Suspense fallback={<ErrorText role="status">Loading Gantt chart…</ErrorText>}>
+          <GanttChart lists={project.lists} />
+        </Suspense>
+      );
     }
     if (chartType === "progress") {
       return (

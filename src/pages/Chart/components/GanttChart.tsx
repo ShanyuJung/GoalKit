@@ -4,6 +4,7 @@ import styled from "styled-components";
 import { Gantt, Task, ViewMode } from "gantt-task-react";
 import { TaskType } from "gantt-task-react/dist/types/public-types";
 import { ListInterface } from "../../../types";
+import "gantt-task-react/dist/index.css";
 
 const Container = styled.div`
   display: flex;

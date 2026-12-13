@@ -1,7 +1,7 @@
-import { useCallback, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import styled from "styled-components";
 import produce from "immer";
-import { PieChart, Pie, Sector, Cell } from "recharts";
+import { PieChart, Pie, Sector, type PieSectorShapeProps } from "recharts";
 import { ListInterface } from "../../../../types";
 import { useCurrentTime } from "../../../../utils/useCurrentTime";
 
@@ -11,28 +11,12 @@ const ErrorText = styled.div`
   font-size: 16px;
 `;
 
-interface PieChartProps {
-  cx: number;
-  cy: number;
-  midAngle: number;
-  innerRadius: number;
-  outerRadius: number;
-  startAngle: number;
-  endAngle: number;
-  fill: string;
-  payload: { name: string; value: number };
-  percent: number;
-  value: number;
-}
-
 const DUMMY_DATA = [
-  { name: "Complete", value: 0, total: 0 },
-  { name: "In Progress", value: 0, total: 0 },
-  { name: "Over Time", value: 0, total: 0 },
-  { name: "Without Plan", value: 0, total: 0 },
+  { name: "Complete", value: 0, total: 0, fill: "#00C49F" },
+  { name: "In Progress", value: 0, total: 0, fill: "#FFBB28" },
+  { name: "Over Time", value: 0, total: 0, fill: "#FF8042" },
+  { name: "Without Plan", value: 0, total: 0, fill: "#999" },
 ];
-
-const COLORS = ["#00C49F", "#FFBB28", "#FF8042", "#999"];
 
 const CHART_SIZE = {
   width: 460,
@@ -41,21 +25,21 @@ const CHART_SIZE = {
   outerRadius: 100,
 };
 
-const renderActiveShape = (props: unknown) => {
+const renderActiveShape = (props: PieSectorShapeProps) => {
   const RADIAN = Math.PI / 180;
   const {
     cx,
     cy,
-    midAngle,
+    midAngle = 0,
     innerRadius,
     outerRadius,
     startAngle,
     endAngle,
     fill,
-    payload,
-    percent,
+    name,
+    percent = 0,
     value,
-  } = props as PieChartProps;
+  } = props;
   const sin = Math.sin(-RADIAN * midAngle);
   const cos = Math.cos(-RADIAN * midAngle);
   const sx = cx + (outerRadius + 10) * cos;
@@ -69,7 +53,7 @@ const renderActiveShape = (props: unknown) => {
   return (
     <g>
       <text x={cx} y={cy} dy={8} textAnchor="middle" fill={fill}>
-        {payload.name}
+        {name}
       </text>
       <Sector
         cx={cx}
@@ -121,12 +105,6 @@ interface Props {
 const TaskDistribution: React.FC<Props> = ({ lists }) => {
   const now = useCurrentTime();
   const [activeIndex, setActiveIndex] = useState<number>(0);
-  const onPieEnter = useCallback(
-    (_: number, index: number) => {
-      setActiveIndex(index);
-    },
-    [setActiveIndex]
-  );
 
   const data = useMemo(() =>
     produce(DUMMY_DATA, (draftState) => {
@@ -168,8 +146,7 @@ const TaskDistribution: React.FC<Props> = ({ lists }) => {
   return (
     <PieChart width={CHART_SIZE.width} height={CHART_SIZE.height}>
       <Pie
-        activeIndex={activeIndex}
-        activeShape={renderActiveShape}
+        shape={(sector) => sector.index === activeIndex ? renderActiveShape(sector) : <Sector {...sector} />}
         data={data}
         cx="50%"
         cy="50%"
@@ -177,12 +154,8 @@ const TaskDistribution: React.FC<Props> = ({ lists }) => {
         outerRadius={CHART_SIZE.outerRadius}
         fill="#8884d8"
         dataKey="value"
-        onMouseEnter={onPieEnter}
-      >
-        {data.map((entry, index) => (
-          <Cell key={entry.name} fill={COLORS[index % COLORS.length]} />
-        ))}
-      </Pie>
+        onMouseEnter={(_, index) => setActiveIndex(index)}
+      />
     </PieChart>
   );
 };
