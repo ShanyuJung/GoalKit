@@ -319,7 +319,7 @@ const Login = () => {
       setErrorMessage("");
       setIsLoading(true);
       await login(email, password);
-    } catch (e) {
+    } catch {
       setErrorMessage("Fail to login.");
     }
     setIsLoading(false);
