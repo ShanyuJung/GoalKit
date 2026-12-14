@@ -2,6 +2,10 @@ import { Link } from "react-router";
 import styled, { keyframes } from "styled-components";
 import { useAuth } from "../../contexts/AuthContext";
 
+const revealLine = keyframes`
+  from { opacity: 0; transform: translateY(0.25em); }
+`;
+
 const Hero = styled.main`
   max-width: 1360px;
   margin: auto;
@@ -17,7 +21,29 @@ const Hero = styled.main`
     font-size: clamp(44px, 5.2vw, 80px);
     line-height: 1.08;
     letter-spacing: -0.055em;
-    span { display: block; color: var(--accent); }
+    span { display: block; width: fit-content; }
+    span:last-child {
+      position: relative;
+      color: var(--accent);
+      &::after {
+        content: "";
+        position: absolute;
+        inset: auto 0 -0.06em;
+        height: 0.045em;
+        border-radius: 1em;
+        background: currentColor;
+        transform: scaleX(0);
+        transform-origin: left;
+      }
+    }
+    @media (prefers-reduced-motion: no-preference) {
+      span { animation: ${revealLine} 900ms ease-out backwards; }
+      span:last-child { animation-delay: 350ms; }
+      span:last-child::after { transition: transform 260ms ease-out; }
+    }
+    @media (hover: hover) {
+      &:hover span:last-child::after { transform: scaleX(1); }
+    }
   }
 
   p {
@@ -45,6 +71,7 @@ const Hero = styled.main`
     gap: 40px;
     padding: 44px 5%;
     text-align: center;
+    h1 span { margin-inline: auto; }
     p { margin: 16px auto 24px; font-size: 16px; }
   }
 `;
@@ -55,15 +82,17 @@ const dropCard = keyframes`
     transform: translate(3cqw, -34cqw) rotate(8deg);
     animation-timing-function: ease-in;
   }
-  28% { opacity: 1; }
-  64% {
-    transform: translate(-1cqw, 1cqw) rotate(-6deg);
+  20% { opacity: 1; }
+  40%, 68%, 88% {
+    transform: translateY(0) rotate(0);
     animation-timing-function: ease-out;
   }
-  80% {
-    transform: translateY(-2cqw) rotate(2deg);
+  54%, 78%, 94% {
     animation-timing-function: ease-in;
   }
+  54% { transform: translateY(-7cqw) rotate(-5deg); }
+  78% { transform: translateY(-3.4cqw) rotate(2deg); }
+  94% { transform: translateY(-1.2cqw) rotate(-1deg); }
   100% { transform: translateY(0) rotate(0); }
 `;
 
@@ -106,6 +135,13 @@ const Example = styled.figure`
     border-radius: 1.5cqw;
     box-shadow: 0 2px 4px #18234114;
     font-size: 2.5cqw;
+    @media (hover: hover) {
+      &:hover { box-shadow: 0 6px 14px #10293538, 0 0 0 1px var(--accent); }
+      @media (prefers-reduced-motion: no-preference) {
+        transition: transform 180ms ease-out, box-shadow 180ms ease-out;
+        &:hover { transform: translateY(-0.8cqw); }
+      }
+    }
     &::before {
       content: "";
       display: block;
@@ -118,7 +154,7 @@ const Example = styled.figure`
   }
   div:nth-child(2) small {
     @media (prefers-reduced-motion: no-preference) {
-      animation: ${dropCard} 850ms 180ms backwards;
+      animation: ${dropCard} 1350ms 180ms backwards;
     }
     border: 0.3cqw solid var(--accent);
     &::before { background: var(--purple); }
@@ -131,7 +167,7 @@ export default function Home() {
   return (
     <Hero>
       <div>
-        <h1>One board.<span>One team.</span></h1>
+        <h1><span>One board.</span><span>One team.</span></h1>
         <p>Plan projects, assign tasks and track progress together, from the first idea to the final checkmark.</p>
         <Link to={currentUser ? "/dashboard" : "/login"}>
           {currentUser ? "Back to Dashboard" : "Get Started"}<span aria-hidden="true"> →</span>

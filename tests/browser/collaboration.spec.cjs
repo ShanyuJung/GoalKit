@@ -24,7 +24,7 @@ function watchBrowser(page, problems) {
   });
 }
 
-test("the example card drops once and respects reduced motion", async ({ page }) => {
+test("the example card bounces three times with decreasing height and respects reduced motion", async ({ page }) => {
   const problems = [];
   watchBrowser(page, problems);
   await page.emulateMedia({ reducedMotion: "no-preference" });
@@ -33,9 +33,34 @@ test("the example card drops once and respects reduced motion", async ({ page })
   await expect(card).toBeVisible();
   await expect(card).not.toHaveCSS("animation-name", "none");
   await expect(card).toHaveCSS("animation-iteration-count", "1");
+  const peaks = await card.evaluate(el => {
+    const animation = el.getAnimations()[0];
+    const frames = animation.effect.getKeyframes();
+    const { delay, duration } = animation.effect.getTiming();
+    animation.pause();
+    const heights = frames.filter(frame => frame.transform).map(frame => {
+      animation.currentTime = delay + duration * frame.computedOffset;
+      return -new DOMMatrix(getComputedStyle(el).transform).m42;
+    });
+    animation.play();
+    return heights.filter((height, i) => height > heights[i - 1] && height > heights[i + 1]);
+  });
+  expect(peaks).toHaveLength(3);
+  expect(peaks[0]).toBeGreaterThan(peaks[1]);
+  expect(peaks[1]).toBeGreaterThan(peaks[2]);
+  expect(peaks[2]).toBeGreaterThan(0);
   await card.evaluate(el => Promise.all(el.getAnimations().map(animation => animation.finished)));
   await expect(card).toHaveCSS("transform", "none");
+  const heading = page.getByRole("heading", { name: /One board.*One team/ });
+  const secondLine = heading.getByText("One team.");
+  await expect(secondLine).not.toHaveCSS("animation-name", "none");
+  await heading.hover();
+  await expect.poll(() => secondLine.evaluate(el => getComputedStyle(el, "::after").transform)).toBe("matrix(1, 0, 0, 1, 0, 0)");
+  await card.hover();
+  await expect(card).not.toHaveCSS("transform", "none");
   await page.emulateMedia({ reducedMotion: "reduce" });
+  await expect(secondLine).toHaveCSS("animation-name", "none");
+  await expect(card).toHaveCSS("transform", "none");
   await expect(card).toHaveCSS("animation-name", "none");
   await expect(card).toHaveCSS("opacity", "1");
   expect(problems).toEqual([]);
