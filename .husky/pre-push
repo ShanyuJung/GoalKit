@@ -1,0 +1,7 @@
+while read -r local_ref local_sha remote_ref remote_sha
+do
+  case "$local_ref" in
+    "(delete)"|refs/tags/*) continue ;;
+  esac
+  node scripts/check-snapshot.mjs "$local_sha" </dev/null || exit 1
+done

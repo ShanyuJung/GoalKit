@@ -43,6 +43,7 @@ Spark 超過適用免費額度時可能無法使用服務，因此不代表能�
 
 ```sh
 npm ci --ignore-scripts
+npm run prepare
 npm run dev
 ```
 
@@ -115,10 +116,19 @@ Vercel 若顯示 `Found invalid or discontinued Node.js Version: "16.x"`，表�
 
 ## 驗證
 
+### Husky 提交與推送檢查
+
+使用 `npm ci --ignore-scripts` 後執行一次 `npm run prepare`，讓 Git 啟用本機 hooks。一般的 `npm ci` 會自動執行 prepare。
+
+- 提交前用暫存區內容跑 `npm run check`。ESLint 只要有一則警告或錯誤，或 TypeScript 檢查失敗，就會中止提交。
+- 推送前針對要推送的分支版本跑 `npm run check:push`，再檢查 ESLint 和型別，並執行 Vitest 與 Vite 正式建置。測試失敗、建置失敗或 Vite 報告警告都會中止推送。
+
+Git hooks 在暫存目錄檢查已追蹤的檔案，沿用本機安裝的套件。手動執行上述 npm 指令會檢查目前工作目錄。Playwright 和 Firestore 模擬器另依下方步驟執行。
+
 根目錄的開發工具使用 ESLint 10、TypeScript ESLint 8 與 @eslint-react，規則設定集中在 `eslint.config.mjs`。執行 `npm run lint` 檢查 TypeScript 和 React 原始碼。
 
 ```sh
-npm run lint -- --max-warnings 0
+npm run lint
 npm test
 npm run build
 npm audit
