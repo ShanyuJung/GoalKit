@@ -28,6 +28,8 @@
 
 甘特圖的時間刻度預設為 **Day**。可直接點選半天、日、週、月或年，也可以用 Tab 移入刻度列後按方向鍵切換。移到 **Show Header** 後按空白鍵即可切換任務表。
 
+卡片排程可直接輸入 UTC 時間（`YYYY-MM-DD HH:mm`），或開啟日曆選日期。選好日期後，時間欄位會自動反白，方便接著輸入時、分。截止時間必須晚於開始時間。
+
 ## Spark 協作版本
 
 本分支使用 Firebase Authentication（Email／Password）與 Cloud Firestore，移除前端對 Realtime Database 上線狀態、Storage 頭像上傳的依賴。頭像改為姓名首字，成員列顯示工作區成員，不代表正在上線。

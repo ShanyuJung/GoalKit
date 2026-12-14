@@ -1,5 +1,6 @@
-import { Checkbox } from "../../../../components/Controls";
-import { FormEvent, useRef } from "react";
+import { ActionButton, Checkbox } from "../../../../components/Controls";
+import { DateTimeField, parseSchedule } from "../../../../components/DateTimeField";
+import { FormEvent } from "react";
 import { useCurrentTime } from "../../../../utils/useCurrentTime";
 import { useParams } from "react-router";
 import styled from "styled-components";
@@ -47,7 +48,7 @@ const TimeLogo = styled(dateIcon)`
   line-height: 20px;
 
   path {
-    fill: #f49d1a;
+    fill: currentColor;
   }
 `;
 
@@ -56,18 +57,11 @@ const TimeCheckboxLabel = styled.label`
   font-size: 14px;
 `;
 
-const TimeEditAreaWrapper = styled.div<{ isEdit: boolean }>`
-  padding: 5px 10px;
-  padding: ${(props) => (props.isEdit ? "5px 10px" : "0px 10px")};
-  max-height: ${(props) => (props.isEdit ? "500px" : "0px")};
+const TimeEditAreaWrapper = styled.div`
+  padding: 12px;
   background-color: var(--panel);
-  border-radius: 5px;
-  overflow: auto;
-  transition: max-height 0.3s;
-`;
-
-const TimeInputWrapper = styled.div`
-  margin: 10px;
+  border-radius: 8px;
+  form { gap: 12px; }
 `;
 
 const TimeLabelWrapper = styled.div<{ colorCode: string }>`
@@ -75,25 +69,13 @@ const TimeLabelWrapper = styled.div<{ colorCode: string }>`
   align-items: center;
   border-radius: 5px;
   padding-left: 10px;
-  color: #19242a;
-  background-color: ${(props) => props.colorCode};
-`;
-
-const TimeInputLabel = styled.label`
-  display: inline-block;
-  font-size: 14px;
-  font-weight: 600;
-  width: 80px;
-`;
-
-const TimeInput = styled.input`
-  border-radius: 3px;
+  color: ${(props) => props.colorCode};
+  background: color-mix(in srgb, currentColor 10%, var(--surface));
 `;
 
 const ButtonWrapper = styled.div`
   display: flex;
-  gap: 5px;
-  margin: 5px 5px;
+  gap: 8px;
 `;
 
 const TimeButton = styled.button`
@@ -101,11 +83,9 @@ const TimeButton = styled.button`
   color: var(--on-accent);
   background-color: var(--accent);
   border: none;
-  margin: 0px 10px;
-  font-size: 16px;
-  border-radius: 5px;
-  margin: 10px 0px;
-  padding: 5px;
+  font-size: 14px;
+  border-radius: 8px;
+  padding: 8px 12px;
   font-weight: 600;
   cursor: pointer;
 
@@ -135,39 +115,27 @@ const Time: React.FC<Props> = ({
   isEdit,
   setIsEdit,
 }) => {
-  const startTimeRef = useRef<HTMLInputElement>(null);
-  const deadlineRef = useRef<HTMLInputElement>(null);
   const now = useCurrentTime();
   const timeCheckboxColor = isComplete
-    ? "rgba(139, 195, 74, 0.9)"
-    : curDeadline && curDeadline < now ? "rgba(255, 0, 0, 0.9)" : "rgba(253, 216, 53, 0.9)";
+    ? "var(--accent)"
+    : curDeadline && curDeadline < now ? "var(--error)" : "var(--apricot)";
   const { cardID } = useParams();
 
-  const submitHandler = (event: FormEvent) => {
+  const submitHandler = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    const startTime = startTimeRef.current?.value;
-    const deadline = deadlineRef.current?.value;
-
-    if (startTime === curStart && deadline === curDeadline) {
-      setIsEdit(false);
+    const data = new FormData(event.currentTarget);
+    const start = parseSchedule(String(data.get("start")));
+    const deadline = parseSchedule(String(data.get("deadline")));
+    if (!Number.isFinite(start) || !Number.isFinite(deadline)) {
+      showAlert("Invalid date", "Use YYYY-MM-DD HH:mm in UTC.", "warning");
       return;
     }
-
-    if (startTime && deadline) {
-      const newStartTime = new Date(`${startTime}:00Z`).getTime();
-      const newDeadline = new Date(`${deadline}:00Z`).getTime();
-      if (newStartTime >= newDeadline) {
-        showAlert(
-          "Error!",
-          "Start time must not be later than deadline!",
-          "warning"
-        );
-
-        return;
-      }
-      onSubmit(newStartTime, newDeadline);
-      setIsEdit(false);
+    if (start >= deadline) {
+      showAlert("Invalid range", "Start time must be earlier than the deadline.", "warning");
+      return;
     }
+    if (start !== curStart || deadline !== curDeadline) onSubmit(start, deadline);
+    setIsEdit(false);
   };
 
   const checkTodoHandler = () => {
@@ -212,29 +180,23 @@ const Time: React.FC<Props> = ({
           </TimeLabelWrapper>
         </TimeCheckboxWrapper>
       ) : null}
-      <TimeEditAreaWrapper isEdit={isEdit}>
+      {isEdit && <TimeEditAreaWrapper>
         <Form onSubmit={submitHandler}>
-          <TimeInputWrapper>
-            <TimeInputLabel>Start from:</TimeInputLabel>
-            <TimeInput type="datetime-local" ref={startTimeRef} required />
-          </TimeInputWrapper>
-          <TimeInputWrapper>
-            <TimeInputLabel>Deadline :</TimeInputLabel>
-            <TimeInput type="datetime-local" ref={deadlineRef} required />
-          </TimeInputWrapper>
+          <DateTimeField label="Start from" name="start" initial={curStart} />
+          <DateTimeField label="Deadline" name="deadline" initial={curDeadline} />
           <ButtonWrapper>
             <TimeButton>save</TimeButton>
-            <TimeButton
+            <ActionButton
               type="button"
               onClick={() => {
                 setIsEdit(false);
               }}
             >
               cancel
-            </TimeButton>
+            </ActionButton>
           </ButtonWrapper>
         </Form>
-      </TimeEditAreaWrapper>
+      </TimeEditAreaWrapper>}
     </TimeWrapper>
   );
 };
