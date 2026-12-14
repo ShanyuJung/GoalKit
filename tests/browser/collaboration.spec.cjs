@@ -225,7 +225,11 @@ for (const upgraded of [false, true]) test(`two members can edit and move a card
     await expect(editorPage.getByText("Existing card", { exact: true })).toHaveCount(0);
     await keyword.fill("[");
     await expect(editorPage.getByText("Edited while dragging", { exact: true })).toHaveCount(0);
-    await keyword.clear();
+    await keyword.press("Escape");
+    await expect(keyword).toHaveCount(0);
+    await editorPage.getByRole("button", { name: "Clear filter" }).click();
+    await expect(keyword).toHaveCount(0);
+    await expect(editorPage.locator('[data-rbd-drag-handle-draggable-id="moving"]')).toHaveCount(1);
     await expect(filteredList.getByText("2", { exact: true })).toBeVisible();
     await expect(editorPage.getByText("Existing card", { exact: true })).toBeVisible();
 
