@@ -49,7 +49,6 @@ body .swal2-popup {
 }
 
 
-.recharts-cartesian-axis-tick-value { fill: var(--muted); }
 .recharts-radial-bar-background-sector { fill: var(--panel); }
 .recharts-default-tooltip {
   background: var(--surface) !important;

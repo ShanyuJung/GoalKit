@@ -28,7 +28,7 @@ const MessageText = styled.div<{ isCurrentUser: boolean }>`
   z-index: 1;
   padding: 2px 10px;
   font-size: 16px;
-  word-break: break-all;
+  overflow-wrap: anywhere;
   word-wrap: break-word;
   hyphens: auto;
   white-space: pre-wrap;

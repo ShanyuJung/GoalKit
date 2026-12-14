@@ -69,11 +69,12 @@ const OwnerDistribution: React.FC<Props> = ({ lists, members }) => {
     >
       <CartesianGrid strokeDasharray="3 3" />
       <XAxis
+        stroke="var(--muted)"
         dataKey="name"
         fontSize={CHART_SIZE.fontSize}
         tickFormatter={tickFormatter}
       />
-      <YAxis allowDecimals={false} />
+      <YAxis stroke="var(--muted)" allowDecimals={false} />
       <Tooltip />
       <Legend />
       <Bar dataKey="total" fill="#8884d8" barSize={CHART_SIZE.barSize} />

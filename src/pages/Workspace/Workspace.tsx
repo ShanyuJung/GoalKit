@@ -69,7 +69,7 @@ const ChatRoomWrapper = styled.div`
   z-index: 20;
   right: 20px;
   bottom: 0;
-  width: 340px;
+  width: min(340px, calc(100vw - 24px));
   height: 450px;
   border-top-left-radius: 10px;
   border-top-right-radius: 10px;
@@ -129,6 +129,7 @@ const MessageButton = styled.button`
 `;
 
 const SendIcon = styled(sendIcon)`
+  fill: var(--accent);
   width: 25px;
   height: 25px;
 `;
@@ -142,7 +143,7 @@ const CloseButton = styled(closeIcon)`
   cursor: pointer;
 
   path {
-    fill: var(--muted);
+    fill: var(--on-accent);
   }
 
   &:hover {
@@ -676,7 +677,7 @@ const Workspace = () => {
               placeholder="Type a message..."
               maxLength={5000}
             />
-            <MessageButton>
+            <MessageButton aria-label="Send message">
               <SendIcon />
             </MessageButton>
           </MessageInputWrapper>

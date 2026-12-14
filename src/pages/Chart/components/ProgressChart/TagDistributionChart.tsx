@@ -73,11 +73,12 @@ const TagsDistribution: React.FC<Props> = ({ lists, tags }) => {
     >
       <CartesianGrid strokeDasharray="3 3" />
       <XAxis
+        stroke="var(--muted)"
         dataKey="name"
         fontSize={CHART_SIZE.fontSize}
         tickFormatter={tickFormatter}
       />
-      <YAxis allowDecimals={false} />
+      <YAxis stroke="var(--muted)" allowDecimals={false} />
       <Tooltip />
       <Legend />
       <Bar dataKey="total" fill="#82ca9d" barSize={CHART_SIZE.barSize} />
