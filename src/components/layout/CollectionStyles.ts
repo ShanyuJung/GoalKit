@@ -1,0 +1,78 @@
+import styled from "styled-components";
+
+export const WorkspaceBanner = styled.h1`
+  margin: 0;
+  padding: 36px clamp(20px, 4vw, 60px);
+  font-size: clamp(24px, 2.4vw, 34px);
+  letter-spacing: -0.04em;
+  overflow-wrap: anywhere;
+`;
+
+export const SectionTitle = styled.h2`
+  font-size: 18px;
+  margin: 0 clamp(20px, 4vw, 60px) 16px;
+`;
+
+export const Grid = styled.div`
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr));
+  gap: 16px;
+  padding: 0 clamp(20px, 4vw, 60px) 36px;
+`;
+
+export const Tile = styled.button`
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 12px;
+  padding: 20px;
+  height: 132px;
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  color: var(--ink);
+  box-shadow: var(--shadow);
+  text-align: left;
+  cursor: pointer;
+  &:hover { border-color: var(--accent); }
+  &::before {
+    content: "";
+    width: 36px;
+    height: 36px;
+    border-radius: 10px;
+    background: linear-gradient(white, white) 9px 9px / 7px 18px no-repeat,
+      linear-gradient(white, white) 20px 9px / 7px 12px no-repeat, var(--accent);
+  }
+  &::after { content: "→"; color: var(--muted); grid-area: 1 / 2; font-size: 20px; }
+`;
+
+export const TileTitle = styled.span`
+  grid-column: span 2;
+  font-size: 17px;
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+`;
+
+export const CreateTile = styled.div<{ $isEdit: boolean }>`
+  position: relative;
+  z-index: 5;
+  height: 132px;
+  border-radius: 16px;
+  border: 1px dashed #a29cdc;
+  background: ${p => p.$isEdit ? "#e5e3ff" : "#f0efff"};
+  &:hover { background: #e5e3ff; }
+`;
+
+export const CreateButton = styled.button`
+  width: 100%;
+  height: 100%;
+  cursor: pointer;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--accent);
+  background: transparent;
+  border: none;
+  &::before { content: "+"; display: block; font-size: 24px; }
+`;

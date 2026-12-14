@@ -26,7 +26,7 @@ const CollapseIcon = styled(collapseIcon)<{ $isShowSidebar: boolean }>`
   transform: ${(props) => (props.$isShowSidebar ? "rotate(180deg)" : "")};
 
   path {
-    fill: ${(props) => (props.$isShowSidebar ? "#f2f2f2" : "#658da6")};
+    fill: var(--accent);
   }
 `;
 
@@ -45,7 +45,7 @@ const ShowSidebarButton = styled.button<{ $isShowSidebar: boolean }>`
   padding: 0;
   border: none;
   background-color: ${(props) =>
-    props.$isShowSidebar ? "#658da6" : "transparent"};
+    props.$isShowSidebar ? "#eeedff" : "transparent"};
   cursor: pointer;
   z-index: 40;
   transition: width 0.3s;
@@ -61,20 +61,19 @@ const ShowSidebarButton = styled.button<{ $isShowSidebar: boolean }>`
 
     &::before {
       content: "";
-      background-color: ${(props) =>
-        props.$isShowSidebar ? "#2c4859" : "#658da6"};
+      background-color: var(--accent);
       width: 40px;
       height: 40px;
       position: absolute;
       z-index: 40;
-      border: 2px solid #658da6;
+      border: 2px solid var(--accent);
       box-sizing: border-box;
       border-radius: 10px;
     }
 
     &:hover {
       &::before {
-        background-color: #658da6;
+        background-color: var(--accent);
       }
     }
   }
@@ -91,6 +90,7 @@ const SidebarButton: React.FC<Props> = ({
 }) => {
   return (
     <ShowSidebarButton
+      aria-label="Toggle sidebar"
       $isShowSidebar={isShowSidebar}
       onClick={() => {
         setIsShowSidebar((prevIsShowSidebar) => !prevIsShowSidebar);

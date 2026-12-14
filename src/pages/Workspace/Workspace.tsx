@@ -1,3 +1,4 @@
+import { WorkspaceBanner, Grid, Tile, TileTitle } from "../../components/layout/CollectionStyles";
 import { useEffect, useMemo, useState, useRef, FormEvent } from "react";
 import {
   useLoaderData,
@@ -37,10 +38,11 @@ import { MemberInterface, WorkspaceInterface } from "../../types";
 
 const Wrapper = styled.div`
   display: flex;
-  min-width: 360px;
+  min-width: 0;
 `;
 
 const ProjectsWrapper = styled.div<{ isShowSidebar: boolean }>`
+  min-width: 0;
   height: calc(100vh - 70px);
   flex-grow: 1;
   display: flex;
@@ -52,105 +54,6 @@ const ProjectsWrapper = styled.div<{ isShowSidebar: boolean }>`
   @media (max-width: 808px) {
     padding-left: 0px;
   }
-`;
-
-const WorkspaceBanner = styled.div`
-  width: 96%;
-  min-height: 120px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 36px;
-  font-weight: 700;
-  color: #1d3240;
-  border-bottom: 1px solid #658da6;
-  margin: 0px 2%;
-  padding: 0px 20px;
-  word-wrap: break-word;
-  hyphens: auto;
-
-  @media (max-width: 808px) {
-    font-size: 28px;
-    min-height: 80px;
-  }
-`;
-
-const ProjectCardWrapper = styled.div`
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: flex-start;
-  gap: 20px;
-  width: 100%;
-  max-width: 1020px;
-  margin: 0px auto;
-  padding: 35px 50px;
-
-  @media (max-width: 1279px) {
-    max-width: 785px;
-  }
-
-  @media (max-width: 1044px) {
-    max-width: 550px;
-  }
-
-  @media (max-width: 549px) {
-    justify-content: center;
-  }
-`;
-
-const ProjectCard = styled.div`
-  position: relative;
-  z-index: 1;
-  width: 215px;
-  max-width: 215px;
-  height: 100px;
-  display: flex;
-  align-items: flex-end;
-  justify-content: flex-start;
-  padding: 10px 15px;
-  border-radius: 5px;
-  cursor: pointer;
-  background-color: #658da6;
-
-  flex-shrink: 0;
-
-  &::before {
-    position: absolute;
-    content: "";
-    width: 60px;
-    height: 10px;
-    border-radius: 5px;
-    background-color: #fafafa;
-    top: 20px;
-    left: 20px;
-    opacity: 0.5;
-    transition: width 0.3s;
-  }
-
-  &:hover {
-    filter: brightness(110%);
-
-    &::before {
-      width: 60%;
-      opacity: 1;
-    }
-  }
-
-  @media (max-width: 809px) {
-    flex-grow: 1;
-  }
-`;
-
-const ProjectCardTitle = styled.div`
-  width: 100%;
-  text-align: right;
-  color: #2c4859;
-  color: #fafafa;
-  font-weight: 600;
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-  font-size: 18px;
 `;
 
 const ErrorText = styled.div`
@@ -645,12 +548,12 @@ const Workspace = () => {
     return (
       <>
         {isExist && isPermission && (
-          <ProjectCardWrapper>
+          <Grid>
             <NewProject onSubmit={newProjectHandler} />
             {projects.length > 0 &&
               projects.map((project) => {
                 return (
-                  <ProjectCard
+                  <Tile
                     key={project.id}
                     onClick={() => {
                       navigate(
@@ -658,11 +561,11 @@ const Workspace = () => {
                       );
                     }}
                   >
-                    <ProjectCardTitle>{project.title}</ProjectCardTitle>
-                  </ProjectCard>
+                    <TileTitle>{project.title}</TileTitle>
+                  </Tile>
                 );
               })}
-          </ProjectCardWrapper>
+          </Grid>
         )}
         {isExist === false && <ErrorText>workspace is not exist.</ErrorText>}
         {isExist && !isPermission && (

@@ -1,62 +1,24 @@
+import { CreateTile, CreateButton } from "../../../components/layout/CollectionStyles";
 import React, { useRef, useState } from "react";
 import { useOnClickOutside } from "../../../utils/hooks";
 import styled from "styled-components";
 import { showAlert } from "../../../utils/showAlert";
 import closeIcon from "../../../assets/close-svgrepo-com.svg?react";
 
-const Wrapper = styled.div<{ $isEdit: boolean }>`
-  position: relative;
-  z-index: 5;
-  width: 215px;
-  height: 100px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  padding: 10px;
-  border-radius: 5px;
-  cursor: pointer;
-  flex-shrink: 0;
-  color: #2c4859;
-  font-size: 16px;
-  font-weight: 600;
-  background-color: ${(props) =>
-    props.$isEdit ? "rgba(9, 30, 66, 0.1);" : "rgba(9, 30, 66, 0.04)"};
-  user-select: none;
-  -webkit-user-select: none;
-  -moz-user-select: none;
-
-  &:hover {
-    color: #1d3240;
-    background-color: rgba(9, 30, 66, 0.1);
-  }
-`;
-
-const Text = styled.div`
-  width: 100%;
-  text-align: center;
-  border-radius: 5px;
-  height: 100px;
-  line-height: 100px;
-  cursor: pointer;
-  font-size: 16px;
-  color: #2c4859;
-`;
-
 const FormWrapper = styled.div`
   display: flex;
   flex-direction: column;
-  width: 280px;
+  width: 100%;
   position: absolute;
-  top: 110px;
+  top: 140px;
   left: 0px;
 `;
 
 const Form = styled.form`
-  box-shadow: 6px 6px 15px rgba(0, 0, 0, 0.35);
+  box-shadow: var(--shadow);
   width: 100%;
   padding: 20px;
-  background-color: #f2f2f2;
+  background-color: #fff;
   border: 1px solid #ddd;
   cursor: default;
 `;
@@ -79,8 +41,8 @@ const TextArea = styled.textarea`
 `;
 
 const Button = styled.button`
-  color: #f2f2f2;
-  background-color: #658da6;
+  color: #fff;
+  background-color: var(--accent);
   border: none;
   margin: 10px;
   font-size: 16px;
@@ -154,8 +116,8 @@ const NewWorkspace = ({ onSubmit }: Props) => {
   };
 
   return (
-    <Wrapper ref={ref} $isEdit={isEdit}>
-      <Text onClick={editHandler}>Create New Workspace</Text>
+    <CreateTile ref={ref} $isEdit={isEdit}>
+      <CreateButton onClick={editHandler}>Create New Workspace</CreateButton>
       <FormWrapper>
         {isEdit ? (
           <Form onSubmit={onSubmitHandler}>
@@ -170,7 +132,7 @@ const NewWorkspace = ({ onSubmit }: Props) => {
           </Form>
         ) : null}
       </FormWrapper>
-    </Wrapper>
+    </CreateTile>
   );
 };
 
