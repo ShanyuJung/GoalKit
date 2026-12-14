@@ -26,6 +26,8 @@
 
 甘特圖使用 gantt-task-react 的自訂表頭、任務列和提示框。提示框依卡片勾選狀態顯示 0% 或 100%。手機開啟時預設收起任務表，可用 **Show Header** 切換。升級套件後，瀏覽器測試會用有排程的卡片檢查時間軸顏色與提示內容。
 
+甘特圖的時間刻度預設為 **Day**。可直接點選半天、日、週、月或年，也可以用 Tab 移入刻度列後按方向鍵切換。移到 **Show Header** 後按空白鍵即可切換任務表。
+
 ## Spark 協作版本
 
 本分支使用 Firebase Authentication（Email／Password）與 Cloud Firestore，移除前端對 Realtime Database 上線狀態、Storage 頭像上傳的依賴。頭像改為姓名首字，成員列顯示工作區成員，不代表正在上線。
