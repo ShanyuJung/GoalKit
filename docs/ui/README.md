@@ -15,3 +15,14 @@
 2. 統一導覽、首頁、登入、註冊和密碼重設。
 3. 整理工作區與專案入口、側欄、看板工具和任務卡。
 4. 對照相同畫面，執行 ESLint、前端測試、正式建置及雙帳號瀏覽器測試，在 PR 附上前後比較。
+
+## 畫面對照
+
+| 畫面 | Before | After |
+|---|---|---|
+| 首頁<br>以看板範例說明工作流程，保留開始使用入口。 | ![首頁 before](before-home.png) | ![首頁 after](after-home.png) |
+| 登入<br>集中表單，密碼重設連結直接可見。 | ![登入 before](before-login.png) | ![登入 after](after-login.png) |
+| 工作區清單<br>區分建立與開啟操作，訪客清單空白時顯示提示。 | ![工作區清單 before](before-dashboard.png) | ![工作區清單 after](after-dashboard.png) |
+| 專案清單<br>以共用側欄和方格按鈕呈現專案入口。 | ![專案清單 before](before-workspace.png) | ![專案清單 after](after-workspace.png) |
+| 桌機看板<br>清單顯示符合篩選的卡片數，工具與卡片分區。 | ![桌機看板 before](before-board.png) | ![桌機看板 after](after-board.png) |
+| 手機看板<br>將標題與工具分列，避免導覽列遮住標題。 | ![手機看板 before](before-mobile.png) | ![手機看板 after](after-mobile.png) |
