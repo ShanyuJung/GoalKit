@@ -1,3 +1,4 @@
+import BoardProgress from "./components/BoardProgress";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type Dispatch, type SetStateAction } from "react";
 import {
   useNavigate,
@@ -54,7 +55,7 @@ const BorderWrapper = styled.div<{ isShowSidebar: boolean }>`
   min-width: 0;
   height: calc(100dvh - 70px);
   flex-grow: 1;
-  margin-left: ${(props) => (props.isShowSidebar ? "260px" : "30px")};
+  margin-left: ${(props) => (props.isShowSidebar ? "80px" : "30px")};
   transition: margin 0.3s;
   overflow: hidden;
 
@@ -63,13 +64,24 @@ const BorderWrapper = styled.div<{ isShowSidebar: boolean }>`
   }
 `;
 
+const Overview = styled.div`
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 32px;
+  gap: 16px;
+  border-bottom: 1px solid var(--line);
+  @media (max-width: 808px) { padding: 16px; }
+  @media (max-width: 620px) { flex-wrap: wrap; gap: 8px; }
+`;
+
 const SubNavbar = styled.div`
   flex: none;
   padding: 12px 24px;
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  background: var(--surface);
+  background: var(--canvas);
   border-bottom: 1px solid var(--line);
   gap: 8px 16px;
   position: relative;
@@ -95,15 +107,17 @@ const SubNavbar = styled.div`
 `;
 
 const TitleWrapper = styled.h1`
-  font-size: 22px;
+  font-size: clamp(32px, 4vw, 62px);
+  max-height: 20dvh;
+  overflow: auto;
   margin: 0;
   letter-spacing: -0.03em;
-  flex: 1 1 160px;
+  flex: 1;
   overflow-wrap: anywhere;
 
   @media (max-width: 808px) {
     flex-basis: 100%;
-    font-size: 20px;
+    font-size: 24px;
   }
 `;
 
@@ -113,7 +127,8 @@ const Wrapper = styled.div`
 `;
 
 const ListWrapper = styled.div`
-  padding: 20px 12px;
+  padding: 24px;
+  @media (max-width: 808px) { padding: 16px 8px; }
   display: flex;
   overflow: auto;
   height: 100%;
@@ -405,15 +420,18 @@ const ProjectBoard = ({ currentUser, response, isShowSidebar, setIsShowSidebar }
               setIsShowSidebar((prevIsShowSidebar) => !prevIsShowSidebar);
             }}
           />
-          <SidebarButton
+          <SidebarButton compact
             isShowSidebar={isShowSidebar}
             setIsShowSidebar={setIsShowSidebar}
           />
           <BorderWrapper ref={boardRootRef} isShowSidebar={isShowSidebar}>
-            <SubNavbar>
+            <Overview>
               <TitleWrapper>
                 {isPermission && project?.id === projectID && project?.title}
               </TitleWrapper>
+              {isPermission && project?.id === projectID && <BoardProgress lists={lists} />}
+            </Overview>
+            <SubNavbar>
               <CardFilter keyword={keyword} setKeyword={setKeyword} />
               <WorkspaceMembers members={isPermission ? members : []} />
               {isPermission && project && !project.cardIds && response?.owner === currentUser?.uid && (

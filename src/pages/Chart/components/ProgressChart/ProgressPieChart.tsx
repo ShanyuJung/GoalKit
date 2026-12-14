@@ -1,3 +1,4 @@
+import { boardProgress } from "../../../../utils/boardProgress";
 import { useMemo } from "react";
 import styled from "styled-components";
 import { RadialBarChart, PolarAngleAxis, RadialBar } from "recharts";
@@ -30,10 +31,7 @@ interface Props {
 }
 
 const ProgressPieChart: React.FC<Props> = ({ lists }) => {
-  const data = useMemo(() => {
-    const cards = lists.flatMap(list => list.cards);
-    return { name: "Complete", value: cards.filter(card => card.complete).length, total: cards.length };
-  }, [lists]);
+  const data = useMemo(() => boardProgress(lists), [lists]);
 
   if (data.total === 0) {
     return (
@@ -77,7 +75,7 @@ const ProgressPieChart: React.FC<Props> = ({ lists }) => {
         fontSize={CHART_SIZE.percentageFontSize}
         fill="var(--muted)"
       >
-        {`${Math.round((data.value / data.total) * 100)}`}
+        {`${data.percent}`}
       </text>
       <text
         x={CHART_SIZE.percentageMarkX}

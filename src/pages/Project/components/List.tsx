@@ -18,12 +18,14 @@ interface IsDraggingProps {
 
 const Container = styled.div<IsDraggingProps>`
   position: relative;
-  border-radius: 10px;
+  border-radius: 6px;
   margin: 0 8px;
   background: var(--panel);
   padding: 12px;
   outline: ${(props) => (props.$isDragging ? "2px solid blue" : "none")};
-  width: 300px;
+  width: clamp(300px, 24vw, 400px);
+  border: 1px solid var(--line);
+  min-height: min(420px, 46dvh);
 
   &::before {
     content: ${(props) =>
@@ -69,10 +71,24 @@ const TitleWrapper = styled.div`
   display: flex;
   justify-content: space-between;
   align-items: start;
+  margin: 4px 0 12px;
 `;
 
 const Title = styled.div`
-  margin: 2px 8px;
+  margin: 4px 8px;
+  font-family: var(--mono);
+  text-transform: uppercase;
+  letter-spacing: .04em;
+  &::before {
+    content: "";
+    display: inline-block;
+    width: 10px;
+    height: 10px;
+    background: var(--accent);
+    margin-right: 10px;
+  }
+  [data-rbd-draggable-id]:nth-child(3n+1) &::before { background: var(--apricot); }
+  [data-rbd-draggable-id]:nth-child(3n+2) &::before { background: var(--purple); }
   font-weight: 600;
   font-size: 16px;
   overflow: hidden;
@@ -87,7 +103,7 @@ const Count = styled.span`
   border-radius: 12px;
   padding: 1px 8px;
   color: var(--muted);
-  background: var(--surface);
+  font-family: var(--mono);
 `;
 
 const LogoWrapper = styled.div`

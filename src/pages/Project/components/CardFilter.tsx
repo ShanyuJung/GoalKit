@@ -27,6 +27,7 @@ const Wrapper = styled.button<{ $isToggle: boolean; $keyword: string }>`
 `;
 
 const FilterIcon = styled(filterIcon)`
+  fill: currentColor;
   width: 18px;
   height: 18px;
   margin: 0px 5px;

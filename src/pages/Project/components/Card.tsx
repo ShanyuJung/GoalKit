@@ -14,11 +14,11 @@ const Container = styled.div<IsDraggingProps>`
   position: relative;
   z-index: 9;
   width: 100%;
-  min-height: 60px;
-  margin: 8px 0;
+  min-height: 104px;
+  margin: 12px 0;
   background-color: var(--surface);
-  border-radius: 10px;
-  padding: 12px 16px;
+  border-radius: 6px;
+  padding: 16px 18px;
   font-size: 16px;
   font-weight: 400;
   line-height: 20px;
@@ -46,9 +46,17 @@ const Wrapper = styled.div`
   overflow: hidden;
 `;
 
+const Reference = styled.span`
+  font: 12px var(--mono);
+  color: var(--muted);
+  margin-bottom: 8px;
+  letter-spacing: 0.04em;
+`;
+
 const TitleWrapper = styled.div`
   margin: 5px 0px;
-  font-size: 15px;
+  font-size: 18px;
+  line-height: 1.3;
   font-weight: 600;
   word-wrap: break-word;
   hyphens: auto;
@@ -310,6 +318,7 @@ const Card: React.FC<Props> = ({ cardInfo, tags, members, draggingCards }) => {
       }}
     >
       <Wrapper>
+        <Reference>{cardInfo.complete && "✓ "}GK–{cardInfo.id.slice(0, 6).toUpperCase()}</Reference>
         {cardInfo.tagsIDs && tags && renderTagsCollection()}
         <TitleWrapper>{cardInfo.title}</TitleWrapper>
         <ConditionWrapper>

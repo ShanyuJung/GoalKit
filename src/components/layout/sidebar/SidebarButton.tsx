@@ -30,7 +30,7 @@ const CollapseIcon = styled(collapseIcon)<{ $isShowSidebar: boolean }>`
   }
 `;
 
-const ShowSidebarButton = styled.button<{ $isShowSidebar: boolean }>`
+const ShowSidebarButton = styled.button<{ $isShowSidebar: boolean; $compact?: boolean }>`
   position: fixed;
   display: flex;
   align-items: center;
@@ -40,7 +40,7 @@ const ShowSidebarButton = styled.button<{ $isShowSidebar: boolean }>`
   bottom: 0px;
   left: ${(props) => (props.$isShowSidebar ? "0px" : "0px")};
   height: ${(props) => (props.$isShowSidebar ? "50px" : "calc(100vh - 70px)")};
-  width: ${(props) => (props.$isShowSidebar ? "260px" : "30px")};
+  width: ${(props) => (props.$isShowSidebar ? (props.$compact ? "80px" : "260px") : "30px")};
   margin: 0;
   padding: 0;
   border: none;
@@ -80,16 +80,19 @@ const ShowSidebarButton = styled.button<{ $isShowSidebar: boolean }>`
 `;
 
 interface Props {
+  compact?: boolean;
   isShowSidebar: boolean;
   setIsShowSidebar: (value: boolean | ((prevVar: boolean) => boolean)) => void;
 }
 
 const SidebarButton: React.FC<Props> = ({
+  compact,
   isShowSidebar,
   setIsShowSidebar,
 }) => {
   return (
     <ShowSidebarButton
+      $compact={compact}
       aria-label="Toggle sidebar"
       $isShowSidebar={isShowSidebar}
       onClick={() => {

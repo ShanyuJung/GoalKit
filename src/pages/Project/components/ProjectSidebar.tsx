@@ -1,8 +1,28 @@
+import styled from "styled-components";
 import { useNavigate, useParams } from "react-router";
 import GanttIcon from "../../../assets/chart-gantt-svgrepo-com.svg?react";
 import PieChartIcon from "../../../assets/pie-chart-svgrepo-com.svg?react";
 
 import { SidebarWrapper, LinkList, LinkWrapper, LinkText, MobileBackDrop, WorkspaceTitleWrapper, WorkspaceTitle, StyledLink, } from "../../../components/layout/sidebar/SidebarStyles";
+
+const Rail = styled(SidebarWrapper)`
+  @media (min-width: 809px) {
+    width: ${p => p.isShow ? "80px" : "30px"};
+    background: var(--panel);
+    ${WorkspaceTitle}, ${LinkWrapper} {
+      background: transparent;
+      padding: 0;
+      justify-content: center;
+      width: 100%;
+      &:hover { background: var(--tint); }
+    }
+    ${WorkspaceTitle} { font-size: 0; height: 44px; }
+    ${WorkspaceTitle}::before { font-size: 24px; margin: 0; }
+    ${StyledLink} { justify-content: center; }
+    ${LinkText} { position: absolute; clip-path: inset(50%); }
+    svg { margin: 0; }
+  }
+`;
 
 interface Props {
   isShow: boolean;
@@ -15,9 +35,9 @@ const ProjectSidebar: React.FC<Props> = ({ isShow, onClose }) => {
 
   return (
     <>
-      <SidebarWrapper isShow={isShow}>
+      <Rail isShow={isShow}>
         <WorkspaceTitleWrapper>
-          <WorkspaceTitle
+          <WorkspaceTitle title="Back to Workspace"
             onClick={() => {
               navigate(`/workspace/${workspaceID}`);
             }}
@@ -27,7 +47,7 @@ const ProjectSidebar: React.FC<Props> = ({ isShow, onClose }) => {
         </WorkspaceTitleWrapper>
         <LinkList>
           <LinkWrapper>
-            <StyledLink
+            <StyledLink title="Gantt Chart"
               to={`/workspace/${workspaceID}/project/${projectID}/chart/gantt`}
               relative="path"
             >
@@ -36,7 +56,7 @@ const ProjectSidebar: React.FC<Props> = ({ isShow, onClose }) => {
             </StyledLink>
           </LinkWrapper>
           <LinkWrapper>
-            <StyledLink
+            <StyledLink title="Progress Chart"
               to={`/workspace/${workspaceID}/project/${projectID}/chart/progress`}
               relative="path"
             >
@@ -45,7 +65,7 @@ const ProjectSidebar: React.FC<Props> = ({ isShow, onClose }) => {
             </StyledLink>
           </LinkWrapper>
         </LinkList>
-      </SidebarWrapper>
+      </Rail>
       <MobileBackDrop isShow={isShow} onClick={onClose} />
     </>
   );
