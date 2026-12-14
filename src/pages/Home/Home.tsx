@@ -1,5 +1,5 @@
 import { Link } from "react-router";
-import styled from "styled-components";
+import styled, { keyframes } from "styled-components";
 import { useAuth } from "../../contexts/AuthContext";
 
 const Hero = styled.main`
@@ -47,6 +47,24 @@ const Hero = styled.main`
     text-align: center;
     p { margin: 16px auto 24px; font-size: 16px; }
   }
+`;
+
+const dropCard = keyframes`
+  0% {
+    opacity: 0;
+    transform: translate(3cqw, -34cqw) rotate(8deg);
+    animation-timing-function: ease-in;
+  }
+  28% { opacity: 1; }
+  64% {
+    transform: translate(-1cqw, 1cqw) rotate(-6deg);
+    animation-timing-function: ease-out;
+  }
+  80% {
+    transform: translateY(-2cqw) rotate(2deg);
+    animation-timing-function: ease-in;
+  }
+  100% { transform: translateY(0) rotate(0); }
 `;
 
 const Example = styled.figure`
@@ -99,8 +117,9 @@ const Example = styled.figure`
     }
   }
   div:nth-child(2) small {
-    transform: translate(-1cqw, 4cqw) rotate(-6deg);
-    box-shadow: 0 8px 16px #10293528;
+    @media (prefers-reduced-motion: no-preference) {
+      animation: ${dropCard} 850ms 180ms backwards;
+    }
     border: 0.3cqw solid var(--accent);
     &::before { background: var(--purple); }
   }

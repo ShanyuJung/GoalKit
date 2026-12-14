@@ -24,6 +24,23 @@ function watchBrowser(page, problems) {
   });
 }
 
+test("the example card drops once and respects reduced motion", async ({ page }) => {
+  const problems = [];
+  watchBrowser(page, problems);
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.goto("/");
+  const card = page.getByText("Design the pricing page", { exact: true });
+  await expect(card).toBeVisible();
+  await expect(card).not.toHaveCSS("animation-name", "none");
+  await expect(card).toHaveCSS("animation-iteration-count", "1");
+  await card.evaluate(el => Promise.all(el.getAnimations().map(animation => animation.finished)));
+  await expect(card).toHaveCSS("transform", "none");
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await expect(card).toHaveCSS("animation-name", "none");
+  await expect(card).toHaveCSS("opacity", "1");
+  expect(problems).toEqual([]);
+});
+
 test("an unknown URL redirects to the home page", async ({ page }) => {
   const problems = [];
   watchBrowser(page, problems);
@@ -147,9 +164,12 @@ for (const upgraded of [false, true]) test(`two members can edit and move a card
     }
     await editorPage.setViewportSize({ width: 1440, height: 900 });
     const robot = editorPage.locator("picture img").filter({ visible: true });
-    for (const [reducedMotion, extension] of [["reduce", "svg"], ["no-preference", "gif"]]) {
+    for (const [reducedMotion, source] of [
+      ["reduce", /^(data:image\/svg\+xml|.*\/assistant\.svg)/],
+      ["no-preference", /^(data:image\/gif|.*\/assistant\.gif)/],
+    ]) {
       await editorPage.emulateMedia({ reducedMotion });
-      await expect.poll(() => robot.evaluate(img => img.currentSrc)).toContain(`assistant.${extension}`);
+      await expect.poll(() => robot.evaluate(img => img.currentSrc)).toMatch(source);
       await robot.evaluate(img => img.decode());
       await expect(robot).toBeVisible();
     }
