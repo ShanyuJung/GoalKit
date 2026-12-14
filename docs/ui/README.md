@@ -13,15 +13,22 @@
 3. 依根目錄 README 執行 ESLint、前端測試、正式建置和雙帳號瀏覽器測試。確認拖曳、鍵盤焦點、篩選和編輯後重整。
 4. 在回到 develop 的草稿 PR 檢查以下三欄畫面，驗收後依專案流程另行發布。
 
+## 回歸測試
+
+- 用方向鍵切換外觀，確認 Auto 跟隨系統、手選外觀在重新載入及換頁後保留，並檢查 320 px 寬時的三個圖示。
+- 用三種手機橫向尺寸檢查首張任務與進度。直向檢查圓環與長條圖寬度。
+- 檢查篩選面板位置、Esc 關閉、清除條件後的結果數與拖曳把手。
+- 以有排程的任務驗證甘特圖深淺配色、提示框進度與天數。
+
 ## 翻新範圍
 
-- 以霧白、石墨藍與薄荷綠建立雙主題。右上角可選 Auto、Light、Dark。預設跟隨系統，本機儲存偏好，不新增 Firebase 讀寫。
+- 以霧白、石墨藍與薄荷綠建立雙主題。右上角以三段式按鈕切換 Auto、Light、Dark，支援鍵盤方向鍵。預設跟隨系統，本機儲存偏好，不新增 Firebase 讀寫。
 - 看板採窄側欄、分格進度條和靜態像素機器人。卡片短碼取自 ID 前六碼，可能重複。完成率依完整看板已勾選完成的卡片計算，與進度圖表一致。
 - 保留既有路由、權限、升級與拖曳流程。未改動 Firebase 規則、資料格式或計費方案。
 
 ## 畫面對照
 
-原版取自 `develop` 的 `add27b0`。桌機 1440 × 900，手機 390 × 844。使用本機 Firebase 模擬器，兩位虛構成員、三欄五張卡片，其中一張勾選完成。舊版公開頁使用內建備用背景。各次建立的測試帳號識別碼與訊息時間可能不同。
+原版取自 `develop` 的 `add27b0`。桌機 1440 × 900，手機直向 390 × 844、橫向 568 × 320。使用本機 Firebase 模擬器，兩位虛構成員、三欄五張卡片，其中一張勾選完成。舊版公開頁使用內建備用背景。各次建立的測試帳號識別碼與訊息時間可能不同。
 
 ### 專案看板
 
@@ -39,6 +46,22 @@
 |---|---|---|
 | ![手機看板 before](before-mobile.png) | ![手機看板 light](light-mobile.png) | ![手機看板 dark](dark-mobile.png) |
 
+### 手機橫向看板
+
+568 × 320 下並排標題和進度，保留第一張任務的閱讀空間。
+
+| Before | Light | Dark |
+|---|---|---|
+| ![手機橫向看板 before](before-landscape.png) | ![手機橫向看板 light](light-landscape.png) | ![手機橫向看板 dark](dark-landscape.png) |
+
+### 篩選面板
+
+面板跟隨篩選按鈕。按 Esc 收起後，按鈕旁的 × 可直接清除條件並恢復拖曳。
+
+| Before | Light | Dark |
+|---|---|---|
+| ![篩選面板 before](before-filter.png) | ![篩選面板 light](light-filter.png) | ![篩選面板 dark](dark-filter.png) |
+
 ### 卡片詳情
 
 編輯工具、檢查清單與彈窗沿用主題。
@@ -54,6 +77,22 @@
 | Before | Light | Dark |
 |---|---|---|
 | ![進度圖表 before](before-progress.png) | ![進度圖表 light](light-progress.png) | ![進度圖表 dark](dark-progress.png) |
+
+### 手機進度圖表
+
+圖表依可用寬度調整，圓環內顯示任務數與比例。
+
+| Before | Light | Dark |
+|---|---|---|
+| ![手機進度圖表 before](before-mobile-progress.png) | ![手機進度圖表 light](light-mobile-progress.png) | ![手機進度圖表 dark](dark-mobile-progress.png) |
+
+### 甘特圖
+
+另為兩張卡片加入排程，以檢查任務表與時間軸的深淺色。
+
+| Before | Light | Dark |
+|---|---|---|
+| ![甘特圖 before](before-gantt.png) | ![甘特圖 light](light-gantt.png) | ![甘特圖 dark](dark-gantt.png) |
 
 ### 專案清單
 
