@@ -6,6 +6,10 @@
 
 ![GoalKit 卡片拖曳示範](https://user-images.githubusercontent.com/96833101/208070909-7be399cb-f6ce-42ea-a66d-5fa9079b04f9.gif)
 
+## 介面與操作
+
+[翻新規範與驗收方式](docs/ui/README.md) 涵蓋公開頁面和協作看板。首頁的範例看板使用本機內容。右上角可登入或前往工作區，登入頁可直接選擇 **Forgot your password?** 寄送重設連結。
+
 ## Spark 協作版本
 
 本分支使用 Firebase Authentication（Email／Password）與 Cloud Firestore，移除前端對 Realtime Database 上線狀態、Storage 頭像上傳的依賴。頭像改為姓名首字，成員列顯示工作區成員，不代表正在上線。

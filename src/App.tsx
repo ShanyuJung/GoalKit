@@ -8,7 +8,21 @@ const GlobalStyle = createGlobalStyle`
     box-sizing: border-box;
   }
 
+  :root {
+    --ink: #192139;
+    --muted: #58647b;
+    --line: #dce1ed;
+    --canvas: #f5f7fc;
+    --accent: #5043cf;
+    --shadow: 0 2px 5px #1721490d;
+  }
+
+  button, input, textarea, select { font-family: inherit; }
+  :focus-visible { outline: 3px solid #7569f2; outline-offset: 2px; }
+
   body {
+    color: var(--ink);
+    background: var(--canvas);
     margin: 0;
     font-family: 'Poppins',-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 'Oxygen',
       'Ubuntu', 'Cantarell', 'Fira Sans', 'Droid Sans', 'Helvetica Neue',

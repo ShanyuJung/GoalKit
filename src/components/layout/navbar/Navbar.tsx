@@ -1,159 +1,66 @@
-import { useNavigate } from "react-router";
+import { Link, useLocation } from "react-router";
 import { useAuth } from "../../../contexts/AuthContext";
 import styled from "styled-components";
-import homeIcon from "../../../assets/logo-svgrepo-com.svg?react";
-import userIcon from "../../../assets/user-svgrepo-com.svg?react";
+import logo from "../../../assets/logo-svgrepo-com.svg?react";
 
-const Wrapper = styled.div`
-  width: 100vw;
-  min-width: 360px;
-  height: 70px;
+const Header = styled.header<{ $private: boolean }>`
   position: fixed;
-  top: 0;
-  left: 0;
-  background-color: #2c4859;
+  inset: 0 0 auto;
   z-index: 20;
+  height: 70px;
+  padding: 0 clamp(16px, 3vw, 48px);
+  background: white;
+  border-bottom: 1px solid var(--line);
   display: flex;
-  padding: 0px 30px;
   align-items: center;
+  justify-content: space-between;
+
+  a {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    text-decoration: none;
+    color: var(--ink);
+    font-size: 24px;
+    letter-spacing: -1px;
+    font-weight: 700;
+  }
+
+  a:last-child {
+    letter-spacing: normal;
+    color: var(--accent);
+    background: #eeedff;
+    border-radius: 12px;
+    padding: 10px 16px;
+    font-size: 14px;
+    &:hover { background: #dfddff; }
+  }
 
   @media (max-width: 808px) {
-    padding-left: 70px;
+    padding-left: ${p => p.$private ? "72px" : "16px"};
   }
 `;
 
-const NavGroup = styled.div`
-  display: flex;
-  align-items: center;
-  flex-grow: 1;
+const Mark = styled(logo)`
+  width: 30px;
+  height: 30px;
+  path { fill: var(--accent); }
 `;
 
-const HomeIconWrapper = styled.div`
-  display: flex;
-  align-items: center;
-  gap: 5px;
-  height: 42px;
-  padding: 0px 5px;
-  border-radius: 8px;
-  cursor: pointer;
-
-  &:hover {
-    background-color: #658da6;
-  }
-`;
-
-const HomeIcon = styled(homeIcon)`
-  width: 28px;
-  height: 28px;
-  margin-right: 5px;
-
-  path {
-    fill: #f2f2f2;
-  }
-`;
-
-const HomeIconText = styled.div`
-  font-size: 30px;
-  font-weight: 600;
-  color: #f2f2f2;
-`;
-
-const UserIconWrapper = styled.div`
-  height: 36px;
-  width: 36px;
-  border-radius: 50%;
-  overflow: hidden;
-  background-color: transparent;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-
-  outline: 2px solid #f2f2f2;
-
-  &:hover {
-    outline: 2px solid #f2dac4;
-  }
-`;
-
-const UserIcon = styled(userIcon)`
-  width: 35px;
-  height: 35px;
-  cursor: pointer;
-
-  path {
-    fill: #f2f2f2;
-  }
-
-  circle {
-    fill: #f2f2f2;
-  }
-`;
-
-const LoginUserIcon = styled.div<{ $background?: string }>`
-  width: 100%;
-  height: 100%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 28px;
-  background-color: #f2f2f2;
-  background-image: ${(props) => `url(${props.$background})`};
-  background-size: cover;
-  cursor: pointer;
-`;
-
-const Navbar = () => {
-  const navigate = useNavigate();
+export default function Navbar() {
   const { currentUser } = useAuth();
-
-  const displayUserIcon = () => {
-    if (currentUser && currentUser.photoURL) {
-      return (
-        <LoginUserIcon
-          $background={currentUser.photoURL}
-          onClick={() => {
-            navigate("/dashboard");
-          }}
-        />
-      );
-    }
-
-    return (
-      <LoginUserIcon
-        onClick={() => {
-          navigate("/dashboard");
-        }}
-      >
-        {currentUser ? currentUser?.displayName?.charAt(0) : ""}
-      </LoginUserIcon>
-    );
-  };
-
+  const { pathname } = useLocation();
+  const signup = pathname === "/login";
   return (
-    <Wrapper>
-      <NavGroup>
-        <HomeIconWrapper
-          onClick={() => {
-            navigate("/");
-          }}
-        >
-          <HomeIcon />
-          <HomeIconText>GoalKit</HomeIconText>
-        </HomeIconWrapper>
-      </NavGroup>
-      <UserIconWrapper>
-        {currentUser ? (
-          displayUserIcon()
-        ) : (
-          <UserIcon
-            onClick={() => {
-              navigate("/login");
-            }}
-          />
-        )}
-      </UserIconWrapper>
-    </Wrapper>
+    <Header $private={pathname === "/dashboard" || pathname.startsWith("/workspace/")}>
+      <Link to="/"><Mark aria-hidden="true" />GoalKit</Link>
+      {currentUser ? (
+        <Link to="/dashboard" aria-label="Dashboard">
+          {currentUser.displayName?.charAt(0) || "Dashboard"}
+        </Link>
+      ) : (
+        <Link to={signup ? "/signup" : "/login"}>{signup ? "Sign up" : "Log in"}</Link>
+      )}
+    </Header>
   );
-};
-
-export default Navbar;
+}

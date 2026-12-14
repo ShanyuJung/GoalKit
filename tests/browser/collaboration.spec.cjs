@@ -73,7 +73,7 @@ test("the production build serves lazy public routes within the JavaScript size 
     });
     const origin = `http://127.0.0.1:${server.httpServer.address().port}`;
     await page.goto(origin);
-    await expect(page.getByText("GoalKit let you work more collaboratively and get more done.")).toBeVisible();
+    await expect(page.getByRole("heading", { name: /One board.*One team/ })).toBeVisible();
     expect(loadedScripts.filter(file => /\/(?:Project|Chart|Login|Signup)-/.test(file))).toEqual([]);
     await page.goto(`${origin}/login`);
     await expect(page.getByRole("button", { name: "Login", exact: true })).toBeVisible();

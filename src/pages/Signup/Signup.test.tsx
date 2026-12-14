@@ -4,7 +4,6 @@ import Signup from "./Signup";
 
 const signup = vi.hoisted(() => vi.fn());
 vi.mock("../../contexts/AuthContext", () => ({ useAuth: () => ({ currentUser: null, signup }) }));
-vi.mock("../../utils/hooks", () => ({ useProgressiveImage: () => null }));
 
 test("an email rejection stays visible until the email changes", async () => {
   signup.mockRejectedValueOnce(Object.assign(new Error("Firebase: Error (auth/invalid-email)."), {
