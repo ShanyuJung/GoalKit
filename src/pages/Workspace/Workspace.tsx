@@ -76,17 +76,17 @@ const ChatRoomWrapper = styled.div`
   display: flex;
   flex-direction: column;
   overflow: hidden;
-  background-color: #f2f2f2;
+  background-color: var(--panel);
   box-shadow: 6px -6px 20px rgba(0, 0, 0, 0.35);
 `;
 
 const ChatRoomHeader = styled.div`
   min-height: 40px;
-  background-color: #2c4859;
+  background-color: var(--accent);
   font-size: 20px;
   line-height: 40px;
   padding: 0px 10px;
-  color: #f2f2f2;
+  color: var(--on-accent);
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
@@ -103,7 +103,7 @@ const MessageInputForm = styled.form`
   width: 100%;
   position: relative;
   top: 0px;
-  background-color: #ddd;
+  background-color: var(--panel);
 `;
 
 const MessageInputWrapper = styled.div`
@@ -142,7 +142,7 @@ const CloseButton = styled(closeIcon)`
   cursor: pointer;
 
   path {
-    fill: #999;
+    fill: var(--muted);
   }
 
   &:hover {
@@ -181,7 +181,7 @@ const MemberInput = styled.input`
   height: 40px;
   border-radius: 20px;
   padding: 0px 20px;
-  border: 1px solid #ccc;
+  border: 1px solid var(--line);
   flex-grow: 1;
 
   @media (max-width: 900px) {
@@ -190,8 +190,8 @@ const MemberInput = styled.input`
 `;
 
 const MemberButton = styled.button`
-  color: #fff;
-  background-color: #658da6;
+  color: var(--on-accent);
+  background-color: var(--accent);
   border: none;
   margin: 10px;
   font-size: 16px;
@@ -218,10 +218,10 @@ const MemberWrapper = styled.div`
   width: 80%;
   gap: 10px;
   padding: 20px;
-  border-bottom: 1px #658da6 solid;
+  border-bottom: 1px var(--accent) solid;
 
   &:hover {
-    background-color: #eee;
+    background-color: var(--panel);
   }
 
   @media (max-width: 900px) {
@@ -238,7 +238,7 @@ const MemberName = styled.div`
   font-size: 22px;
   line-height: 22px;
   width: 150px;
-  color: #1d3240;
+  color: var(--ink);
 
   @media (max-width: 600px) {
     width: 100%;
@@ -249,7 +249,7 @@ const MemberEmail = styled.div`
   flex-grow: 1;
   font-size: 16px;
   line-height: 22px;
-  color: #658da6;
+  color: var(--accent);
 
   @media (max-width: 600px) {
     width: 100%;
@@ -259,7 +259,7 @@ const MemberEmail = styled.div`
 const MemberType = styled.div`
   font-size: 16px;
   line-height: 22px;
-  color: #1d3240;
+  color: var(--ink);
 
   @media (max-width: 600px) {
     width: 100%;
@@ -272,19 +272,19 @@ const DeleteIcon = styled(deleteIcon)`
   cursor: pointer;
 
   ellipse {
-    fill: #ccc;
+    fill: var(--muted);
   }
 
   path {
-    fill: #ccc;
+    fill: var(--muted);
   }
 
   &:hover {
     ellipse {
-      fill: #555;
+      fill: var(--ink);
     }
     path {
-      fill: #555;
+      fill: var(--ink);
     }
   }
 `;

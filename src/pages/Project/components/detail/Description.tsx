@@ -24,7 +24,7 @@ const DescriptionIcon = styled(descriptionIcon)`
   flex-shrink: 0;
 
   path {
-    fill: #000;
+    fill: var(--ink);
   }
 `;
 
@@ -56,7 +56,7 @@ const EditBlockWrapper = styled.div<{ isEdit: boolean }>`
 `;
 
 const TextArea = styled.textarea`
-  font-family: "Poppins", sans-serif;
+  font-family: inherit;
   font-size: 16px;
   padding: 5px 10px;
   resize: none;
@@ -71,8 +71,8 @@ const ButtonWrapper = styled.div`
 const TextAreaButton = styled.button`
   width: 80px;
   width: 80px;
-  color: #fff;
-  background-color: #0085d1;
+  color: var(--on-accent);
+  background-color: var(--accent);
   border: none;
   font-size: 16px;
   border-radius: 5px;
@@ -82,7 +82,7 @@ const TextAreaButton = styled.button`
   cursor: pointer;
 
   &:hover {
-    background-color: #0079bf;
+    background-color: var(--accent-hover);
   }
 `;
 
@@ -137,7 +137,7 @@ const Description: React.FC<Props> = ({ text, onSubmit }) => {
           </DescriptionText>
         ) : (
           <DescriptionText
-            backgroundColor="#CCC"
+            backgroundColor="var(--panel)"
             isEdit={isEdit}
             onClick={() => {
               setIsEdit(true);

@@ -16,7 +16,7 @@ const Container = styled.div<IsDraggingProps>`
   width: 100%;
   min-height: 60px;
   margin: 8px 0;
-  background-color: #fff;
+  background-color: var(--surface);
   border-radius: 10px;
   padding: 12px 16px;
   font-size: 16px;
@@ -24,7 +24,7 @@ const Container = styled.div<IsDraggingProps>`
   line-height: 20px;
   box-shadow: var(--shadow);
   border: 1px solid var(--line);
-  &:hover { border-color: #a29cdc; }
+  &:hover { border-color: var(--edge); }
   outline: ${(props) => (props.$isDragging ? "2px solid blue" : "none")};
 
   &::before {
@@ -59,11 +59,12 @@ const DescriptionIcon = styled(descriptionIcon)`
   height: 16px;
   margin: 5px 0px;
   path {
-    fill: #828282;
+    fill: var(--muted);
   }
 `;
 
 const TimeWrapper = styled.div<{ colorCode: string }>`
+  color: #19242a;
   background-color: ${(props) => props.colorCode};
   width: fit-content;
   padding: 1px 5px;
@@ -139,7 +140,7 @@ const OwnerContainer = styled.div`
 `;
 
 const OwnerWrapper = styled.div<{ $background?: string }>`
-  background-color: ${(props) => (props.$background ? "#fff" : "#c5cae9")};
+  background-color: ${(props) => (props.$background ? "var(--surface)" : "var(--tint)")};
   padding: 5px;
   width: 26px;
   height: 26px;
@@ -150,7 +151,7 @@ const OwnerWrapper = styled.div<{ $background?: string }>`
   background-image: ${(props) => `url(${props.$background})`};
   background-size: cover;
   margin-right: -5px;
-  outline: 2px solid #fff;
+  outline: 2px solid var(--surface);
 `;
 
 const ConditionWrapper = styled.div`
@@ -176,13 +177,13 @@ const TodoIcon = styled(todoIcon)<{ $isAllDone: boolean }>`
   height: 12px;
   margin: 5px 0px;
   path {
-    fill: ${(props) => (props.$isAllDone ? "#008000" : "#828282")};
+    fill: ${(props) => (props.$isAllDone ? "var(--accent)" : "var(--muted)")};
   }
 `;
 
 const TodoText = styled.div<{ $isAllDone: boolean }>`
   font-size: 12px;
-  color: ${(props) => (props.$isAllDone ? "#008000" : "#828282")};
+  color: ${(props) => (props.$isAllDone ? "var(--accent)" : "var(--muted)")};
 `;
 
 interface Props {
@@ -196,7 +197,7 @@ const Card: React.FC<Props> = ({ cardInfo, tags, members, draggingCards }) => {
   const deadline = cardInfo.time?.deadline;
   const now = useCurrentTime();
   const timeLabelColor = cardInfo.complete
-    ? "rgba(139, 195, 74, 0.5)"
+    ? "rgba(139, 195, 74, 0.9)"
     : deadline && deadline < now ? "rgba(239, 83, 80, 0.9)" : "rgba(253, 216, 53, 0.9)";
   const dragging = draggingCards?.find(card => card.cardID === cardInfo.id);
   const navigate = useNavigate();

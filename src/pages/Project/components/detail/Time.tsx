@@ -30,7 +30,7 @@ const DateIcon = styled(dateIcon)`
   margin-right: 6px;
 
   path {
-    fill: #000;
+    fill: var(--ink);
   }
 `;
 
@@ -64,7 +64,7 @@ const TimeEditAreaWrapper = styled.div<{ isEdit: boolean }>`
   padding: 5px 10px;
   padding: ${(props) => (props.isEdit ? "5px 10px" : "0px 10px")};
   max-height: ${(props) => (props.isEdit ? "500px" : "0px")};
-  background-color: #ddd;
+  background-color: var(--panel);
   border-radius: 5px;
   overflow: auto;
   transition: max-height 0.3s;
@@ -79,6 +79,7 @@ const TimeLabelWrapper = styled.div<{ colorCode: string }>`
   align-items: center;
   border-radius: 5px;
   padding-left: 10px;
+  color: #19242a;
   background-color: ${(props) => props.colorCode};
 `;
 
@@ -101,8 +102,8 @@ const ButtonWrapper = styled.div`
 
 const TimeButton = styled.button`
   width: 80px;
-  color: #fff;
-  background-color: #0085d1;
+  color: var(--on-accent);
+  background-color: var(--accent);
   border: none;
   margin: 0px 10px;
   font-size: 16px;
@@ -113,7 +114,7 @@ const TimeButton = styled.button`
   cursor: pointer;
 
   &:hover {
-    background-color: #0079bf;
+    background-color: var(--accent-hover);
   }
 `;
 

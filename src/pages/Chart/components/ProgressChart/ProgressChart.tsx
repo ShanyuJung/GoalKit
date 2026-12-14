@@ -27,19 +27,20 @@ const Wrapper = styled.div`
 `;
 
 const ChartWrapper = styled.div`
-  border: 1px solid #ddd;
-  box-shadow: 3px 3px 10px rgba(0, 0, 0, 0.25);
+  border: 1px solid var(--line);
+  box-shadow: var(--shadow);
   border-radius: 10px;
   overflow: hidden;
   display: flex;
   flex-direction: column;
   flex-shrink: 0;
-  background-color: #fff;
+  background-color: var(--surface);
 `;
 
 const ChartTitle = styled.div`
   padding: 10px 20px;
-  font-size: 24px;
+  font-size: 18px;
+  font-weight: 600;
   text-align: center;
 `;
 

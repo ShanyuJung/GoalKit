@@ -22,7 +22,7 @@ const Wrapper = styled.div`
 const ListTitle = styled.div`
   font-size: 18px;
   font-weight: 600;
-  color: #444;
+  color: var(--ink);
 `;
 
 const ButtonList = styled.div`
@@ -37,7 +37,7 @@ const DateIcon = styled(dateIcon)`
   margin-right: 10px;
 
   path {
-    fill: #444;
+    fill: var(--ink);
   }
 `;
 
@@ -47,11 +47,11 @@ const OwnerIcon = styled(ownerIcon)`
   margin-right: 10px;
 
   circle {
-    fill: #777;
+    fill: var(--muted);
   }
 
   path {
-    fill: #777;
+    fill: var(--muted);
   }
 `;
 
@@ -61,7 +61,7 @@ const TrashIcon = styled(trashIcon)`
   margin-right: 10px;
 
   path {
-    fill: #777;
+    fill: var(--muted);
   }
 `;
 
@@ -77,14 +77,14 @@ const CardFeatureButton = styled.button`
   font-size: 16px;
   padding: 5px 10px;
   border: none;
-  color: #666;
-  background-color: #ddd;
+  color: var(--muted);
+  background-color: var(--panel);
   cursor: pointer;
   font-weight: 600;
 
   &:hover {
-    color: #111;
-    background-color: #ccc;
+    color: var(--ink);
+    background-color: var(--line);
   }
 `;
 
@@ -94,7 +94,7 @@ const ToDoIcon = styled(toDoIcon)`
   margin-right: 10px;
 
   path {
-    fill: #777;
+    fill: var(--muted);
   }
 `;
 
@@ -105,7 +105,7 @@ const DropdownChildrenWrapper = styled.div`
 const NewToDoCard = styled.div`
   width: 100%;
   padding: 5px 10px;
-  background-color: #fff;
+  background-color: var(--surface);
 `;
 
 const Form = styled.form`
@@ -117,13 +117,13 @@ const CardLabel = styled.label`
   text-align: center;
   font-size: 16px;
   font-weight: 600;
-  border-bottom: 1px solid #ccc;
+  border-bottom: 1px solid var(--line);
   margin-bottom: 10px;
 `;
 
 const Input = styled.input`
   height: 24px;
-  border: 1px solid #aaa;
+  border: 1px solid var(--edge);
   border-radius: 5px;
   font-size: 16px;
   font-weight: 600;
@@ -131,8 +131,8 @@ const Input = styled.input`
 `;
 
 const Button = styled.button`
-  color: #fff;
-  background-color: #0085d1;
+  color: var(--on-accent);
+  background-color: var(--accent);
   border: none;
   margin: 10px;
   font-size: 16px;
@@ -144,7 +144,7 @@ const Button = styled.button`
   cursor: pointer;
 
   &:hover {
-    background-color: #0079bf;
+    background-color: var(--accent-hover);
   }
 `;
 
@@ -153,12 +153,12 @@ const OwnerButtonWrapper = styled.div`
   flex-direction: column;
   padding: 5px;
   gap: 5px;
-  background-color: #fff;
+  background-color: var(--surface);
 `;
 
 const OwnerButton = styled.button`
   width: 100%;
-  background-color: #c5cae9;
+  background-color: var(--tint);
   border: none;
   padding: 5px;
   border-radius: 5px;
@@ -171,7 +171,7 @@ const TagsIcon = styled(tagsIcon)`
   margin-right: 10px;
 
   path {
-    fill: #777;
+    fill: var(--muted);
   }
 `;
 

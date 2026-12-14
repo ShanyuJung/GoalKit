@@ -69,7 +69,7 @@ const SubNavbar = styled.div`
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  background: white;
+  background: var(--surface);
   border-bottom: 1px solid var(--line);
   gap: 8px 16px;
   position: relative;
@@ -78,13 +78,13 @@ const SubNavbar = styled.div`
   > button {
     border: 1px solid var(--line);
     border-radius: 8px;
-    background: white;
+    background: var(--surface);
     color: var(--accent);
     padding: 8px 12px;
     font-size: 13px;
     font-weight: 600;
     cursor: pointer;
-    &:hover { background: #eeedff; }
+    &:hover { background: var(--tint); }
   }
 
   @media (max-width: 808px) {

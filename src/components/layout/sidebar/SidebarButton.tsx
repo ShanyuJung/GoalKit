@@ -10,7 +10,7 @@ const MenuIcon = styled(menuIcon)`
   display: none;
 
   path {
-    fill: #f2f2f2;
+    fill: var(--on-accent);
   }
 
   @media (max-width: 808px) {
@@ -45,7 +45,7 @@ const ShowSidebarButton = styled.button<{ $isShowSidebar: boolean }>`
   padding: 0;
   border: none;
   background-color: ${(props) =>
-    props.$isShowSidebar ? "#eeedff" : "transparent"};
+    props.$isShowSidebar ? "var(--tint)" : "transparent"};
   cursor: pointer;
   z-index: 40;
   transition: width 0.3s;

@@ -46,7 +46,7 @@ const SubNavbar = styled.div<{ isShowSidebar: boolean }>`
   align-items: center;
   justify-content: space-between;
   position: fixed;
-  background-color: #fff;
+  background-color: var(--surface);
   z-index: 9;
   transition: width 0.3s;
 

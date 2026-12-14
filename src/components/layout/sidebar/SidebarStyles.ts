@@ -10,7 +10,7 @@ export const SidebarWrapper = styled.nav<SidebarState>`
   top: 70px;
   bottom: 50px;
   z-index: 15;
-  background: white;
+  background: var(--surface);
   width: ${p => p.isShow ? "260px" : "30px"};
   box-shadow: inset -1px 0 var(--line);
   overflow: auto;
@@ -42,7 +42,7 @@ export const WorkspaceTitleWrapper = styled.div`
 
 export const WorkspaceTitle = styled.button`
   border: 0;
-  background: white;
+  background: var(--surface);
   padding: 12px;
   font-size: 15px;
   font-weight: 600;
@@ -68,8 +68,8 @@ export const LinkWrapper = styled.div<{ $selected?: boolean }>`
   border-radius: 10px;
   cursor: pointer;
   color: ${p => p.$selected ? "var(--accent)" : "var(--muted)"};
-  background: ${p => p.$selected ? "#eeedff" : "white"};
-  &:hover { background: #f1f3fa; color: var(--accent); }
+  background: ${p => p.$selected ? "var(--tint)" : "var(--surface)"};
+  &:hover { background: var(--panel); color: var(--accent); }
   svg { width: 20px; height: 20px; margin-right: 12px; }
   svg :is(path, rect, circle) { fill: currentColor; }
 `;

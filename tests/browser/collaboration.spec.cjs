@@ -274,3 +274,26 @@ for (const upgraded of [false, true]) test(`two members can edit and move a card
     await Promise.all([editorContext.close(), moverContext.close(), deleteApp(ownerApp), deleteApp(moverApp)]);
   }
 });
+
+test("theme follows the system or persists an explicit choice across reloads", async ({ page }) => {
+  await page.emulateMedia({ colorScheme: "dark", reducedMotion: "reduce" });
+  await page.goto("/");
+  const theme = page.getByRole("combobox", { name: "Theme", exact: true });
+  const background = () => page.locator("html").evaluate(root => getComputedStyle(root).backgroundColor);
+  await expect(theme).toHaveValue("auto");
+  const dark = await background();
+  await page.emulateMedia({ colorScheme: "light" });
+  await expect.poll(background).not.toBe(dark);
+  const light = await background();
+  await theme.selectOption("dark");
+  await page.reload();
+  await expect(theme).toHaveValue("dark");
+  expect(await background()).toBe(dark);
+  await theme.selectOption("light");
+  await page.emulateMedia({ colorScheme: "dark" });
+  await page.goto("/login");
+  await expect(theme).toHaveValue("light");
+  expect(await background()).toBe(light);
+  await theme.selectOption("auto");
+  await expect.poll(background).toBe(dark);
+});

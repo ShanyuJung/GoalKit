@@ -19,13 +19,21 @@ const Wrapper = styled.div`
 `;
 
 const ChartWrapper = styled.div`
+  /* gantt-task-react 內建的列、日期與提示框使用固定色。 */
+  ._34SS0:nth-of-type(even), ._3T42e { background: var(--panel); }
+  ._29NTg, ._2QjE6 { color: var(--muted); }
+  ._2dZTy, ._35nLX { fill: var(--surface); }
+  ._2dZTy:nth-child(even) { fill: var(--panel); }
+  ._3rUKi, ._RuwuK, ._1rLuZ, ._35nLX { stroke: var(--line); }
+  svg text { fill: var(--ink); }
+  ._3ZbQT, ._3_ygE, ._2eZzQ { border-color: var(--line); }
   width: 100%;
   padding: 20px;
 `;
 
 const ViewModeSelectWrapper = styled.div`
   position: relative;
-  background-color: #e6e6e6;
+  background-color: var(--panel);
   border-radius: 4px;
   padding: 0px 10px 0px 0px;
 `;
@@ -59,7 +67,7 @@ const TogglePillWrapper = styled.div`
   display: flex;
   align-items: center;
   gap: 5px;
-  background-color: #e6e6e6;
+  background-color: var(--panel);
   border-radius: 4px;
   padding: 0px 10px 0px 10px;
   height: 35px;
@@ -114,7 +122,7 @@ const TogglePillLabel = styled.label`
     width: 1.2em;
     height: 1.2em;
     border-radius: 1em;
-    background: #fff;
+    background: var(--surface);
     box-shadow: 2px 0px 5px rgba(0, 0, 0, 0.2);
     position: absolute;
     left: 0.2em;

@@ -53,7 +53,7 @@ const CardLogo = styled(cardIcon)`
   flex-shrink: 0;
 
   path {
-    fill: #828282;
+    fill: var(--muted);
   }
 `;
 
@@ -75,7 +75,7 @@ const TitleInput = styled.input`
   background-color: transparent;
 
   &:focus {
-    background-color: #fff;
+    background-color: var(--surface);
   }
 `;
 
@@ -93,12 +93,12 @@ const CloseButton = styled(closeIcon)`
   right: 10px;
 
   path {
-    fill: #999;
+    fill: var(--muted);
   }
 
   &:hover {
     path {
-      fill: #333;
+      fill: var(--ink);
     }
   }
 `;

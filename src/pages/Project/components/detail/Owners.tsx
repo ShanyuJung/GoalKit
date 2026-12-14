@@ -19,11 +19,11 @@ const OwnerIcon = styled(ownerIcon)`
   margin-right: 6px;
 
   path {
-    fill: #444;
+    fill: var(--ink);
   }
 
   circle {
-    fill: #444;
+    fill: var(--ink);
   }
 `;
 
@@ -44,7 +44,7 @@ const OwnerWrapper = styled.div`
   min-width: 100px;
   padding: 2px 0px 2px 15px;
   border-radius: 5px;
-  background-color: #c5cae9;
+  background-color: var(--tint);
   display: flex;
   flex-wrap: nowrap;
   align-items: center;
@@ -55,7 +55,7 @@ const OwnerPoint = styled.div`
   width: 10px;
   height: 10px;
   border-radius: 50%;
-  background-color: #303f9f;
+  background-color: var(--tint);
   margin-right: 10px;
   flex-shrink: 0;
 `;
@@ -77,7 +77,7 @@ const RemoveOwnerButton = styled(closeIcon)`
 
   &:hover {
     path {
-      fill: #555;
+      fill: var(--ink);
     }
   }
 `;

@@ -14,10 +14,10 @@ const Badge = styled.span`
   align-items: center;
   justify-content: center;
   background: var(--accent);
-  color: white;
+  color: var(--on-accent);
   font-size: 13px;
   font-weight: 600;
-  &:nth-child(even) { background: #10796e; }
+  &:nth-child(even) { background: var(--purple); }
 `;
 const WorkspaceMembers = ({ members }: { members: MemberInterface[] }) => (
   <Wrapper aria-label="Workspace members">

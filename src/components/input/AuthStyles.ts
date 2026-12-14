@@ -6,7 +6,7 @@ export const Wrapper = styled.main`
   place-items: center;
   min-height: calc(100dvh - 70px);
   padding: 32px 16px;
-  background: radial-gradient(ellipse at top, #e6e5ff, transparent 70%);
+  background: radial-gradient(ellipse at top, var(--tint), transparent 70%);
 `;
 
 export const Card = styled.section`
@@ -14,7 +14,7 @@ export const Card = styled.section`
   padding: clamp(24px, 5vw, 40px);
   border: 1px solid var(--line);
   border-radius: 20px;
-  background: white;
+  background: var(--surface);
   box-shadow: 0 16px 48px #2522540d;
   font-size: 14px;
   text-align: center;
@@ -50,7 +50,7 @@ export const StyledInput = styled.input<{ $isValid?: boolean }>`
   height: 48px;
   color: var(--ink);
   border-radius: 10px;
-  border: 1px solid ${p => p.$isValid === false ? "#bb2542" : "#bfc6d7"};
+  border: 1px solid ${p => p.$isValid === false ? "var(--error)" : "var(--edge)"};
 `;
 
 export const SubmitButton = styled.button`
@@ -60,10 +60,10 @@ export const SubmitButton = styled.button`
   border: none;
   border-radius: 10px;
   background: var(--accent);
-  color: white;
+  color: var(--on-accent);
   font-weight: 600;
   cursor: pointer;
-  &:hover { background: #3930ad; }
+  &:hover { background: var(--accent-hover); }
   &:disabled { opacity: 0.6; cursor: wait; }
 `;
 
@@ -79,6 +79,6 @@ export const Text = styled.div`
 `;
 
 export const ErrorMessageWrapper = styled.div.attrs({ role: "alert" })`
-  color: #ad1837;
+  color: var(--error);
   font-weight: 400;
 `;

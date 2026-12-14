@@ -33,11 +33,11 @@ const Hero = styled.main`
     gap: 12px;
     padding: 16px 24px;
     border-radius: 12px;
-    color: white;
+    color: var(--on-accent);
     background: var(--accent);
     font-weight: 600;
     text-decoration: none;
-    &:hover { background: #3930ad; }
+    &:hover { background: var(--accent-hover); }
   }
 
   @media (max-width: 920px) {
@@ -55,13 +55,13 @@ const Example = styled.figure`
   max-width: 660px;
   padding: 14% 5%;
   border-radius: 28px;
-  background: radial-gradient(#bab6ed 1px, transparent 1px) 0 0 / 18px 18px, #e5e3ff;
+  background: radial-gradient(var(--edge) 1px, transparent 1px) 0 0 / 18px 18px, var(--tint);
   text-align: left;
   container-type: inline-size;
 
   section {
-    background: white;
-    box-shadow: 0 18px 38px #38338c29;
+    background: var(--surface);
+    box-shadow: 0 18px 38px #10293529;
     border-radius: 3cqw;
     padding: 4cqw;
     font-size: 4cqw;
@@ -83,7 +83,7 @@ const Example = styled.figure`
   small {
     display: block;
     margin-top: 2cqw;
-    background: white;
+    background: var(--surface);
     padding: 2cqw;
     border-radius: 1.5cqw;
     box-shadow: 0 2px 4px #18234114;
@@ -100,9 +100,9 @@ const Example = styled.figure`
   }
   div:nth-child(2) small {
     transform: translate(-1cqw, 4cqw) rotate(-6deg);
-    box-shadow: 0 8px 16px #4336a628;
+    box-shadow: 0 8px 16px #10293528;
     border: 0.3cqw solid var(--accent);
-    &::before { background: #8272ef; }
+    &::before { background: var(--purple); }
   }
   div:last-child small::before { background: #38bb99; }
 `;

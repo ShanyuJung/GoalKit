@@ -27,7 +27,7 @@ export const Tile = styled.button`
   gap: 12px;
   padding: 20px;
   height: 132px;
-  background: white;
+  background: var(--surface);
   border: 1px solid var(--line);
   border-radius: 16px;
   color: var(--ink);
@@ -40,8 +40,8 @@ export const Tile = styled.button`
     width: 36px;
     height: 36px;
     border-radius: 10px;
-    background: linear-gradient(white, white) 9px 9px / 7px 18px no-repeat,
-      linear-gradient(white, white) 20px 9px / 7px 12px no-repeat, var(--accent);
+    background: linear-gradient(var(--on-accent), var(--on-accent)) 9px 9px / 7px 18px no-repeat,
+      linear-gradient(var(--on-accent), var(--on-accent)) 20px 9px / 7px 12px no-repeat, var(--accent);
   }
   &::after { content: "→"; color: var(--muted); grid-area: 1 / 2; font-size: 20px; }
 `;
@@ -60,9 +60,9 @@ export const CreateTile = styled.div<{ $isEdit: boolean }>`
   z-index: 5;
   height: 132px;
   border-radius: 16px;
-  border: 1px dashed #a29cdc;
-  background: ${p => p.$isEdit ? "#e5e3ff" : "#f0efff"};
-  &:hover { background: #e5e3ff; }
+  border: 1px dashed var(--edge);
+  background: ${p => p.$isEdit ? "var(--tint)" : "var(--panel)"};
+  &:hover { background: var(--tint); }
 `;
 
 export const CreateButton = styled.button`

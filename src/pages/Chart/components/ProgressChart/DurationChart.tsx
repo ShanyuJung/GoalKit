@@ -102,7 +102,7 @@ const DurationChart: React.FC<Props> = ({ lists }) => {
         dominantBaseline="middle"
         className="progress-label"
         fontSize={CHART_SIZE.percentageFontSize}
-        fill="#666"
+        fill="var(--muted)"
       >
         {`${
           Math.round(
@@ -121,7 +121,7 @@ const DurationChart: React.FC<Props> = ({ lists }) => {
         dominantBaseline="middle"
         className="progress-label"
         fontSize={CHART_SIZE.percentageMarkFontSize}
-        fill="#666"
+        fill="var(--muted)"
       >
         {"%"}
       </text>
@@ -132,7 +132,7 @@ const DurationChart: React.FC<Props> = ({ lists }) => {
         dominantBaseline="middle"
         className="progress-label"
         fontSize={CHART_SIZE.detailFontSize}
-        fill="#666"
+        fill="var(--muted)"
       >
         {`Duration: ${
           Math.round((timeData.end - timeData.start) / 8640000) / 10

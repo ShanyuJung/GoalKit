@@ -83,14 +83,14 @@ const renderActiveShape = (props: PieSectorShapeProps) => {
         x={ex + (cos >= 0 ? 1 : -1) * 12}
         y={ey}
         textAnchor={textAnchor}
-        fill="#333"
+        fill="var(--ink)"
       >{`${value} Card`}</text>
       <text
         x={ex + (cos >= 0 ? 1 : -1) * 12}
         y={ey}
         dy={18}
         textAnchor={textAnchor}
-        fill="#999"
+        fill="var(--muted)"
       >
         {`(${(percent * 100).toFixed(2)}%)`}
       </text>

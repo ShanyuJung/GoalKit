@@ -75,7 +75,7 @@ const ProgressPieChart: React.FC<Props> = ({ lists }) => {
         dominantBaseline="middle"
         className="progress-label"
         fontSize={CHART_SIZE.percentageFontSize}
-        fill="#666"
+        fill="var(--muted)"
       >
         {`${Math.round((data.value / data.total) * 100)}`}
       </text>
@@ -86,7 +86,7 @@ const ProgressPieChart: React.FC<Props> = ({ lists }) => {
         dominantBaseline="middle"
         className="progress-label"
         fontSize={CHART_SIZE.percentageMarkFontSize}
-        fill="#666"
+        fill="var(--muted)"
       >
         {"%"}
       </text>
@@ -97,7 +97,7 @@ const ProgressPieChart: React.FC<Props> = ({ lists }) => {
         dominantBaseline="middle"
         className="progress-label"
         fontSize={CHART_SIZE.detailFontSize}
-        fill="#666"
+        fill="var(--muted)"
       >
         {`${data.value} / ${data.total} Card Complete.`}
       </text>

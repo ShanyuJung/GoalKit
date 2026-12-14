@@ -13,9 +13,10 @@ const Wrapper = styled.div`
 `;
 
 const Card = styled.div`
-  min-width: 450px;
+  width: min(450px, 100%);
+  background: var(--surface);
   padding: 20px;
-  border: 1px #658da647 solid;
+  border: 1px var(--line) solid;
   border-radius: 10px;
   display: flex;
   flex-direction: column;
@@ -39,9 +40,9 @@ const Form = styled.form`
 const SubmitButton = styled.button`
   width: 80%;
   font-size: 20px;
-  color: #fff;
+  color: var(--on-accent);
   border: none;
-  background-color: #658da6;
+  background-color: var(--accent);
   border: none;
   margin: 20px;
   border-radius: 5px;
@@ -69,8 +70,9 @@ const DefaultImage = styled.div`
   width: 150px;
   height: 150px;
   font-size: 48px;
+  color: var(--on-accent);
   border-radius: 50%;
-  background-color: #658da6;
+  background-color: var(--accent);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -91,7 +93,7 @@ const ProfileTextWrapper = styled.div`
 `;
 
 const EditTitle = styled.div`
-  color: #1d3240;
+  color: var(--ink);
   font-size: 30px;
   font-weight: 600;
   margin-bottom: 5px;
@@ -106,7 +108,7 @@ const ProfileTitle = styled.div`
   font-size: 18px;
   margin-right: 5px;
   flex-shrink: 0;
-  color: #2c4859;
+  color: var(--ink);
   line-height: 27px;
 
   @media (max-width: 500px) {
@@ -116,7 +118,7 @@ const ProfileTitle = styled.div`
 
 const ProfileText = styled.div`
   font-size: 24px;
-  color: #1d3240;
+  color: var(--ink);
   line-height: 30px;
   font-weight: 600;
   width: 100%;
@@ -134,40 +136,40 @@ const EndEdit = styled.div`
   font-size: 16px;
   margin: 10px;
   cursor: pointer;
-  color: #658da6;
+  color: var(--accent);
   font-weight: 600;
 
   &:hover {
-    color: #1d3240;
+    color: var(--ink);
     text-decoration: underline 2px;
     opacity: 0.7;
   }
 `;
 
 const ErrorMessageWrapper = styled.div`
-  border: 1px solid #e74c3c;
+  border: 1px solid var(--error);
   border-radius: 5px;
-  color: #e74c3c;
+  color: var(--error);
   width: 80%;
   text-align: center;
   font-size: 16px;
   min-height: 40px;
   line-height: 40px;
-  background-color: #fadbd8;
+  background-color: var(--panel);
   margin-bottom: 5px;
   filter: brightness(110%);
 `;
 
 const MessageWrapper = styled.div`
-  border: 1px solid #196f3d;
+  border: 1px solid var(--accent);
   border-radius: 5px;
-  color: #196f3d;
+  color: var(--accent);
   width: 80%;
   text-align: center;
   font-size: 16px;
   min-height: 40px;
   line-height: 40px;
-  background-color: #d5f5e3;
+  background-color: var(--tint);
   margin-bottom: 5px;
   filter: brightness(110%);
 `;

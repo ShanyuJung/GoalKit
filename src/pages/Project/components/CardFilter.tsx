@@ -19,10 +19,10 @@ const Wrapper = styled.button<{ $isToggle: boolean; $keyword: string }>`
   border-radius: 5px;
   margin-top: 2px;
   background-color: ${(props) =>
-    props.$isToggle || props.$keyword ? "#eeedff" : "transparent"};
+    props.$isToggle || props.$keyword ? "var(--tint)" : "transparent"};
 
   &:hover {
-    background-color: #eeedff;
+    background-color: var(--tint);
   }
 `;
 
@@ -64,7 +64,7 @@ const DropdownChildrenWrapper = styled.div`
   display: flex;
   flex-direction: column;
   box-shadow: 0 8px 24px #19213922;
-  background: white;
+  background: var(--surface);
   border-radius: 10px;
   border: 1px solid var(--line);
 `;
@@ -72,7 +72,7 @@ const DropdownChildrenWrapper = styled.div`
 const DropdownTitle = styled.div`
   text-align: center;
   margin: 0px 5px;
-  border-bottom: 1px #999 solid;
+  border-bottom: 1px var(--muted) solid;
 `;
 
 const ClearFilterCriteriaButton = styled(closeIcon)`
@@ -84,12 +84,12 @@ const ClearFilterCriteriaButton = styled(closeIcon)`
   cursor: pointer;
 
   path {
-    fill: #777;
+    fill: var(--muted);
   }
 
   &:hover {
     path {
-      fill: #333;
+      fill: var(--ink);
     }
   }
 `;
@@ -103,12 +103,12 @@ const CloseButton = styled(closeIcon)`
   cursor: pointer;
 
   path {
-    fill: #777;
+    fill: var(--muted);
   }
 
   &:hover {
     path {
-      fill: #333;
+      fill: var(--ink);
     }
   }
 `;
@@ -122,12 +122,12 @@ const ClearKeywordButton = styled(closeIcon)`
   cursor: pointer;
 
   path {
-    fill: #777;
+    fill: var(--muted);
   }
 
   &:hover {
     path {
-      fill: #333;
+      fill: var(--ink);
     }
   }
 `;
@@ -135,7 +135,7 @@ const ClearKeywordButton = styled(closeIcon)`
 const WarningText = styled.div`
   padding: 5px 10px;
   font-size: 12px;
-  color: #e74c3c;
+  color: var(--error);
 `;
 
 const DropdownInputWrapper = styled.div`

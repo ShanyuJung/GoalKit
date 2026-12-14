@@ -12,7 +12,7 @@ const TagSelectorList = styled.div`
   gap: 5px;
   padding: 15px 5px 5px 5px;
   width: 230px;
-  background-color: #fff;
+  background-color: var(--surface);
 `;
 
 const TagSelectorWrapper = styled.div`
@@ -77,12 +77,12 @@ const EditIcon = styled(editIcon)`
   cursor: pointer;
 
   path {
-    fill: #ccc;
+    fill: var(--muted);
   }
 
   &:hover {
     path {
-      fill: #777;
+      fill: var(--muted);
     }
   }
 `;
@@ -111,8 +111,8 @@ const NewTagInput = styled.input`
 
 const NewTagButton = styled.button`
   width: 100%;
-  color: #fff;
-  background-color: #0085d1;
+  color: var(--on-accent);
+  background-color: var(--accent);
   border: none;
   margin: 10px 0px;
   font-size: 16px;
@@ -123,7 +123,7 @@ const NewTagButton = styled.button`
   cursor: pointer;
 
   &:hover {
-    background-color: #0079bf;
+    background-color: var(--accent-hover);
   }
 `;
 
@@ -140,7 +140,7 @@ const ColorBlock = styled.div<{ colorCode: string; selectColor: string }>`
   background-color: ${(props) => props.colorCode};
   outline: ${(props) =>
     props.selectColor === props.colorCode ? "1px blue solid" : "none"};
-  border: 2px solid #fff;
+  border: 2px solid var(--surface);
   height: 30px;
   border-radius: 5px;
   cursor: pointer;
@@ -153,7 +153,7 @@ const ColorBlock = styled.div<{ colorCode: string; selectColor: string }>`
 
 const TagEditBoardWrapper = styled.div`
   width: 100%;
-  background-color: #fff;
+  background-color: var(--surface);
 `;
 
 const TagButtonWrapper = styled.div`
@@ -164,7 +164,7 @@ const TagButtonWrapper = styled.div`
 
 const DeleteTagButton = styled.button`
   width: 100%;
-  color: #fff;
+  color: white;
   background-color: #b04632;
   border: none;
   margin: 10px 0px;
@@ -195,10 +195,10 @@ const EditBoardCancelButton = styled.button`
   width: 10px;
   font-size: 18px;
   background-color: transparent;
-  color: #666;
+  color: var(--muted);
 
   &:hover {
-    color: #333;
+    color: var(--ink);
   }
 `;
 

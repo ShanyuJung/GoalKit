@@ -20,7 +20,7 @@ const Container = styled.div<IsDraggingProps>`
   position: relative;
   border-radius: 10px;
   margin: 0 8px;
-  background: #e9edf6;
+  background: var(--panel);
   padding: 12px;
   outline: ${(props) => (props.$isDragging ? "2px solid blue" : "none")};
   width: 300px;
@@ -57,7 +57,7 @@ const Wrapper = styled.div`
 
   &::-webkit-scrollbar-thumb {
     border-radius: 4px;
-    background-color: #ccc;
+    background-color: var(--line);
   }
 
   &::-webkit-scrollbar-track {
@@ -87,7 +87,7 @@ const Count = styled.span`
   border-radius: 12px;
   padding: 1px 8px;
   color: var(--muted);
-  background: white;
+  background: var(--surface);
 `;
 
 const LogoWrapper = styled.div`
@@ -104,12 +104,12 @@ const MoreIcon = styled(moreIcon)`
   cursor: pointer;
 
   circle {
-    fill: #929292;
+    fill: var(--muted);
   }
 
   &:hover {
     circle {
-      fill: #828282;
+      fill: var(--muted);
     }
   }
 `;
@@ -120,7 +120,7 @@ const ModalWrapper = styled.div`
 
 const MoreModal = styled.div<{ isShow: boolean }>`
   display: ${(props) => (props.isShow ? "block" : "none")};
-  background-color: #ddd;
+  background-color: var(--panel);
   position: relative;
   width: 150px;
   padding: 5px;
@@ -142,13 +142,13 @@ const ModalListItem = styled.div`
   cursor: pointer;
   font-size: 12px;
   font-weight: 600;
-  color: #666;
+  color: var(--muted);
   display: flex;
   align-items: center;
 
   &:hover {
-    color: #111;
-    background-color: #ccc;
+    color: var(--ink);
+    background-color: var(--line);
   }
 `;
 
@@ -158,7 +158,7 @@ const TrashIcon = styled(trashIcon)`
   margin-right: 5px;
 
   path {
-    fill: #777;
+    fill: var(--muted);
   }
 `;
 
@@ -177,7 +177,7 @@ const MoveAllWrapper = styled.div`
   display: flex;
   flex-direction: column;
   width: 100%;
-  background-color: #ccc;
+  background-color: var(--line);
 `;
 
 const MoveAllTitle = styled.div`
@@ -186,7 +186,7 @@ const MoveAllTitle = styled.div`
   width: 90%;
   font-weight: 600;
   padding-top: 5px;
-  border-bottom: 1px solid #777;
+  border-bottom: 1px solid var(--muted);
   margin: auto;
 `;
 
@@ -197,11 +197,11 @@ const MoveAllButton = styled.button`
   padding: 5px 10px;
   border: none;
   text-align: left;
-  background-color: #ccc;
+  background-color: var(--line);
   cursor: pointer;
 
   &:hover {
-    background-color: #999;
+    background-color: var(--line);
   }
 `;
 

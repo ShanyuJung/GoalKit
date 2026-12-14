@@ -18,15 +18,15 @@ const Form = styled.form`
   box-shadow: var(--shadow);
   width: 100%;
   padding: 20px;
-  background-color: #fff;
-  border: 1px solid #ddd;
+  background-color: var(--surface);
+  border: 1px solid var(--line);
   cursor: default;
 `;
 
 const FormTitle = styled.div`
   font-size: 16px;
   text-align: center;
-  border-bottom: 1px solid #ccc;
+  border-bottom: 1px solid var(--line);
   margin-bottom: 15px;
 `;
 
@@ -36,12 +36,12 @@ const TextArea = styled.textarea`
   font-size: 14px;
   border-radius: 5px;
   padding: 5px;
-  font-family: "Poppins", sans-serif;
+  font-family: inherit;
   cursor: text;
 `;
 
 const Button = styled.button`
-  color: #fff;
+  color: var(--on-accent);
   background-color: var(--accent);
   border: none;
   margin: 10px;
@@ -67,12 +67,12 @@ const CloseButton = styled(closeIcon)`
   cursor: pointer;
 
   path {
-    fill: #ccc;
+    fill: var(--muted);
   }
 
   &:hover {
     path {
-      fill: #555;
+      fill: var(--ink);
     }
   }
 `;
