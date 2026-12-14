@@ -188,6 +188,15 @@ for (const upgraded of [false, true]) test(`two members can edit and move a card
       await expect(editorPage.getByRole("progressbar", { name: "Board completion" })).toBeInViewport();
     }
     await editorPage.setViewportSize({ width: 1440, height: 900 });
+    const toggle = editorPage.getByRole("button", { name: "Toggle sidebar" });
+    const sidebar = editorPage.locator("nav").filter({ has: editorPage.getByTitle("Back to Workspace") });
+    const sidebarBottom = () => sidebar.evaluate(el => el.getBoundingClientRect().bottom);
+    await toggle.click();
+    await expect(sidebar).toHaveCSS("width", "30px");
+    expect(await sidebarBottom()).toBe(editorPage.viewportSize().height);
+    await toggle.click();
+    await expect(sidebar).toHaveCSS("width", "80px");
+    expect(await sidebarBottom()).toBe((await toggle.boundingBox()).y);
     const robot = editorPage.locator("picture img").filter({ visible: true });
     for (const [reducedMotion, source] of [
       ["reduce", /^(data:image\/svg\+xml|.*\/assistant\.svg)/],

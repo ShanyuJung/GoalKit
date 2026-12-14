@@ -8,7 +8,7 @@ interface SidebarState {
 export const SidebarWrapper = styled.nav<SidebarState>`
   position: fixed;
   top: 70px;
-  bottom: 50px;
+  bottom: ${p => p.isShow ? "50px" : "0"};
   z-index: 15;
   background: var(--surface);
   width: ${p => p.isShow ? "260px" : "30px"};
