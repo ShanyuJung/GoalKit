@@ -5,6 +5,7 @@ import filterIcon from "../../../assets/filter-svgrepo-com.svg?react";
 import CloseIcon from "../../../assets/close-svgrepo-com.svg?react";
 
 const Container = styled.div`
+  position: relative;
   display: flex;
   align-items: center;
   height: 40px;
@@ -44,26 +45,14 @@ const FilterTitle = styled.span`
   }
 `;
 
-const DropdownWrapper = styled.div<{ $isToggle: boolean }>`
-  max-height: ${(props) => (props.$isToggle ? "450px" : "0px")};
-  overflow: auto;
-  transition: max-height 0.3s ease-in;
-  align-self: flex-start;
-  margin-top: 40px;
-`;
-
-const DropdownMenuList = styled.div`
-  position: absolute;
-  z-index: 10;
-  right: 16px;
-
-  @media (max-width: 808px) {
-    left: 16px; right: auto;
-  }
-`;
-
 const DropdownChildrenWrapper = styled.div`
-  width: 200px;
+  position: absolute;
+  left: 0;
+  top: calc(100% + 4px);
+  z-index: 10;
+  max-height: min(320px, 45dvh);
+  overflow: auto;
+  width: min(244px, 100vw - 40px);
   display: flex;
   flex-direction: column;
   box-shadow: 0 8px 24px #19213922;
@@ -74,7 +63,7 @@ const DropdownChildrenWrapper = styled.div`
 
 const DropdownTitle = styled.div`
   text-align: center;
-  margin: 0px 5px;
+  padding: 6px 32px;
   border-bottom: 1px var(--muted) solid;
 `;
 
@@ -196,11 +185,7 @@ const CardFilter: React.FC<Props> = ({ keyword, setKeyword }) => {
           <CloseIcon />
         </IconButton>
       )}
-      <DropdownWrapper $isToggle={isToggle}>
-        {isToggle ? (
-          <DropdownMenuList>{dropdownContent()}</DropdownMenuList>
-        ) : null}
-      </DropdownWrapper>
+      {isToggle && dropdownContent()}
     </Container>
   );
 };

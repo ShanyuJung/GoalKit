@@ -216,7 +216,14 @@ for (const upgraded of [false, true]) test(`two members can edit and move a card
     await expect(editorPage.getByText("Back to Workspace")).toBeVisible();
     await editorPage.getByRole("button", { name: "Toggle sidebar" }).click();
     await editorPage.setViewportSize({ width: 1440, height: 900 });
-    await editorPage.getByRole("button", { name: "Filter Criteria" }).click();
+    const filter = editorPage.getByRole("button", { name: "Filter Criteria" });
+    await filter.click();
+    const panel = editorPage.getByText("Filter Criteria", { exact: true }).last();
+    await expect(panel).toBeInViewport();
+    const triggerBox = await filter.boundingBox();
+    const panelBox = await panel.boundingBox();
+    expect(Math.abs(panelBox.x - triggerBox.x)).toBeLessThan(4);
+    expect(panelBox.y).toBeGreaterThanOrEqual(triggerBox.y + triggerBox.height);
     const filteredList = editorPage.locator('[data-rbd-droppable-id="done"]');
     const keyword = editorPage.getByText("Key word", { exact: true }).locator("..").locator("input");
     await keyword.fill("^edited");
