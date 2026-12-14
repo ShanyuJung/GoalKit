@@ -284,6 +284,19 @@ for (const upgraded of [false, true]) test(`two members can edit and move a card
       await expect(moverPage.getByText("Without Plan", { exact: true })).toBeVisible({ timeout: 500 });
     }).toPass({ timeout: 5000 });
     await expect(moverPage.getByText("2 Card", { exact: true })).toBeVisible();
+    for (const width of [390, 320]) {
+      await moverPage.setViewportSize({ width, height: 844 });
+      await expect.poll(() => moverPage.locator("svg.recharts-surface").evaluateAll(svgs =>
+        svgs.length >= 3 && svgs.every(svg => {
+          const box = svg.getBoundingClientRect();
+          return box.width > 0 && box.left >= 0 && box.right <= window.innerWidth;
+        })
+      )).toBe(true);
+      const duration = moverPage.getByText(/add planning time to generate chart/i).first();
+      await expect(duration).toBeInViewport({ ratio: 0.99 });
+      await expect(moverPage.getByText("2 Card", { exact: true })).toBeVisible();
+    }
+    await moverPage.setViewportSize({ width: 1440, height: 900 });
     await moverPage.getByRole("link", { name: "Gantt Chart" }).click();
     await expect(moverPage.getByText(/add planning time to generate gantt chart/i)).toBeVisible();
     expect(problems).toEqual([]);

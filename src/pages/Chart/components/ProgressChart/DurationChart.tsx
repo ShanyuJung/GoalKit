@@ -6,7 +6,7 @@ import { ListInterface } from "../../../../types";
 import { useCurrentTime } from "../../../../utils/useCurrentTime";
 
 const ErrorText = styled.div`
-  width: 460px;
+  width: 100%;
   padding: 20px 30px;
   font-size: 16px;
 `;
@@ -14,7 +14,6 @@ const ErrorText = styled.div`
 const DUMMY_TIME_DATA = { start: 0, end: 1, passed: 0 };
 
 const CHART_SIZE = {
-  width: 460,
   height: 300,
   innerRadius: 110,
   outerRadius: 130,
@@ -22,7 +21,6 @@ const CHART_SIZE = {
   endAngle: -270,
   cornerRadius: 15,
   percentageFontSize: 50,
-  percentageMarkX: 275,
   percentageMarkY: 155,
   percentageMarkFontSize: 20,
   detailFontSize: 14,
@@ -30,10 +28,11 @@ const CHART_SIZE = {
 };
 
 interface Props {
+  width?: number;
   lists: ListInterface[];
 }
 
-const DurationChart: React.FC<Props> = ({ lists }) => {
+const DurationChart: React.FC<Props> = ({ width = 460, lists }) => {
   const now = useCurrentTime();
   const timeData = useMemo(() =>
     produce(DUMMY_TIME_DATA, (draftState) => {
@@ -67,7 +66,7 @@ const DurationChart: React.FC<Props> = ({ lists }) => {
 
   return (
     <RadialBarChart
-      width={CHART_SIZE.width}
+      width={width}
       height={CHART_SIZE.height}
       data={[timeData]}
       cx={"50%"}
@@ -96,7 +95,7 @@ const DurationChart: React.FC<Props> = ({ lists }) => {
         }
       />
       <text
-        x={CHART_SIZE.width / 2}
+        x={width / 2}
         y={CHART_SIZE.height / 2}
         textAnchor="middle"
         dominantBaseline="middle"
@@ -115,7 +114,7 @@ const DurationChart: React.FC<Props> = ({ lists }) => {
         }`}
       </text>
       <text
-        x={CHART_SIZE.percentageMarkX}
+        x={width / 2 + 53}
         y={CHART_SIZE.percentageMarkY}
         textAnchor="middle"
         dominantBaseline="middle"
@@ -126,7 +125,7 @@ const DurationChart: React.FC<Props> = ({ lists }) => {
         {"%"}
       </text>
       <text
-        x={CHART_SIZE.width / 2}
+        x={width / 2}
         y={CHART_SIZE.detailY}
         textAnchor="middle"
         dominantBaseline="middle"

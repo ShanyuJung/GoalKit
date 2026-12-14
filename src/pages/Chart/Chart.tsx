@@ -58,7 +58,10 @@ const SubNavbar = styled.div<{ isShowSidebar: boolean }>`
 const ProjectTitle = styled.div`
   font-size: 20px;
   font-weight: 600;
-  min-width: 360px;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 `;
 
 const ErrorText = styled.div`

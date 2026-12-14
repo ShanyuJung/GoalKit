@@ -5,13 +5,12 @@ import { RadialBarChart, PolarAngleAxis, RadialBar } from "recharts";
 import { ListInterface } from "../../../../types";
 
 const ErrorText = styled.div`
-  width: 460px;
+  width: 100%;
   padding: 20px 30px;
   font-size: 16px;
 `;
 
 const CHART_SIZE = {
-  width: 460,
   height: 300,
   innerRadius: 110,
   outerRadius: 130,
@@ -19,7 +18,6 @@ const CHART_SIZE = {
   endAngle: -270,
   cornerRadius: 15,
   percentageFontSize: 50,
-  percentageMarkX: 275,
   percentageMarkY: 155,
   percentageMarkFontSize: 20,
   detailFontSize: 14,
@@ -27,10 +25,11 @@ const CHART_SIZE = {
 };
 
 interface Props {
+  width?: number;
   lists: ListInterface[];
 }
 
-const ProgressPieChart: React.FC<Props> = ({ lists }) => {
+const ProgressPieChart: React.FC<Props> = ({ width = 460, lists }) => {
   const data = useMemo(() => boardProgress(lists), [lists]);
 
   if (data.total === 0) {
@@ -44,7 +43,7 @@ const ProgressPieChart: React.FC<Props> = ({ lists }) => {
 
   return (
     <RadialBarChart
-      width={CHART_SIZE.width}
+      width={width}
       height={CHART_SIZE.height}
       data={[data]}
       cx={"50%"}
@@ -67,7 +66,7 @@ const ProgressPieChart: React.FC<Props> = ({ lists }) => {
         fill="#82ca9d"
       />
       <text
-        x={CHART_SIZE.width / 2}
+        x={width / 2}
         y={CHART_SIZE.height / 2}
         textAnchor="middle"
         dominantBaseline="middle"
@@ -78,7 +77,7 @@ const ProgressPieChart: React.FC<Props> = ({ lists }) => {
         {`${data.percent}`}
       </text>
       <text
-        x={CHART_SIZE.percentageMarkX}
+        x={width / 2 + 53}
         y={CHART_SIZE.percentageMarkY}
         textAnchor="middle"
         dominantBaseline="middle"
@@ -89,7 +88,7 @@ const ProgressPieChart: React.FC<Props> = ({ lists }) => {
         {"%"}
       </text>
       <text
-        x={CHART_SIZE.width / 2}
+        x={width / 2}
         y={CHART_SIZE.detailY}
         textAnchor="middle"
         dominantBaseline="middle"
