@@ -299,6 +299,30 @@ for (const upgraded of [false, true]) test(`two members can edit and move a card
     await moverPage.setViewportSize({ width: 1440, height: 900 });
     await moverPage.getByRole("link", { name: "Gantt Chart" }).click();
     await expect(moverPage.getByText(/add planning time to generate gantt chart/i)).toBeVisible();
+    const time = { start: Date.UTC(2026, 11, 1), deadline: Date.UTC(2026, 11, 5) };
+    if (upgraded) {
+      await updateDoc(doc(board, "cards", "moving"), { time });
+    } else {
+      const { lists } = (await getDocFromServer(board)).data();
+      lists.flatMap(list => list.cards).find(card => card.id === "moving").time = time;
+      await updateDoc(board, { lists });
+    }
+    const row = moverPage.getByTitle("Edited while dragging").locator("..");
+    await expect(row).toBeVisible();
+    const theme = moverPage.getByRole("combobox", { name: "Theme", exact: true });
+    const axis = moverPage.locator("svg .calendar rect").first();
+    const colors = [];
+    for (const mode of ["light", "dark"]) {
+      await theme.selectOption(mode);
+      const surface = await row.evaluate(el => getComputedStyle(el).backgroundColor);
+      await expect(axis).toHaveCSS("fill", surface);
+      colors.push(surface);
+    }
+    expect(colors[0]).not.toBe(colors[1]);
+    const bar = moverPage.locator("svg .bar text").filter({ hasText: "Edited while dragging" }).locator("..");
+    await bar.hover({ timeout: 5000 });
+    await expect(moverPage.getByRole("tooltip")).toContainText("Duration: 4 day(s)");
+    await expect(moverPage.getByRole("tooltip")).toContainText("Progress: 0%");
     expect(problems).toEqual([]);
   } finally {
     await Promise.all([editorContext.close(), moverContext.close(), deleteApp(ownerApp), deleteApp(moverApp)]);

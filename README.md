@@ -20,6 +20,8 @@
 
 進度圖表依可用寬度排列。窄螢幕會將任務數與百分比移入圓環。成員或標籤超過五筆時，可在該長條圖內左右捲動。
 
+甘特圖使用 gantt-task-react 的自訂表頭、任務列和提示框。提示框依卡片勾選狀態顯示 0% 或 100%。手機開啟時預設收起任務表，可用 **Show Header** 切換。升級套件後，瀏覽器測試會用有排程的卡片檢查時間軸顏色與提示內容。
+
 ## Spark 協作版本
 
 本分支使用 Firebase Authentication（Email／Password）與 Cloud Firestore，移除前端對 Realtime Database 上線狀態、Storage 頭像上傳的依賴。頭像改為姓名首字，成員列顯示工作區成員，不代表正在上線。

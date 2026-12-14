@@ -50,11 +50,11 @@ interface Props {
 }
 
 const ProgressChart: React.FC<Props> = ({ lists, tags, members }) => {
-  const firstChart = useRef<HTMLDivElement>(null);
+  const firstChartRef = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(460);
 
   useLayoutEffect(() => {
-    const tile = firstChart.current;
+    const tile = firstChartRef.current;
     if (!tile) return;
     const observer = new ResizeObserver(([entry]) => {
       if (entry.contentRect.width > 0) setWidth(Math.floor(entry.contentRect.width));
@@ -66,7 +66,7 @@ const ProgressChart: React.FC<Props> = ({ lists, tags, members }) => {
   return (
     <Container>
       <Wrapper>
-        <ChartWrapper ref={firstChart}>
+        <ChartWrapper ref={firstChartRef}>
           <ChartTitle>Current Progress</ChartTitle>
           <ProgressPieChart width={width} lists={lists} />
         </ChartWrapper>
