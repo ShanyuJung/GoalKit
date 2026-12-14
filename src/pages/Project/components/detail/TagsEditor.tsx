@@ -1,3 +1,4 @@
+import { Checkbox, TextField } from "../../../../components/Controls";
 import { FormEvent, useRef, useState } from "react";
 import { useParams } from "react-router";
 import { ProjectTag, TagAction, saveProjectTag } from "../../projectTags";
@@ -20,8 +21,6 @@ const TagSelectorWrapper = styled.div`
   flex-wrap: nowrap;
   align-items: center;
 `;
-
-const TagCheckbox = styled.input``;
 
 const TagLabelWrapper = styled.div<{ colorCode: string }>`
   position: relative;
@@ -103,8 +102,8 @@ const NewTagFormLabel = styled.label`
   width: 100%;
 `;
 
-const NewTagInput = styled.input`
-  height: 26px;
+const NewTagInput = styled(TextField)`
+  height: 36px;
   font-size: 16px;
   width: 100%;
 `;
@@ -351,8 +350,7 @@ const TagsEditor: React.FC<Props> = ({
           tags.map((tag) => {
             return (
               <TagSelectorWrapper key={tag.id}>
-                <TagCheckbox
-                  type="checkbox"
+                <Checkbox
                   id={tag.id}
                   name="tags"
                   value={tag.id || ""}

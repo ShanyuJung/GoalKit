@@ -1,3 +1,4 @@
+import { Checkbox } from "../../../../components/Controls";
 import styled from "styled-components";
 import { showAlert } from "../../../../utils/showAlert";
 import toDoIcon from "../../../../assets/checkbox-svgrepo-com.svg?react";
@@ -67,11 +68,6 @@ const TodoWrapper = styled.div`
   &:hover {
     background-color: var(--panel);
   }
-`;
-
-const TodoCheckbox = styled.input`
-  accent-color: #74992e;
-  border-color: transparent;
 `;
 
 const TodoLabel = styled.label`
@@ -154,9 +150,8 @@ const Todo: React.FC<Props> = ({ todo, onCheck, onDelete }) => {
         {todo.map(({ id, isDone, title }) => {
           return (
             <TodoWrapper key={id}>
-              <TodoCheckbox
+              <Checkbox
                 id={`todo-${id}`}
-                type="checkbox"
                 checked={isDone}
                 onChange={(e) => {
                   onCheckHandler(e, id);

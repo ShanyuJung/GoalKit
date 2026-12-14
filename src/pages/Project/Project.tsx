@@ -1,3 +1,4 @@
+import { ActionButton } from "../../components/Controls";
 import BoardProgress from "./components/BoardProgress";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type Dispatch, type SetStateAction } from "react";
 import {
@@ -444,9 +445,9 @@ const ProjectBoard = ({ currentUser, response, isShowSidebar, setIsShowSidebar }
               <CardFilter keyword={keyword} setKeyword={setKeyword} />
               <WorkspaceMembers members={isPermission ? members : []} />
               {isPermission && project && !project.cardIds && response?.owner === currentUser?.uid && (
-                <button type="button" disabled={upgrading} onClick={upgradeCards}>
+                <ActionButton type="button" disabled={upgrading} onClick={upgradeCards}>
                   {upgrading ? "Upgrading cards…" : "Upgrade card storage"}
-                </button>
+                </ActionButton>
               )}
             </SubNavbar>
             <DragInProgressContext.Provider value={isDragInProgress}>

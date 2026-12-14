@@ -1,3 +1,4 @@
+import { Checkbox } from "../../../../components/Controls";
 import { FormEvent, useRef } from "react";
 import { useCurrentTime } from "../../../../utils/useCurrentTime";
 import { useParams } from "react-router";
@@ -48,11 +49,6 @@ const TimeLogo = styled(dateIcon)`
   path {
     fill: #f49d1a;
   }
-`;
-
-const TimeCheckbox = styled.input`
-  accent-color: #74992e;
-  border-color: transparent;
 `;
 
 const TimeCheckboxLabel = styled.label`
@@ -201,8 +197,7 @@ const Time: React.FC<Props> = ({
       </TimeTitleWrapper>
       {curStart !== undefined && curDeadline !== undefined ? (
         <TimeCheckboxWrapper>
-          <TimeCheckbox
-            type="checkbox"
+          <Checkbox
             id={`time-checkbox-${cardID}`}
             checked={isComplete}
             onChange={onCheckHandler}

@@ -1,3 +1,4 @@
+import { TextField } from "../../../components/Controls";
 import { useRef, useState } from "react";
 import styled from "styled-components";
 import { useOnClickOutside } from "../../../utils/hooks";
@@ -107,7 +108,7 @@ const DropdownInputLabel = styled.label`
   font-size: 14px;
 `;
 
-const DropdownInput = styled.input`
+const DropdownInput = styled(TextField)`
   margin: 0;
   height: 32px;
   padding-right: 32px;

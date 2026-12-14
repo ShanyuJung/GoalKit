@@ -1,3 +1,4 @@
+import { TextBox } from "../../../../components/Controls";
 import { FormEvent, useRef, useState } from "react";
 import styled from "styled-components";
 import { showAlert } from "../../../../utils/showAlert";
@@ -55,7 +56,7 @@ const EditBlockWrapper = styled.div<{ isEdit: boolean }>`
   padding: 5px 0px;
 `;
 
-const TextArea = styled.textarea`
+const TextArea = styled(TextBox)`
   font-family: inherit;
   font-size: 16px;
   padding: 5px 10px;

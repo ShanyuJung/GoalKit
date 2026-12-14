@@ -1,3 +1,4 @@
+import { ActionButton } from "../components/Controls";
 import React, { useContext, useEffect, useRef, useState } from "react";
 import { auth } from "../firebase";
 import {
@@ -99,7 +100,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
     <AuthContext.Provider value={{ currentUser, signup, login, logout, resetPassword, updateUserDisplayName }}>
       {profileError && <div role="alert">
         Member profile could not be synchronized. Please try again.
-        <button onClick={retryProfile}>Retry</button>
+        <ActionButton onClick={retryProfile}>Retry</ActionButton>
       </div>}
       {!isLoading && children}
     </AuthContext.Provider>
