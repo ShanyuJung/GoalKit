@@ -1,3 +1,4 @@
+import { WorkspaceBanner, Grid, Tile, TileTitle } from "../../components/layout/CollectionStyles";
 import { useEffect, useMemo, useState, useRef, FormEvent } from "react";
 import {
   useLoaderData,
@@ -37,10 +38,11 @@ import { MemberInterface, WorkspaceInterface } from "../../types";
 
 const Wrapper = styled.div`
   display: flex;
-  min-width: 360px;
+  min-width: 0;
 `;
 
 const ProjectsWrapper = styled.div<{ isShowSidebar: boolean }>`
+  min-width: 0;
   height: calc(100vh - 70px);
   flex-grow: 1;
   display: flex;
@@ -52,105 +54,6 @@ const ProjectsWrapper = styled.div<{ isShowSidebar: boolean }>`
   @media (max-width: 808px) {
     padding-left: 0px;
   }
-`;
-
-const WorkspaceBanner = styled.div`
-  width: 96%;
-  min-height: 120px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 36px;
-  font-weight: 700;
-  color: #1d3240;
-  border-bottom: 1px solid #658da6;
-  margin: 0px 2%;
-  padding: 0px 20px;
-  word-wrap: break-word;
-  hyphens: auto;
-
-  @media (max-width: 808px) {
-    font-size: 28px;
-    min-height: 80px;
-  }
-`;
-
-const ProjectCardWrapper = styled.div`
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: flex-start;
-  gap: 20px;
-  width: 100%;
-  max-width: 1020px;
-  margin: 0px auto;
-  padding: 35px 50px;
-
-  @media (max-width: 1279px) {
-    max-width: 785px;
-  }
-
-  @media (max-width: 1044px) {
-    max-width: 550px;
-  }
-
-  @media (max-width: 549px) {
-    justify-content: center;
-  }
-`;
-
-const ProjectCard = styled.div`
-  position: relative;
-  z-index: 1;
-  width: 215px;
-  max-width: 215px;
-  height: 100px;
-  display: flex;
-  align-items: flex-end;
-  justify-content: flex-start;
-  padding: 10px 15px;
-  border-radius: 5px;
-  cursor: pointer;
-  background-color: #658da6;
-
-  flex-shrink: 0;
-
-  &::before {
-    position: absolute;
-    content: "";
-    width: 60px;
-    height: 10px;
-    border-radius: 5px;
-    background-color: #fafafa;
-    top: 20px;
-    left: 20px;
-    opacity: 0.5;
-    transition: width 0.3s;
-  }
-
-  &:hover {
-    filter: brightness(110%);
-
-    &::before {
-      width: 60%;
-      opacity: 1;
-    }
-  }
-
-  @media (max-width: 809px) {
-    flex-grow: 1;
-  }
-`;
-
-const ProjectCardTitle = styled.div`
-  width: 100%;
-  text-align: right;
-  color: #2c4859;
-  color: #fafafa;
-  font-weight: 600;
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-  font-size: 18px;
 `;
 
 const ErrorText = styled.div`
@@ -166,24 +69,24 @@ const ChatRoomWrapper = styled.div`
   z-index: 20;
   right: 20px;
   bottom: 0;
-  width: 340px;
+  width: min(340px, calc(100vw - 24px));
   height: 450px;
   border-top-left-radius: 10px;
   border-top-right-radius: 10px;
   display: flex;
   flex-direction: column;
   overflow: hidden;
-  background-color: #f2f2f2;
+  background-color: var(--panel);
   box-shadow: 6px -6px 20px rgba(0, 0, 0, 0.35);
 `;
 
 const ChatRoomHeader = styled.div`
   min-height: 40px;
-  background-color: #2c4859;
+  background-color: var(--accent);
   font-size: 20px;
   line-height: 40px;
   padding: 0px 10px;
-  color: #f2f2f2;
+  color: var(--on-accent);
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
@@ -200,7 +103,7 @@ const MessageInputForm = styled.form`
   width: 100%;
   position: relative;
   top: 0px;
-  background-color: #ddd;
+  background-color: var(--panel);
 `;
 
 const MessageInputWrapper = styled.div`
@@ -226,6 +129,7 @@ const MessageButton = styled.button`
 `;
 
 const SendIcon = styled(sendIcon)`
+  fill: var(--accent);
   width: 25px;
   height: 25px;
 `;
@@ -239,7 +143,7 @@ const CloseButton = styled(closeIcon)`
   cursor: pointer;
 
   path {
-    fill: #999;
+    fill: var(--on-accent);
   }
 
   &:hover {
@@ -278,7 +182,7 @@ const MemberInput = styled.input`
   height: 40px;
   border-radius: 20px;
   padding: 0px 20px;
-  border: 1px solid #ccc;
+  border: 1px solid var(--line);
   flex-grow: 1;
 
   @media (max-width: 900px) {
@@ -287,8 +191,8 @@ const MemberInput = styled.input`
 `;
 
 const MemberButton = styled.button`
-  color: #fff;
-  background-color: #658da6;
+  color: var(--on-accent);
+  background-color: var(--accent);
   border: none;
   margin: 10px;
   font-size: 16px;
@@ -315,10 +219,10 @@ const MemberWrapper = styled.div`
   width: 80%;
   gap: 10px;
   padding: 20px;
-  border-bottom: 1px #658da6 solid;
+  border-bottom: 1px var(--accent) solid;
 
   &:hover {
-    background-color: #eee;
+    background-color: var(--panel);
   }
 
   @media (max-width: 900px) {
@@ -335,7 +239,7 @@ const MemberName = styled.div`
   font-size: 22px;
   line-height: 22px;
   width: 150px;
-  color: #1d3240;
+  color: var(--ink);
 
   @media (max-width: 600px) {
     width: 100%;
@@ -346,7 +250,7 @@ const MemberEmail = styled.div`
   flex-grow: 1;
   font-size: 16px;
   line-height: 22px;
-  color: #658da6;
+  color: var(--accent);
 
   @media (max-width: 600px) {
     width: 100%;
@@ -356,7 +260,7 @@ const MemberEmail = styled.div`
 const MemberType = styled.div`
   font-size: 16px;
   line-height: 22px;
-  color: #1d3240;
+  color: var(--ink);
 
   @media (max-width: 600px) {
     width: 100%;
@@ -369,19 +273,19 @@ const DeleteIcon = styled(deleteIcon)`
   cursor: pointer;
 
   ellipse {
-    fill: #ccc;
+    fill: var(--muted);
   }
 
   path {
-    fill: #ccc;
+    fill: var(--muted);
   }
 
   &:hover {
     ellipse {
-      fill: #555;
+      fill: var(--ink);
     }
     path {
-      fill: #555;
+      fill: var(--ink);
     }
   }
 `;
@@ -645,12 +549,12 @@ const Workspace = () => {
     return (
       <>
         {isExist && isPermission && (
-          <ProjectCardWrapper>
+          <Grid>
             <NewProject onSubmit={newProjectHandler} />
             {projects.length > 0 &&
               projects.map((project) => {
                 return (
-                  <ProjectCard
+                  <Tile
                     key={project.id}
                     onClick={() => {
                       navigate(
@@ -658,11 +562,11 @@ const Workspace = () => {
                       );
                     }}
                   >
-                    <ProjectCardTitle>{project.title}</ProjectCardTitle>
-                  </ProjectCard>
+                    <TileTitle>{project.title}</TileTitle>
+                  </Tile>
                 );
               })}
-          </ProjectCardWrapper>
+          </Grid>
         )}
         {isExist === false && <ErrorText>workspace is not exist.</ErrorText>}
         {isExist && !isPermission && (
@@ -773,7 +677,7 @@ const Workspace = () => {
               placeholder="Type a message..."
               maxLength={5000}
             />
-            <MessageButton>
+            <MessageButton aria-label="Send message">
               <SendIcon />
             </MessageButton>
           </MessageInputWrapper>

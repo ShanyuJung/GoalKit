@@ -1,3 +1,4 @@
+import { WorkspaceBanner, Grid, Tile, TileTitle, SectionTitle } from "../../components/layout/CollectionStyles";
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router";
 import { firestoreErrorMessage } from "../../utils/firestoreErrorMessage";
@@ -26,7 +27,7 @@ const Wrapper = styled.div`
 `;
 
 const WorkspaceWrapper = styled.div<{ isShowSidebar: boolean }>`
-  background-color: aliceblue;
+  min-width: 0;
   flex-grow: 1;
   height: calc(100vh - 70px);
   padding-left: ${(props) => (props.isShowSidebar ? "260px" : "30px")};
@@ -35,123 +36,6 @@ const WorkspaceWrapper = styled.div<{ isShowSidebar: boolean }>`
 
   @media (max-width: 808px) {
     padding-left: 0px;
-  }
-`;
-
-const WorkspaceCard = styled.div`
-  position: relative;
-  z-index: 1;
-  width: 215px;
-  max-width: 215px;
-  height: 100px;
-  display: flex;
-  align-items: flex-end;
-  justify-content: flex-start;
-  padding: 10px 15px;
-  border-radius: 5px;
-  cursor: pointer;
-  background-color: #658da6;
-
-  flex-shrink: 0;
-
-  &::before {
-    position: absolute;
-    content: "";
-    width: 60px;
-    height: 10px;
-    border-radius: 5px;
-    background-color: #fafafa;
-    top: 20px;
-    left: 20px;
-    opacity: 0.5;
-    transition: width 0.3s;
-  }
-
-  &:hover {
-    filter: brightness(110%);
-
-    &::before {
-      width: 60%;
-      opacity: 1;
-    }
-  }
-
-  @media (max-width: 808px) {
-    flex-grow: 1;
-  }
-`;
-
-const Text = styled.div`
-  width: 100%;
-  text-align: right;
-  color: #fafafa;
-  font-weight: 600;
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-  font-size: 18px;
-`;
-
-const WorkspaceBanner = styled.div`
-  width: 96%;
-  min-height: 120px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 36px;
-  font-weight: 700;
-  color: #1d3240;
-  border-bottom: 1px solid #658da6;
-  margin: 0px 2%;
-  padding: 0px 20px;
-  word-wrap: break-word;
-  hyphens: auto;
-
-  @media (max-width: 808px) {
-    min-height: 80px;
-    font-size: 28px;
-  }
-`;
-
-const WorkspaceSubBanner = styled.div`
-  width: 100%;
-  height: 80px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 28px;
-  font-weight: 600;
-  color: #1d3240;
-
-  @media (max-width: 808px) {
-    font-size: 24px;
-  }
-`;
-
-const WorkspaceListWrapper = styled.div`
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: flex-start;
-  gap: 20px;
-  width: 100%;
-  max-width: 1020px;
-  margin: 0px auto;
-  padding: 35px 50px;
-
-  @media (max-width: 1279px) {
-    max-width: 785px;
-  }
-
-  @media (max-width: 1044px) {
-    max-width: 550px;
-  }
-
-  @media (max-width: 808px) {
-    padding: 0px 50px;
-  }
-
-  @media (max-width: 549px) {
-    justify-content: center;
   }
 `;
 
@@ -224,8 +108,8 @@ const DashboardContent = ({ currentUser }: { currentUser: MemberInterface }) => 
   const renderWorkspaceList = () => {
     return (
       <>
-        <WorkspaceSubBanner>My workspace</WorkspaceSubBanner>
-        <WorkspaceListWrapper>
+        <SectionTitle>My workspace</SectionTitle>
+        <Grid>
           {isLoading ? (
             <Loading type="spinningBubbles" color="#313538" />
           ) : (
@@ -234,39 +118,41 @@ const DashboardContent = ({ currentUser }: { currentUser: MemberInterface }) => 
               {workspaces.length > 0 &&
                 workspaces.map((workspace) => {
                   return (
-                    <WorkspaceCard
+                    <Tile
                       key={workspace.id}
                       onClick={() => {
                         navigate(`/workspace/${workspace.id}`);
                       }}
                     >
-                      <Text>{workspace.title}</Text>
-                    </WorkspaceCard>
+                      <TileTitle>{workspace.title}</TileTitle>
+                    </Tile>
                   );
                 })}
             </>
           )}
-        </WorkspaceListWrapper>
-        <WorkspaceSubBanner>Guest workspace</WorkspaceSubBanner>
-        <WorkspaceListWrapper>
+        </Grid>
+        <SectionTitle>Guest workspace</SectionTitle>
+        <Grid>
           {isLoading ? (
             <Loading type="spinningBubbles" color="#313538" />
           ) : (
-            guestWorkspaces.length > 0 &&
+            guestWorkspaces.length === 0 ? (
+              <span>No guest workspaces yet.</span>
+            ) :
             guestWorkspaces.map((workspace) => {
               return (
-                <WorkspaceCard
+                <Tile
                   key={workspace.id}
                   onClick={() => {
                     navigate(`/workspace/${workspace.id}`);
                   }}
                 >
-                  <Text>{workspace.title}</Text>
-                </WorkspaceCard>
+                  <TileTitle>{workspace.title}</TileTitle>
+                </Tile>
               );
             })
           )}
-        </WorkspaceListWrapper>
+        </Grid>
       </>
     );
   };

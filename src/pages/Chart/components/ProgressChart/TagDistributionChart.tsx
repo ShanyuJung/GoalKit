@@ -12,13 +12,12 @@ import {
 import { ListInterface } from "../../../../types";
 
 const ErrorText = styled.div`
-  width: 460px;
+  width: 100%;
   padding: 20px 30px;
   font-size: 16px;
 `;
 
 const CHART_SIZE = {
-  width: 460,
   height: 300,
   barSize: 20,
   maxCharacter: 20,
@@ -27,11 +26,12 @@ const CHART_SIZE = {
 };
 
 interface Props {
+  width?: number;
   lists: ListInterface[];
   tags: { id: string; colorCode: string; title: string }[];
 }
 
-const TagsDistribution: React.FC<Props> = ({ lists, tags }) => {
+const TagsDistribution: React.FC<Props> = ({ width = 460, lists, tags }) => {
   const tagsData = useMemo(() => {
     const counts = new Map<string, number>();
     for (const list of lists) {
@@ -43,7 +43,7 @@ const TagsDistribution: React.FC<Props> = ({ lists, tags }) => {
     }
     return tags.map(tag => ({ name: tag.title, total: counts.get(tag.id) ?? 0, id: tag.id }));
   }, [lists, tags]);
-  const barChartWidth = CHART_SIZE.width * Math.max(1, tags.length / CHART_SIZE.baseNumber);
+  const barChartWidth = width * Math.max(1, tags.length / CHART_SIZE.baseNumber);
 
   const tickFormatter = (value: string) => {
     const limit = CHART_SIZE.maxCharacter; // put your maximum character
@@ -73,11 +73,12 @@ const TagsDistribution: React.FC<Props> = ({ lists, tags }) => {
     >
       <CartesianGrid strokeDasharray="3 3" />
       <XAxis
+        stroke="var(--muted)"
         dataKey="name"
         fontSize={CHART_SIZE.fontSize}
         tickFormatter={tickFormatter}
       />
-      <YAxis allowDecimals={false} />
+      <YAxis stroke="var(--muted)" allowDecimals={false} />
       <Tooltip />
       <Legend />
       <Bar dataKey="total" fill="#82ca9d" barSize={CHART_SIZE.barSize} />

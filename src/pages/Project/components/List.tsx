@@ -18,13 +18,14 @@ interface IsDraggingProps {
 
 const Container = styled.div<IsDraggingProps>`
   position: relative;
-  border-radius: 10px;
-  margin: 0px 5px;
-  background-color: #ebecf0;
-  padding: 10px 10px 10px 10px;
-  box-shadow: 3px 3px 6px rgba(0, 0, 0, 0.35);
+  border-radius: 6px;
+  margin: 0 8px;
+  background: var(--panel);
+  padding: 12px;
   outline: ${(props) => (props.$isDragging ? "2px solid blue" : "none")};
-  width: 290px;
+  width: clamp(300px, 24vw, 400px);
+  border: 1px solid var(--line);
+  min-height: min(420px, 46dvh);
 
   &::before {
     content: ${(props) =>
@@ -40,8 +41,6 @@ const Container = styled.div<IsDraggingProps>`
 `;
 
 const Wrapper = styled.div`
-  /* max-height: calc(100vh - 180px); */
-  /* overflow-y: auto; */
   position: relative;
   z-index: 5;
 
@@ -60,7 +59,7 @@ const Wrapper = styled.div`
 
   &::-webkit-scrollbar-thumb {
     border-radius: 4px;
-    background-color: #ccc;
+    background-color: var(--line);
   }
 
   &::-webkit-scrollbar-track {
@@ -72,15 +71,40 @@ const TitleWrapper = styled.div`
   display: flex;
   justify-content: space-between;
   align-items: start;
+  margin: 4px 0 12px;
+  @media (max-height: 500px) and (orientation: landscape) { margin: 0; }
 `;
 
 const Title = styled.div`
-  margin: 0px 0px 0px 15px;
-  font-weight: 900;
-  font-size: 20px;
+  margin: 4px 8px;
+  font-family: var(--mono);
+  text-transform: uppercase;
+  letter-spacing: .04em;
+  &::before {
+    content: "";
+    display: inline-block;
+    width: 10px;
+    height: 10px;
+    background: var(--accent);
+    margin-right: 10px;
+  }
+  [data-rbd-draggable-id]:nth-child(3n+1) &::before { background: var(--apricot); }
+  [data-rbd-draggable-id]:nth-child(3n+2) &::before { background: var(--purple); }
+  font-weight: 600;
+  font-size: 16px;
   overflow: hidden;
   word-break: break-all;
   white-space: wrap;
+`;
+
+const Count = styled.span`
+  margin: 3px auto 0 0;
+  font-size: 13px;
+  font-weight: 600;
+  border-radius: 12px;
+  padding: 1px 8px;
+  color: var(--muted);
+  font-family: var(--mono);
 `;
 
 const LogoWrapper = styled.div`
@@ -97,12 +121,12 @@ const MoreIcon = styled(moreIcon)`
   cursor: pointer;
 
   circle {
-    fill: #929292;
+    fill: var(--muted);
   }
 
   &:hover {
     circle {
-      fill: #828282;
+      fill: var(--muted);
     }
   }
 `;
@@ -113,7 +137,7 @@ const ModalWrapper = styled.div`
 
 const MoreModal = styled.div<{ isShow: boolean }>`
   display: ${(props) => (props.isShow ? "block" : "none")};
-  background-color: #ddd;
+  background-color: var(--panel);
   position: relative;
   width: 150px;
   padding: 5px;
@@ -135,13 +159,13 @@ const ModalListItem = styled.div`
   cursor: pointer;
   font-size: 12px;
   font-weight: 600;
-  color: #666;
+  color: var(--muted);
   display: flex;
   align-items: center;
 
   &:hover {
-    color: #111;
-    background-color: #ccc;
+    color: var(--ink);
+    background-color: var(--line);
   }
 `;
 
@@ -151,7 +175,7 @@ const TrashIcon = styled(trashIcon)`
   margin-right: 5px;
 
   path {
-    fill: #777;
+    fill: var(--muted);
   }
 `;
 
@@ -170,7 +194,7 @@ const MoveAllWrapper = styled.div`
   display: flex;
   flex-direction: column;
   width: 100%;
-  background-color: #ccc;
+  background-color: var(--line);
 `;
 
 const MoveAllTitle = styled.div`
@@ -179,7 +203,7 @@ const MoveAllTitle = styled.div`
   width: 90%;
   font-weight: 600;
   padding-top: 5px;
-  border-bottom: 1px solid #777;
+  border-bottom: 1px solid var(--muted);
   margin: auto;
 `;
 
@@ -190,11 +214,11 @@ const MoveAllButton = styled.button`
   padding: 5px 10px;
   border: none;
   text-align: left;
-  background-color: #ccc;
+  background-color: var(--line);
   cursor: pointer;
 
   &:hover {
-    background-color: #999;
+    background-color: var(--line);
   }
 `;
 
@@ -335,6 +359,7 @@ const List = ({
         >
           <TitleWrapper>
             <Title>{title}</Title>
+            <Count>{displayCards.length}</Count>
             <LogoWrapper ref={ref}>
               <MoreIcon
                 onClick={() => {

@@ -73,7 +73,7 @@ test("the production build serves lazy public routes within the JavaScript size 
     });
     const origin = `http://127.0.0.1:${server.httpServer.address().port}`;
     await page.goto(origin);
-    await expect(page.getByText("GoalKit let you work more collaboratively and get more done.")).toBeVisible();
+    await expect(page.getByRole("heading", { name: /One board.*One team/ })).toBeVisible();
     expect(loadedScripts.filter(file => /\/(?:Project|Chart|Login|Signup)-/.test(file))).toEqual([]);
     await page.goto(`${origin}/login`);
     await expect(page.getByRole("button", { name: "Login", exact: true })).toBeVisible();
@@ -140,6 +140,12 @@ for (const upgraded of [false, true]) test(`two members can edit and move a card
     watchBrowser(editorPage, problems);
     watchBrowser(moverPage, problems);
     await Promise.all([login(editorPage, owner.email), login(moverPage, mover.email)]);
+    for (const [width, height] of [[568, 320], [667, 375], [844, 390]]) {
+      await editorPage.setViewportSize({ width, height });
+      await expect(editorPage.getByText("Original card", { exact: true })).toBeInViewport({ ratio: 1 });
+      await expect(editorPage.getByRole("progressbar", { name: "Board completion" })).toBeInViewport();
+    }
+    await editorPage.setViewportSize({ width: 1440, height: 900 });
     if (upgraded) {
       await expect(moverPage.getByRole("button", { name: "Upgrade card storage" })).toHaveCount(0);
       const upgrade = editorPage.getByRole("button", { name: "Upgrade card storage" });
@@ -201,14 +207,37 @@ for (const upgraded of [false, true]) test(`two members can edit and move a card
       expect(await cardIndicator(page)).not.toBe('"Mover"');
     }
 
-    await editorPage.getByText("Filter Criteria", { exact: true }).click();
+    await editorPage.setViewportSize({ width: 390, height: 844 });
+    const heading = editorPage.getByRole("heading", { name: "Test board" });
+    await expect(heading).toBeVisible();
+    expect((await heading.boundingBox()).y).toBeGreaterThanOrEqual(70);
+    expect(await editorPage.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
+    await editorPage.getByRole("button", { name: "Toggle sidebar" }).click();
+    await expect(editorPage.getByText("Back to Workspace")).toBeVisible();
+    await editorPage.getByRole("button", { name: "Toggle sidebar" }).click();
+    await editorPage.setViewportSize({ width: 1440, height: 900 });
+    const filter = editorPage.getByRole("button", { name: "Filter Criteria" });
+    await filter.click();
+    const panel = editorPage.getByText("Filter Criteria", { exact: true }).last();
+    await expect(panel).toBeInViewport();
+    const triggerBox = await filter.boundingBox();
+    const panelBox = await panel.boundingBox();
+    expect(Math.abs(panelBox.x - triggerBox.x)).toBeLessThan(4);
+    expect(panelBox.y).toBeGreaterThanOrEqual(triggerBox.y + triggerBox.height);
+    const filteredList = editorPage.locator('[data-rbd-droppable-id="done"]');
     const keyword = editorPage.getByText("Key word", { exact: true }).locator("..").locator("input");
     await keyword.fill("^edited");
+    await expect(filteredList.getByText("1", { exact: true })).toBeVisible();
     await expect(editorPage.getByText("Edited while dragging", { exact: true })).toBeVisible();
     await expect(editorPage.getByText("Existing card", { exact: true })).toHaveCount(0);
     await keyword.fill("[");
     await expect(editorPage.getByText("Edited while dragging", { exact: true })).toHaveCount(0);
-    await keyword.clear();
+    await keyword.press("Escape");
+    await expect(keyword).toHaveCount(0);
+    await editorPage.getByRole("button", { name: "Clear filter" }).click();
+    await expect(keyword).toHaveCount(0);
+    await expect(editorPage.locator('[data-rbd-drag-handle-draggable-id="moving"]')).toHaveCount(1);
+    await expect(filteredList.getByText("2", { exact: true })).toBeVisible();
     await expect(editorPage.getByText("Existing card", { exact: true })).toBeVisible();
 
     await editorPage.getByText("Existing card", { exact: true }).click();
@@ -255,10 +284,81 @@ for (const upgraded of [false, true]) test(`two members can edit and move a card
       await expect(moverPage.getByText("Without Plan", { exact: true })).toBeVisible({ timeout: 500 });
     }).toPass({ timeout: 5000 });
     await expect(moverPage.getByText("2 Card", { exact: true })).toBeVisible();
+    for (const width of [390, 320]) {
+      await moverPage.setViewportSize({ width, height: 844 });
+      await expect.poll(() => moverPage.locator("svg.recharts-surface").evaluateAll(svgs =>
+        svgs.length >= 3 && svgs.every(svg => {
+          const box = svg.getBoundingClientRect();
+          return box.width > 0 && box.left >= 0 && box.right <= window.innerWidth;
+        })
+      )).toBe(true);
+      const duration = moverPage.getByText(/add planning time to generate chart/i).first();
+      await expect(duration).toBeInViewport({ ratio: 0.99 });
+      await expect(moverPage.getByText("2 Card", { exact: true })).toBeVisible();
+    }
+    await moverPage.setViewportSize({ width: 1440, height: 900 });
     await moverPage.getByRole("link", { name: "Gantt Chart" }).click();
     await expect(moverPage.getByText(/add planning time to generate gantt chart/i)).toBeVisible();
+    const time = { start: Date.UTC(2026, 11, 1), deadline: Date.UTC(2026, 11, 5) };
+    if (upgraded) {
+      await updateDoc(doc(board, "cards", "moving"), { time });
+    } else {
+      const { lists } = (await getDocFromServer(board)).data();
+      lists.flatMap(list => list.cards).find(card => card.id === "moving").time = time;
+      await updateDoc(board, { lists });
+    }
+    const row = moverPage.getByTitle("Edited while dragging").locator("..");
+    await expect(row).toBeVisible();
+    const theme = moverPage.getByRole("radiogroup", { name: "Theme" });
+    const axis = moverPage.locator("svg .calendar rect").first();
+    const colors = [];
+    for (const mode of ["Light", "Dark"]) {
+      await theme.getByRole("radio", { name: mode }).check();
+      const surface = await row.evaluate(el => getComputedStyle(el).backgroundColor);
+      await expect(axis).toHaveCSS("fill", surface);
+      colors.push(surface);
+    }
+    expect(colors[0]).not.toBe(colors[1]);
+    const bar = moverPage.locator("svg .bar text").filter({ hasText: "Edited while dragging" }).locator("..");
+    await bar.hover({ timeout: 5000 });
+    await expect(moverPage.getByRole("tooltip")).toContainText("Duration: 4 day(s)");
+    await expect(moverPage.getByRole("tooltip")).toContainText("Progress: 0%");
     expect(problems).toEqual([]);
   } finally {
     await Promise.all([editorContext.close(), moverContext.close(), deleteApp(ownerApp), deleteApp(moverApp)]);
   }
+});
+
+test("theme follows the system or persists an explicit choice across reloads", async ({ page }) => {
+  await page.emulateMedia({ colorScheme: "dark", reducedMotion: "reduce" });
+  await page.goto("/");
+  const theme = page.getByRole("radiogroup", { name: "Theme" });
+  const option = name => theme.getByRole("radio", { name, exact: true });
+  const background = () => page.locator("html").evaluate(root => getComputedStyle(root).backgroundColor);
+  await expect(option("Auto")).toBeChecked();
+  const dark = await background();
+  await page.emulateMedia({ colorScheme: "light" });
+  await expect.poll(background).not.toBe(dark);
+  const light = await background();
+  await option("Auto").focus();
+  await page.keyboard.press("ArrowRight");
+  await expect(option("Light")).toBeChecked();
+  await page.keyboard.press("ArrowRight");
+  await expect(option("Dark")).toBeChecked();
+  await page.reload();
+  await expect(option("Dark")).toBeChecked();
+  expect(await background()).toBe(dark);
+  await option("Light").check();
+  await page.emulateMedia({ colorScheme: "dark" });
+  await page.goto("/login");
+  await expect(option("Light")).toBeChecked();
+  await page.setViewportSize({ width: 320, height: 568 });
+  await expect(theme.locator("svg")).toHaveCount(3);
+  for (const icon of await theme.locator("svg").all()) {
+    await expect(icon).toBeInViewport({ ratio: 1 });
+  }
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  expect(await background()).toBe(light);
+  await option("Auto").check();
+  await expect.poll(background).toBe(dark);
 });

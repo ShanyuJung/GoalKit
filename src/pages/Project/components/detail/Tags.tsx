@@ -79,7 +79,7 @@ const TagsIcon = styled(tagsIcon)`
   margin: 0px 3px;
 
   path {
-    fill: #333;
+    fill: var(--ink);
   }
 `;
 

@@ -17,14 +17,14 @@ const CardFeatureButton = styled.button<{
   font-size: ${(props) => (props.$fontSize ? `${props.$fontSize}px` : "16px")};
   padding: 5px 10px;
   border: none;
-  color: ${(props) => (props.isToggle ? "#111" : "#666")};
-  background-color: ${(props) => (props.isToggle ? "#ccc" : "#ddd")};
+  color: ${(props) => (props.isToggle ? "var(--ink)" : "var(--muted)")};
+  background-color: ${(props) => (props.isToggle ? "var(--line)" : "var(--panel)")};
   cursor: ${(props) => (props.disabled ? "not-allowed" : "pointer")};
   font-weight: 600;
 
   &:hover {
-    color: #111;
-    background-color: #ccc;
+    color: var(--ink);
+    background-color: var(--line);
   }
 `;
 

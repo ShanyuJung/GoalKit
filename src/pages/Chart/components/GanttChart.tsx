@@ -1,8 +1,7 @@
 import { useMemo, useState } from "react";
 import { useParams } from "react-router";
 import styled from "styled-components";
-import { Gantt, Task, ViewMode } from "gantt-task-react";
-import { TaskType } from "gantt-task-react/dist/types/public-types";
+import { Gantt, type GanttProps, type Task, ViewMode } from "gantt-task-react";
 import { ListInterface } from "../../../types";
 import "gantt-task-react/dist/index.css";
 
@@ -15,17 +14,75 @@ const Wrapper = styled.div`
   width: 100%;
   padding: 20px;
   padding-top: 60px;
-  min-width: 360px;
+  min-width: 0;
 `;
 
 const ChartWrapper = styled.div`
+  /* 套件只提供表格與提示框插槽，時間軸用 SVG 群組限定樣式。 */
+  .calendar rect, .gridBody .rows rect { fill: var(--surface); }
+  .gridBody .rows rect:nth-child(even) { fill: var(--panel); }
+  .gridBody line, .calendar line, .calendar rect { stroke: var(--line); }
+  svg text { fill: var(--ink); }
   width: 100%;
   padding: 20px;
+  overflow-x: auto;
 `;
+
+const TaskRow = styled.div`
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  align-items: center;
+  font-size: 13px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  &:nth-child(even) { background: var(--panel); }
+  > * {
+    padding: 0 10px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+`;
+
+const Tooltip = styled.div`
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 12px;
+  font-size: 14px;
+  box-shadow: var(--shadow);
+`;
+
+const TaskHeader: GanttProps["TaskListHeader"] = ({ headerHeight, rowWidth }) => (
+  <TaskRow style={{ height: headerHeight, width: `calc(3 * ${rowWidth})` }}>
+    <strong>Name</strong><strong>From</strong><strong>To</strong>
+  </TaskRow>
+);
+
+const TaskTable: GanttProps["TaskListTable"] = ({ tasks, rowHeight, locale }) => (
+  <>
+    {tasks.map(task => (
+      <TaskRow key={task.id} style={{ height: rowHeight }}>
+        <span title={task.name}>{task.name}</span>
+        <span>{task.start.toLocaleDateString(locale)}</span>
+        <span>{task.end.toLocaleDateString(locale)}</span>
+      </TaskRow>
+    ))}
+  </>
+);
+
+const TaskTooltip: GanttProps["TooltipContent"] = ({ task }) => (
+  <Tooltip role="tooltip">
+    <strong>{task.name}</strong>
+    <div>{task.start.toLocaleDateString()} – {task.end.toLocaleDateString()}</div>
+    <div>Duration: {Math.round((task.end.getTime() - task.start.getTime()) / 86400000)} day(s)</div>
+    <div>Progress: {task.progress}%</div>
+  </Tooltip>
+);
 
 const ViewModeSelectWrapper = styled.div`
   position: relative;
-  background-color: #e6e6e6;
+  background-color: var(--panel);
   border-radius: 4px;
   padding: 0px 10px 0px 0px;
 `;
@@ -59,7 +116,7 @@ const TogglePillWrapper = styled.div`
   display: flex;
   align-items: center;
   gap: 5px;
-  background-color: #e6e6e6;
+  background-color: var(--panel);
   border-radius: 4px;
   padding: 0px 10px 0px 10px;
   height: 35px;
@@ -114,7 +171,7 @@ const TogglePillLabel = styled.label`
     width: 1.2em;
     height: 1.2em;
     border-radius: 1em;
-    background: #fff;
+    background: var(--surface);
     box-shadow: 2px 0px 5px rgba(0, 0, 0, 0.2);
     position: absolute;
     left: 0.2em;
@@ -150,7 +207,7 @@ interface Props {
 const GanttChart: React.FC<Props> = ({ lists }) => {
   const [view, setView] = useState(ViewMode.Day);
   const [columnWidth, setColumnWidth] = useState<number>(45);
-  const [isHeader, setIsHeader] = useState<boolean>(true);
+  const [isHeader, setIsHeader] = useState(() => window.innerWidth > 808);
   const { projectID } = useParams();
 
   const viewModeHandler = (modeType: ViewMode) => {
@@ -196,7 +253,7 @@ const GanttChart: React.FC<Props> = ({ lists }) => {
           const newStart = new Date(card.time?.start);
           const newDeadline = new Date(card.time.deadline);
 
-          const newCard = {
+          const newCard: Task = {
             start: new Date(
               newStart.getFullYear(),
               newStart.getMonth(),
@@ -209,12 +266,14 @@ const GanttChart: React.FC<Props> = ({ lists }) => {
             ),
             name: card.title,
             id: card.id,
-            type: "task" as TaskType,
-            progress: 100,
+            type: "task",
+            progress: card.complete ? 100 : 0,
             isDisabled: true,
             styles: {
-              progressColor: "#ffbb54",
-              progressSelectedColor: "#ff9e0d",
+              backgroundColor: "light-dark(#ffbb54, #795124)",
+              backgroundSelectedColor: "light-dark(#ff9e0d, #896030)",
+              progressColor: "light-dark(#92dfbf, #246353)",
+              progressSelectedColor: "light-dark(#79ceab, #2a705e)",
             },
           };
           newTasks.push(newCard);
@@ -239,8 +298,11 @@ const GanttChart: React.FC<Props> = ({ lists }) => {
     return (
       <Gantt
         tasks={tasks}
+        TaskListHeader={TaskHeader}
+        TaskListTable={TaskTable}
+        TooltipContent={TaskTooltip}
         rowHeight={40}
-        fontSize={"10px"}
+        fontSize="12px"
         viewMode={view}
         listCellWidth={isHeader ? "155px" : ""}
         columnWidth={columnWidth}

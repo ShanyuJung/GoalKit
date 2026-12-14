@@ -1,0 +1,56 @@
+:root {
+  color-scheme: light dark;
+  --canvas: light-dark(#f5f6f2, #202a32);
+  --panel: light-dark(#e9eeec, #26323b);
+  --surface: light-dark(#fff, #303e49);
+  --ink: light-dark(#20363b, #f6f4ec);
+  --muted: light-dark(#536973, #bdcbd6);
+  --line: light-dark(#c9d8d3, #43525c);
+  --edge: light-dark(#879b97, #78919b);
+  --accent: light-dark(#16735e, #8fdec4);
+  --accent-hover: light-dark(#105848, #b2efdd);
+  --on-accent: light-dark(#fff, #192c2d);
+  --tint: light-dark(#dcedE6, #304f4c);
+  --purple: light-dark(#7154ad, #bdb6eb);
+  --apricot: light-dark(#ab541a, #eab68a);
+  --error: light-dark(#ad1837, #ffaaa8);
+  --shadow: 0 2px 4px #142a3310;
+  --mono: Menlo, Consolas, monospace;
+  background: var(--canvas);
+  color: var(--ink);
+  accent-color: var(--accent);
+}
+
+:root[data-theme="dark"] { color-scheme: dark; }
+:root[data-theme="light"] { color-scheme: light; }
+
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  font-family: "Helvetica Neue", system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+#root {
+  min-height: calc(100dvh - 70px);
+  margin-top: 70px;
+  position: relative;
+}
+button, input, textarea, select { font-family: inherit; color: inherit; }
+input, textarea, select { background-color: var(--surface); border-color: var(--edge); }
+::placeholder { color: var(--muted); }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+
+@media (prefers-reduced-motion: no-preference) {
+  :root, header, nav, select, button { transition: background-color 150ms, color 150ms; }
+}
+body .swal2-popup {
+  background: var(--surface);
+  color: var(--ink);
+}
+
+
+.recharts-radial-bar-background-sector { fill: var(--panel); }
+.recharts-default-tooltip {
+  background: var(--surface) !important;
+  border-color: var(--line) !important;
+}

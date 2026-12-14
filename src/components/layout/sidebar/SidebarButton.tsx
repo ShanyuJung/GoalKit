@@ -10,7 +10,7 @@ const MenuIcon = styled(menuIcon)`
   display: none;
 
   path {
-    fill: #f2f2f2;
+    fill: var(--on-accent);
   }
 
   @media (max-width: 808px) {
@@ -26,11 +26,11 @@ const CollapseIcon = styled(collapseIcon)<{ $isShowSidebar: boolean }>`
   transform: ${(props) => (props.$isShowSidebar ? "rotate(180deg)" : "")};
 
   path {
-    fill: ${(props) => (props.$isShowSidebar ? "#f2f2f2" : "#658da6")};
+    fill: var(--accent);
   }
 `;
 
-const ShowSidebarButton = styled.button<{ $isShowSidebar: boolean }>`
+const ShowSidebarButton = styled.button<{ $isShowSidebar: boolean; $compact?: boolean }>`
   position: fixed;
   display: flex;
   align-items: center;
@@ -40,12 +40,12 @@ const ShowSidebarButton = styled.button<{ $isShowSidebar: boolean }>`
   bottom: 0px;
   left: ${(props) => (props.$isShowSidebar ? "0px" : "0px")};
   height: ${(props) => (props.$isShowSidebar ? "50px" : "calc(100vh - 70px)")};
-  width: ${(props) => (props.$isShowSidebar ? "260px" : "30px")};
+  width: ${(props) => (props.$isShowSidebar ? (props.$compact ? "80px" : "260px") : "30px")};
   margin: 0;
   padding: 0;
   border: none;
   background-color: ${(props) =>
-    props.$isShowSidebar ? "#658da6" : "transparent"};
+    props.$isShowSidebar ? "var(--tint)" : "transparent"};
   cursor: pointer;
   z-index: 40;
   transition: width 0.3s;
@@ -61,36 +61,39 @@ const ShowSidebarButton = styled.button<{ $isShowSidebar: boolean }>`
 
     &::before {
       content: "";
-      background-color: ${(props) =>
-        props.$isShowSidebar ? "#2c4859" : "#658da6"};
+      background-color: var(--accent);
       width: 40px;
       height: 40px;
       position: absolute;
       z-index: 40;
-      border: 2px solid #658da6;
+      border: 2px solid var(--accent);
       box-sizing: border-box;
       border-radius: 10px;
     }
 
     &:hover {
       &::before {
-        background-color: #658da6;
+        background-color: var(--accent);
       }
     }
   }
 `;
 
 interface Props {
+  compact?: boolean;
   isShowSidebar: boolean;
   setIsShowSidebar: (value: boolean | ((prevVar: boolean) => boolean)) => void;
 }
 
 const SidebarButton: React.FC<Props> = ({
+  compact,
   isShowSidebar,
   setIsShowSidebar,
 }) => {
   return (
     <ShowSidebarButton
+      $compact={compact}
+      aria-label="Toggle sidebar"
       $isShowSidebar={isShowSidebar}
       onClick={() => {
         setIsShowSidebar((prevIsShowSidebar) => !prevIsShowSidebar);

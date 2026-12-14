@@ -18,7 +18,7 @@ const ToDoIcon = styled(toDoIcon)`
   margin: 0px 5px;
 
   path {
-    fill: #000;
+    fill: var(--ink);
   }
 `;
 
@@ -42,7 +42,7 @@ const Progressbar = styled.div`
   height: 6px;
   margin: 0px 3px;
   flex-grow: 1;
-  background-color: #ccc;
+  background-color: var(--line);
   border-radius: 3px;
   overflow: hidden;
 `;
@@ -65,7 +65,7 @@ const TodoWrapper = styled.div`
   align-items: center;
   padding: 0px 10px;
   &:hover {
-    background-color: #ddd;
+    background-color: var(--panel);
   }
 `;
 
@@ -88,12 +88,12 @@ const CloseButton = styled(closeIcon)`
   height: 20px;
 
   path {
-    fill: #ccc;
+    fill: var(--muted);
   }
 
   &:hover {
     path {
-      fill: #333;
+      fill: var(--ink);
     }
   }
 `;

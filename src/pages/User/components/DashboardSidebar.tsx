@@ -1,123 +1,10 @@
 import { useAuth } from "../../../contexts/AuthContext";
-import styled from "styled-components";
 import { showAlert } from "../../../utils/showAlert";
-import projectIcon from "../../../assets/board-svgrepo-com.svg?react";
-import userIcon from "../../../assets/user-svgrepo-com.svg?react";
-import logoutIcon from "../../../assets/logout-svgrepo-com.svg?react";
+import ProjectIcon from "../../../assets/board-svgrepo-com.svg?react";
+import UserIcon from "../../../assets/user-svgrepo-com.svg?react";
+import LogoutIcon from "../../../assets/logout-svgrepo-com.svg?react";
 
-interface StylesProps {
-  isShow: boolean;
-}
-
-const SidebarWrapper = styled.div<StylesProps>`
-  background-color: ${(props) =>
-    props.isShow ? "#658DA6" : "rgba(25,118,210,0.2)"};
-  width: ${(props) => (props.isShow ? "260px" : "30px")};
-  flex-shrink: 0;
-  height: ${(props) =>
-    props.isShow ? "calc(100vh - 70px - 50px)" : "calc(100vh - 70px)"};
-  transition: width 0.3s;
-  position: fixed;
-  z-index: 10;
-  filter: brightness(115%);
-
-  @media (max-width: 808px) {
-    background-color: ${() => "#658DA6"};
-    height: calc(100vh - 70px);
-    width: ${(props) => (props.isShow ? "0px" : "260px")};
-    overflow: hidden;
-  }
-`;
-
-const LinkList = styled.div<StylesProps>`
-  display: ${(props) => (props.isShow ? "flex" : "none")};
-  flex-direction: column;
-  width: 100%;
-
-  @media (max-width: 808px) {
-    display: ${(props) => (props.isShow ? "none" : "flex")};
-  }
-`;
-
-const LinkWrapper = styled.div<{ $selected?: boolean }>`
-  width: 100%;
-  height: 50px;
-  display: flex;
-  flex-wrap: nowrap;
-  align-items: center;
-  justify-content: flex-start;
-  padding: 0px 20px;
-  cursor: pointer;
-  background-color: #658da6;
-  filter: ${(props) => (props.$selected ? "brightness(90%)" : "")};
-
-  &:hover {
-    filter: brightness(90%);
-  }
-`;
-
-const LinkText = styled.div`
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-  color: #f2f2f2;
-  font-size: 20px;
-  font-weight: 600;
-  border-bottom: solid 2px transparent;
-  transition: border-bottom-color 0.3s ease-out;
-`;
-
-const ProjectIcon = styled(projectIcon)`
-  width: 24px;
-  margin-right: 10px;
-  path {
-    fill: #f2f2f2;
-  }
-
-  rect {
-    fill: #f2f2f2;
-  }
-`;
-
-const UserIcon = styled(userIcon)`
-  width: 20px;
-  margin-right: 10px;
-  path {
-    fill: #f2f2f2;
-  }
-
-  circle {
-    fill: #f2f2f2;
-  }
-`;
-
-const LogoutIcon = styled(logoutIcon)`
-  width: 20px;
-  margin-right: 10px;
-  path {
-    fill: #f2f2f2;
-  }
-
-  rect {
-    fill: #f2f2f2;
-  }
-`;
-
-const MobileBackDrop = styled.div<StylesProps>`
-  display: none;
-
-  @media (max-width: 808px) {
-    display: block;
-    position: absolute;
-    z-index: 5;
-    opacity: ${(props) => (props.isShow ? "0" : "0.5")};
-    width: 100vw;
-    transition: opacity 0.3s ease-in;
-    min-height: calc(100vh - 70px);
-    background-color: #000;
-    pointer-events: ${(props) => (props.isShow ? "none" : "auto")};
-  }
-`;
+import { SidebarWrapper, LinkList, LinkWrapper, LinkText, MobileBackDrop, } from "../../../components/layout/sidebar/SidebarStyles";
 
 interface Props {
   isShow: boolean;
@@ -152,8 +39,8 @@ const DashboardSidebar: React.FC<Props> = ({
   return (
     <>
       <SidebarWrapper isShow={isShow}>
-        <LinkList isShow={isShow}>
-          <LinkWrapper
+        <LinkList>
+          <LinkWrapper as="button"
             $selected={contentType === "workspace"}
             onClick={() => {
               setContentType("workspace");
@@ -162,7 +49,7 @@ const DashboardSidebar: React.FC<Props> = ({
             <ProjectIcon />
             <LinkText>Workspace</LinkText>
           </LinkWrapper>
-          <LinkWrapper
+          <LinkWrapper as="button"
             $selected={contentType === "profile"}
             onClick={() => {
               setContentType("profile");
@@ -171,7 +58,7 @@ const DashboardSidebar: React.FC<Props> = ({
             <UserIcon />
             <LinkText>Profile</LinkText>
           </LinkWrapper>
-          <LinkWrapper onClick={logoutHandler}>
+          <LinkWrapper as="button" onClick={logoutHandler}>
             <LogoutIcon />
             <LinkText>Logout</LinkText>
           </LinkWrapper>

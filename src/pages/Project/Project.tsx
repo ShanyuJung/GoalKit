@@ -1,3 +1,4 @@
+import BoardProgress from "./components/BoardProgress";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type Dispatch, type SetStateAction } from "react";
 import {
   useNavigate,
@@ -49,9 +50,12 @@ const Container = styled.div`
 `;
 
 const BorderWrapper = styled.div<{ isShowSidebar: boolean }>`
-  height: calc(100vh - 70px);
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  height: calc(100dvh - 70px);
   flex-grow: 1;
-  margin-left: ${(props) => (props.isShowSidebar ? "260px" : "30px")};
+  margin-left: ${(props) => (props.isShowSidebar ? "80px" : "30px")};
   transition: margin 0.3s;
   overflow: hidden;
 
@@ -60,43 +64,83 @@ const BorderWrapper = styled.div<{ isShowSidebar: boolean }>`
   }
 `;
 
-const SubNavbar = styled.div<{ isShowSidebar: boolean }>`
-  width: ${(props) =>
-    props.isShowSidebar ? "calc(100vw - 260px)" : "calc(100% - 30px)"};
-  height: 40px;
-  padding: 0px 40px;
+const Overview = styled.div`
   display: flex;
   align-items: center;
   justify-content: space-between;
-  position: fixed;
-  background-color: #fff;
-  z-index: 9;
-  transition: width 0.3s;
-  gap: 20px;
-  min-width: 360px;
-
-  @media (max-width: 808px) {
-    width: 100%;
+  padding: 32px;
+  gap: 16px;
+  border-bottom: 1px solid var(--line);
+  @media (max-width: 808px) { padding: 16px; }
+  @media (max-width: 620px) { flex-wrap: wrap; gap: 8px; }
+  @media (max-height: 500px) and (orientation: landscape) {
+    padding: 4px 16px;
+    flex-wrap: nowrap;
+    h1 { flex: 1; font-size: 20px; white-space: nowrap; text-overflow: ellipsis; overflow: hidden; }
   }
 `;
 
-const TitleWrapper = styled.div`
-  font-size: 20px;
-  font-weight: bolder;
-  flex-grow: 1;
+const SubNavbar = styled.div`
+  flex: none;
+  padding: 12px 24px;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  background: var(--canvas);
+  border-bottom: 1px solid var(--line);
+  gap: 8px 16px;
+  position: relative;
+  z-index: 10;
+
+  > button {
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background: var(--surface);
+    color: var(--accent);
+    padding: 8px 12px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    &:hover { background: var(--tint); }
+  }
+
+  @media (max-width: 808px) {
+    padding: 12px 16px;
+    gap: 8px;
+    justify-content: space-between;
+  }
+  @media (max-height: 500px) and (orientation: landscape) {
+    padding: 2px 16px;
+  }
+`;
+
+const TitleWrapper = styled.h1`
+  font-size: clamp(32px, 4vw, 62px);
+  max-height: 20dvh;
+  overflow: auto;
+  margin: 0;
+  letter-spacing: -0.03em;
+  flex: 1;
+  overflow-wrap: anywhere;
+
+  @media (max-width: 808px) {
+    flex-basis: 100%;
+    font-size: 24px;
+  }
 `;
 
 const Wrapper = styled.div`
-  margin-top: 40px;
-  width: 100%;
+  flex: 1;
+  min-height: 0;
 `;
 
 const ListWrapper = styled.div`
-  padding: 10px 20px 10px 20px;
+  padding: 24px;
+  @media (max-width: 808px) { padding: 16px 8px; }
+  @media (max-height: 500px) and (orientation: landscape) { padding: 4px 8px; }
   display: flex;
-  /* width: fit-content; */
   overflow: auto;
-  height: calc(100vh - 70px - 40px);
+  height: 100%;
 `;
 
 const ErrorText = styled.div`
@@ -385,15 +429,18 @@ const ProjectBoard = ({ currentUser, response, isShowSidebar, setIsShowSidebar }
               setIsShowSidebar((prevIsShowSidebar) => !prevIsShowSidebar);
             }}
           />
-          <SidebarButton
+          <SidebarButton compact
             isShowSidebar={isShowSidebar}
             setIsShowSidebar={setIsShowSidebar}
           />
           <BorderWrapper ref={boardRootRef} isShowSidebar={isShowSidebar}>
-            <SubNavbar isShowSidebar={isShowSidebar}>
+            <Overview>
               <TitleWrapper>
                 {isPermission && project?.id === projectID && project?.title}
               </TitleWrapper>
+              {isPermission && project?.id === projectID && <BoardProgress lists={lists} />}
+            </Overview>
+            <SubNavbar>
               <CardFilter keyword={keyword} setKeyword={setKeyword} />
               <WorkspaceMembers members={isPermission ? members : []} />
               {isPermission && project && !project.cardIds && response?.owner === currentUser?.uid && (

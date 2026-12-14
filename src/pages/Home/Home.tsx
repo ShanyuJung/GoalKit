@@ -1,230 +1,133 @@
-import { useNavigate } from "react-router";
-import { useAuth } from "../../contexts/AuthContext";
-import { useProgressiveImage } from "../../utils/hooks";
+import { Link } from "react-router";
 import styled from "styled-components";
-import placeholder from "../../assets/home-placeholder.jpg";
+import { useAuth } from "../../contexts/AuthContext";
 
-const Wrapper = styled.div<{ $url: string | null }>`
-  display: flex;
-  flex-direction: column;
+const Hero = styled.main`
+  max-width: 1360px;
+  margin: auto;
+  min-height: calc(100dvh - 70px);
+  display: grid;
+  grid-template-columns: 4fr 5fr;
   align-items: center;
-  justify-content: center;
-  overflow: auto;
-  gap: 15px;
-  height: calc(100vh - 70px);
-  min-width: 360px;
+  gap: 6%;
+  padding: 56px 5%;
 
-  @media (max-width: 921px) {
-    gap: 5px;
+  h1 {
+    margin: 0;
+    font-size: clamp(44px, 5.2vw, 80px);
+    line-height: 1.08;
+    letter-spacing: -0.055em;
+    span { display: block; color: var(--accent); }
   }
 
-  &::before {
-    content: "";
-    position: fixed;
-    z-index: -1;
-    top: 70px;
-    left: 0;
-    width: 100vw;
-    min-width: 360px;
-    height: calc(100vh - 70px);
-    background-color: #2c4859;
-    background: linear-gradient(#1d3240, #658da6, #000);
-    mix-blend-mode: screen;
-    filter: brightness(70%);
-  }
-
-  &::after {
-    content: "";
-    position: fixed;
-    top: 70px;
-    left: 0;
-    z-index: -2;
-    background-image: ${(props) =>
-      props.$url ? `url(${props.$url})` : `url(${placeholder})`};
-    filter: ${(props) => (props.$url ? "blur(0px)" : "blur(4px)")};
-    background-repeat: no-repeat;
-    background-size: cover;
-    background-position: 50% 0%;
-    width: 100%;
-    min-width: 360px;
-    height: calc(100vh - 70px);
-    opacity: 0.5;
-    animation: picture-loading 1s;
-  }
-
-  @keyframes picture-loading {
-    0% {
-      opacity: 1;
-    }
-    50% {
-      opacity: 0.7;
-    }
-    100% {
-      opacity: 0.5;
-    }
-  }
-`;
-
-const LandingText = styled.div`
-  font-size: 60px;
-  font-weight: 700;
-  line-height: 70px;
-  color: #f2f2f2;
-  width: 90%;
-  max-width: 1152px;
-  text-align: center;
-  margin-bottom: 15px;
-  animation: text-loading 1s;
-
-  @media (max-width: 1200px) {
-    width: 70%;
-  }
-
-  @media (max-width: 921px) {
-    width: 80%;
-    font-size: 50px;
-    line-height: 60px;
-  }
-
-  @media (max-width: 672px) {
-    font-size: 40px;
-    line-height: 50px;
-    margin-bottom: 5px;
-  }
-
-  @media (max-width: 537px) {
-    width: 90%;
-    font-size: 28px;
-    line-height: 38px;
-  }
-
-  @keyframes text-loading {
-    0% {
-      transform: translateY(-30px);
-      opacity: 0;
-    }
-    50% {
-      opacity: 0.7;
-    }
-    100% {
-      transform: translateY(0px);
-      opacity: 1;
-    }
-  }
-`;
-
-const LandingDescription = styled.div`
-  font-size: 30px;
-  line-height: 40px;
-  font-weight: 600;
-  color: #f2dac4;
-  width: 80%;
-  max-width: 1024px;
-  text-align: center;
-  margin-bottom: 10px;
-  animation: text-description-loading 1s;
-
-  @media (max-width: 921px) {
-    width: 70%;
-    font-size: 24px;
-    line-height: 32px;
-  }
-
-  @media (max-width: 542px) {
-    width: 85%;
+  p {
+    max-width: 420px;
+    color: var(--muted);
     font-size: 18px;
-    line-height: 26px;
+    line-height: 1.7;
+    margin: 24px 0 32px;
   }
 
-  @keyframes text-description-loading {
-    0% {
-      transform: translateY(-30px);
-      opacity: 0;
-    }
-    30% {
-      opacity: 0;
-    }
-    100% {
-      transform: translateY(0px);
-      opacity: 1;
-    }
-  }
-`;
-
-const LandingButton = styled.button`
-  font-size: 50px;
-  font-weight: 700;
-  padding: 20px 25px;
-  border-radius: 10px;
-  border: none;
-  color: #fff;
-  background-color: #67a3c9;
-  cursor: pointer;
-  box-shadow: 0px 0px 50px rgba(0, 0, 0, 0.25);
-  animation: button-loading 1s;
-
-  &:hover {
-    filter: brightness(110%);
+  a {
+    display: inline-flex;
+    gap: 12px;
+    padding: 16px 24px;
+    border-radius: 12px;
+    color: var(--on-accent);
+    background: var(--accent);
+    font-weight: 600;
+    text-decoration: none;
+    &:hover { background: var(--accent-hover); }
   }
 
-  @media (max-width: 921px) {
-    margin-top: 20px;
-    padding: 15px 25px;
-    font-size: 36px;
-  }
-
-  @media (max-width: 660px) {
-    padding: 12px 20px;
-    font-size: 24px;
-  }
-
-  @keyframes button-loading {
-    0% {
-      transform: translateY(-30px);
-
-      opacity: 0;
-    }
-    30% {
-      opacity: 0;
-    }
-    100% {
-      transform: translateY(0px);
-
-      opacity: 1;
-    }
+  @media (max-width: 920px) {
+    grid-template-columns: 1fr;
+    gap: 40px;
+    padding: 44px 5%;
+    text-align: center;
+    p { margin: 16px auto 24px; font-size: 16px; }
   }
 `;
 
-const Home = () => {
-  const navigate = useNavigate();
+const Example = styled.figure`
+  margin: 0 auto;
+  width: 100%;
+  max-width: 660px;
+  padding: 14% 5%;
+  border-radius: 28px;
+  background: radial-gradient(var(--edge) 1px, transparent 1px) 0 0 / 18px 18px, var(--tint);
+  text-align: left;
+  container-type: inline-size;
+
+  section {
+    background: var(--surface);
+    box-shadow: 0 18px 38px #10293529;
+    border-radius: 3cqw;
+    padding: 4cqw;
+    font-size: 4cqw;
+    font-weight: 600;
+  }
+  article {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 2cqw;
+    margin-top: 4cqw;
+    font-size: 2.6cqw;
+  }
+  div {
+    padding: 2cqw;
+    background: var(--canvas);
+    border-radius: 2cqw;
+    min-height: 46cqw;
+  }
+  small {
+    display: block;
+    margin-top: 2cqw;
+    background: var(--surface);
+    padding: 2cqw;
+    border-radius: 1.5cqw;
+    box-shadow: 0 2px 4px #18234114;
+    font-size: 2.5cqw;
+    &::before {
+      content: "";
+      display: block;
+      width: 8cqw;
+      height: 1.2cqw;
+      margin-bottom: 2cqw;
+      border-radius: 1cqw;
+      background: #f8b558;
+    }
+  }
+  div:nth-child(2) small {
+    transform: translate(-1cqw, 4cqw) rotate(-6deg);
+    box-shadow: 0 8px 16px #10293528;
+    border: 0.3cqw solid var(--accent);
+    &::before { background: var(--purple); }
+  }
+  div:last-child small::before { background: #38bb99; }
+`;
+
+export default function Home() {
   const { currentUser } = useAuth();
-
-  const redirectHandler = () => {
-    if (!currentUser) {
-      navigate("/login");
-      return;
-    }
-    navigate("/dashboard");
-  };
-
-  const loaded = useProgressiveImage(
-    "https://source.unsplash.com/Lks7vei-eAg/2400x1600"
-  );
-
   return (
-    <Wrapper $url={loaded}>
-      <LandingText>
-        GoalKit let you work more collaboratively and get more done.
-      </LandingText>
-      <LandingDescription>
-        Boards, lists, cards and charts enable you to organize and prioritize
-        your projects in an efficient, flexible and rewarding way.
-      </LandingDescription>
-      <LandingButton onClick={redirectHandler}>
-        {currentUser ? "Back to Dashboard" : "Get Started"}
-      </LandingButton>
-    </Wrapper>
+    <Hero>
+      <div>
+        <h1>One board.<span>One team.</span></h1>
+        <p>Plan projects, assign tasks and track progress together, from the first idea to the final checkmark.</p>
+        <Link to={currentUser ? "/dashboard" : "/login"}>
+          {currentUser ? "Back to Dashboard" : "Get Started"}<span aria-hidden="true"> →</span>
+        </Link>
+      </div>
+      <Example aria-label="Example project board">
+        <section>
+          Website launch
+          <article>
+            <div>To do<small>Review copy</small><small>Plan launch</small></div>
+            <div>In progress<small>Design the pricing page</small></div>
+            <div>Done<small>Pick colors</small><small>Update logo</small></div>
+          </article>
+        </section>
+      </Example>
+    </Hero>
   );
-};
-
-export default Home;
+}

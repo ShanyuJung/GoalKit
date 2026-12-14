@@ -19,7 +19,7 @@ const MessageUserIcon = styled.div<{ isCurrentUser: boolean }>`
   text-align: center;
   line-height: 30px;
   flex-shrink: 0;
-  background-color: ${(props) => (props.isCurrentUser ? "#2196f3" : "#81c784")};
+  background-color: ${(props) => (props.isCurrentUser ? "var(--tint)" : "var(--line)")};
 `;
 
 const MessageText = styled.div<{ isCurrentUser: boolean }>`
@@ -28,7 +28,7 @@ const MessageText = styled.div<{ isCurrentUser: boolean }>`
   z-index: 1;
   padding: 2px 10px;
   font-size: 16px;
-  word-break: break-all;
+  overflow-wrap: anywhere;
   word-wrap: break-word;
   hyphens: auto;
   white-space: pre-wrap;
@@ -44,7 +44,7 @@ const MessageText = styled.div<{ isCurrentUser: boolean }>`
     min-height: 100%;
     opacity: 0.6;
     border-radius: 5px;
-    background-color: ${(props) => (props.isCurrentUser ? "#2196f3" : "#ccc")};
+    background-color: ${(props) => (props.isCurrentUser ? "var(--tint)" : "var(--line)")};
   }
 `;
 

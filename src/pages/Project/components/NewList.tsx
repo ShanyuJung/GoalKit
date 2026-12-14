@@ -15,17 +15,18 @@ const TextArea = styled.textarea<{ isFocused: boolean }>`
   width: 100%;
   resize: none;
   cursor: pointer;
-  font-family: "Poppins", sans-serif;
-  padding: 5px 5px;
-  font-size: 16px;
-  height: ${(props) => (props.isFocused ? "" : "36px")};
-  background-color: ${(props) => (props.isFocused ? "#fff" : "#ddd")};
-  border-radius: 5px;
-  border-color: ${(props) => (props.isFocused ? "#000" : "transparent")};
+  font-family: inherit;
+  padding: 8px;
+  &::placeholder { color: var(--muted); }
+  font-size: 14px;
+  height: ${(props) => (props.isFocused ? "" : "44px")};
+  background-color: ${(props) => (props.isFocused ? "var(--surface)" : "var(--panel)")};
+  border-radius: 8px;
+  border-color: ${(props) => (props.isFocused ? "var(--ink)" : "transparent")};
   overflow: hidden;
 
   &:hover {
-    background-color: ${(props) => (props.isFocused ? "#fff" : "#ccc")};
+    background-color: ${(props) => (props.isFocused ? "var(--surface)" : "var(--line)")};
   }
 `;
 
@@ -37,17 +38,17 @@ const ButtonWrapper = styled.div<{ isShow: boolean }>`
 
 const Button = styled.button`
   cursor: pointer;
-  color: #fff;
-  background-color: #0085d1;
+  color: var(--on-accent);
+  background-color: var(--accent);
   border: none;
-  font-size: 16px;
-  border-radius: 5px;
+  font-size: 14px;
+  border-radius: 8px;
   margin: 0px;
   padding: 5px;
   font-weight: 600;
 
   &:hover {
-    background-color: #0079bf;
+    background-color: var(--accent-hover);
   }
 `;
 
@@ -56,12 +57,12 @@ const CloseButton = styled(closeIcon)`
   height: 30px;
   cursor: pointer;
   path {
-    fill: #999;
+    fill: var(--muted);
   }
 
   &:hover {
     path {
-      fill: #555;
+      fill: var(--ink);
     }
   }
 `;

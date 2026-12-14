@@ -46,7 +46,7 @@ const SubNavbar = styled.div<{ isShowSidebar: boolean }>`
   align-items: center;
   justify-content: space-between;
   position: fixed;
-  background-color: #fff;
+  background-color: var(--surface);
   z-index: 9;
   transition: width 0.3s;
 
@@ -58,7 +58,10 @@ const SubNavbar = styled.div<{ isShowSidebar: boolean }>`
 const ProjectTitle = styled.div`
   font-size: 20px;
   font-weight: 600;
-  min-width: 360px;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 `;
 
 const ErrorText = styled.div`

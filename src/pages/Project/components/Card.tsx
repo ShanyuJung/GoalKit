@@ -13,16 +13,23 @@ interface IsDraggingProps {
 const Container = styled.div<IsDraggingProps>`
   position: relative;
   z-index: 9;
-  width: 260px;
-  min-height: 60px;
-  margin: 10px 5px;
-  background-color: #fff;
-  border-radius: 5px;
-  padding: 3px 10px;
+  width: 100%;
+  min-height: 104px;
+  margin: 12px 0;
+  background-color: var(--surface);
+  border-radius: 6px;
+  padding: 16px 18px;
+  @media (max-height: 500px) and (orientation: landscape) {
+    min-height: 0;
+    margin: 4px 0;
+    padding: 6px 12px;
+  }
   font-size: 16px;
   font-weight: 400;
   line-height: 20px;
-  box-shadow: 1px 1px 6px rgba(0, 0, 0, 0.25);
+  box-shadow: var(--shadow);
+  border: 1px solid var(--line);
+  &:hover { border-color: var(--edge); }
   outline: ${(props) => (props.$isDragging ? "2px solid blue" : "none")};
 
   &::before {
@@ -44,9 +51,17 @@ const Wrapper = styled.div`
   overflow: hidden;
 `;
 
+const Reference = styled.span`
+  font: 12px var(--mono);
+  color: var(--muted);
+  margin-bottom: 8px;
+  letter-spacing: 0.04em;
+`;
+
 const TitleWrapper = styled.div`
   margin: 5px 0px;
-  font-size: 16px;
+  font-size: 18px;
+  line-height: 1.3;
   font-weight: 600;
   word-wrap: break-word;
   hyphens: auto;
@@ -57,11 +72,12 @@ const DescriptionIcon = styled(descriptionIcon)`
   height: 16px;
   margin: 5px 0px;
   path {
-    fill: #828282;
+    fill: var(--muted);
   }
 `;
 
 const TimeWrapper = styled.div<{ colorCode: string }>`
+  color: #19242a;
   background-color: ${(props) => props.colorCode};
   width: fit-content;
   padding: 1px 5px;
@@ -137,7 +153,7 @@ const OwnerContainer = styled.div`
 `;
 
 const OwnerWrapper = styled.div<{ $background?: string }>`
-  background-color: ${(props) => (props.$background ? "#fff" : "#c5cae9")};
+  background-color: ${(props) => (props.$background ? "var(--surface)" : "var(--tint)")};
   padding: 5px;
   width: 26px;
   height: 26px;
@@ -148,7 +164,7 @@ const OwnerWrapper = styled.div<{ $background?: string }>`
   background-image: ${(props) => `url(${props.$background})`};
   background-size: cover;
   margin-right: -5px;
-  outline: 2px solid #fff;
+  outline: 2px solid var(--surface);
 `;
 
 const ConditionWrapper = styled.div`
@@ -174,13 +190,13 @@ const TodoIcon = styled(todoIcon)<{ $isAllDone: boolean }>`
   height: 12px;
   margin: 5px 0px;
   path {
-    fill: ${(props) => (props.$isAllDone ? "#008000" : "#828282")};
+    fill: ${(props) => (props.$isAllDone ? "var(--accent)" : "var(--muted)")};
   }
 `;
 
 const TodoText = styled.div<{ $isAllDone: boolean }>`
   font-size: 12px;
-  color: ${(props) => (props.$isAllDone ? "#008000" : "#828282")};
+  color: ${(props) => (props.$isAllDone ? "var(--accent)" : "var(--muted)")};
 `;
 
 interface Props {
@@ -194,7 +210,7 @@ const Card: React.FC<Props> = ({ cardInfo, tags, members, draggingCards }) => {
   const deadline = cardInfo.time?.deadline;
   const now = useCurrentTime();
   const timeLabelColor = cardInfo.complete
-    ? "rgba(139, 195, 74, 0.5)"
+    ? "rgba(139, 195, 74, 0.9)"
     : deadline && deadline < now ? "rgba(239, 83, 80, 0.9)" : "rgba(253, 216, 53, 0.9)";
   const dragging = draggingCards?.find(card => card.cardID === cardInfo.id);
   const navigate = useNavigate();
@@ -307,6 +323,7 @@ const Card: React.FC<Props> = ({ cardInfo, tags, members, draggingCards }) => {
       }}
     >
       <Wrapper>
+        <Reference>{cardInfo.complete && "✓ "}GK–{cardInfo.id.slice(0, 6).toUpperCase()}</Reference>
         {cardInfo.tagsIDs && tags && renderTagsCollection()}
         <TitleWrapper>{cardInfo.title}</TitleWrapper>
         <ConditionWrapper>

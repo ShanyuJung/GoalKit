@@ -1,3 +1,4 @@
+import { useLayoutEffect, useRef, useState } from "react";
 import ProgressPieChart from "./ProgressPieChart";
 import TaskDistribution from "./TaskDistributionChart";
 import OwnerDistribution from "./OwnerDistributionChart";
@@ -7,17 +8,14 @@ import styled from "styled-components";
 import { ListInterface, MemberInterface } from "../../../../types";
 
 const Container = styled.div`
-  display: flex;
-  flex-direction: column;
   overflow: auto;
-  width: 100%;
-  align-items: center;
-  flex-wrap: wrap;
-  height: calc(100vh - 70px);
+  height: calc(100dvh - 70px);
 `;
 
 const Wrapper = styled.div`
   max-width: 1540px;
+  margin: auto;
+  @media (max-width: 520px) { padding-inline: 12px; }
   padding: 20px;
   padding-top: 60px;
   display: flex;
@@ -27,19 +25,21 @@ const Wrapper = styled.div`
 `;
 
 const ChartWrapper = styled.div`
-  border: 1px solid #ddd;
-  box-shadow: 3px 3px 10px rgba(0, 0, 0, 0.25);
+  border: 1px solid var(--line);
+  box-shadow: var(--shadow);
   border-radius: 10px;
-  overflow: hidden;
+  width: min(462px, 100%);
+  overflow-x: auto;
   display: flex;
   flex-direction: column;
   flex-shrink: 0;
-  background-color: #fff;
+  background-color: var(--surface);
 `;
 
 const ChartTitle = styled.div`
   padding: 10px 20px;
-  font-size: 24px;
+  font-size: 18px;
+  font-weight: 600;
   text-align: center;
 `;
 
@@ -50,28 +50,41 @@ interface Props {
 }
 
 const ProgressChart: React.FC<Props> = ({ lists, tags, members }) => {
+  const firstChartRef = useRef<HTMLDivElement>(null);
+  const [width, setWidth] = useState(460);
+
+  useLayoutEffect(() => {
+    const tile = firstChartRef.current;
+    if (!tile) return;
+    const observer = new ResizeObserver(([entry]) => {
+      if (entry.contentRect.width > 0) setWidth(Math.floor(entry.contentRect.width));
+    });
+    observer.observe(tile);
+    return () => observer.disconnect();
+  }, []);
+
   return (
     <Container>
       <Wrapper>
-        <ChartWrapper>
+        <ChartWrapper ref={firstChartRef}>
           <ChartTitle>Current Progress</ChartTitle>
-          <ProgressPieChart lists={lists} />
+          <ProgressPieChart width={width} lists={lists} />
         </ChartWrapper>
         <ChartWrapper>
           <ChartTitle>Project Duration</ChartTitle>
-          <DurationChart lists={lists} />
+          <DurationChart width={width} lists={lists} />
         </ChartWrapper>
         <ChartWrapper>
           <ChartTitle>Task Distribution</ChartTitle>
-          <TaskDistribution lists={lists} />
+          <TaskDistribution width={width} lists={lists} />
         </ChartWrapper>
         <ChartWrapper>
           <ChartTitle>Task Owner Distribution</ChartTitle>
-          <OwnerDistribution lists={lists} members={members} />
+          <OwnerDistribution width={width} lists={lists} members={members} />
         </ChartWrapper>
         <ChartWrapper>
           <ChartTitle>Tags Distribution</ChartTitle>
-          <TagsDistribution lists={lists} tags={tags} />
+          <TagsDistribution width={width} lists={lists} tags={tags} />
         </ChartWrapper>
       </Wrapper>
     </Container>

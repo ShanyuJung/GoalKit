@@ -13,8 +13,11 @@ const Badge = styled.span`
   border-radius: 50%;
   align-items: center;
   justify-content: center;
-  background: #658da6;
-  color: white;
+  background: var(--accent);
+  color: var(--on-accent);
+  font-size: 13px;
+  font-weight: 600;
+  &:nth-child(even) { background: var(--purple); }
 `;
 const WorkspaceMembers = ({ members }: { members: MemberInterface[] }) => (
   <Wrapper aria-label="Workspace members">

@@ -2,35 +2,40 @@ import { useRef, useState } from "react";
 import styled from "styled-components";
 import { useOnClickOutside } from "../../../utils/hooks";
 import filterIcon from "../../../assets/filter-svgrepo-com.svg?react";
-import closeIcon from "../../../assets/close-svgrepo-com.svg?react";
+import CloseIcon from "../../../assets/close-svgrepo-com.svg?react";
 
 const Container = styled.div`
+  position: relative;
+  display: flex;
+  align-items: center;
   height: 40px;
 `;
 
-const Wrapper = styled.div<{ $isToggle: boolean; $keyword: string }>`
+const Wrapper = styled.button<{ $isToggle: boolean; $keyword: string }>`
   display: flex;
   align-items: center;
   justify-content: center;
   cursor: pointer;
-  height: 30px;
+  height: 36px;
+  color: var(--ink);
+  border: 1px solid var(--line);
   border-radius: 5px;
-  margin-top: 5px;
   background-color: ${(props) =>
-    props.$isToggle || props.$keyword ? "#ddd" : "transparent"};
+    props.$isToggle || props.$keyword ? "var(--tint)" : "transparent"};
 
   &:hover {
-    background-color: #ddd;
+    background-color: var(--tint);
   }
 `;
 
 const FilterIcon = styled(filterIcon)`
+  fill: currentColor;
   width: 18px;
   height: 18px;
   margin: 0px 5px;
 `;
 
-const FilterTitle = styled.div`
+const FilterTitle = styled.span`
   font-size: 14px;
   font-weight: 600;
   margin: 0px 5px;
@@ -40,101 +45,61 @@ const FilterTitle = styled.div`
   }
 `;
 
-const DropdownWrapper = styled.div<{ $isToggle: boolean }>`
-  max-height: ${(props) => (props.$isToggle ? "450px" : "0px")};
-  overflow: auto;
-  transition: max-height 0.3s ease-in;
-  margin-top: 5px;
-`;
-
-const DropdownMenuList = styled.div`
-  position: absolute;
-  z-index: 10;
-  background-color: red;
-
-  @media (max-width: 808px) {
-    right: 0;
-  }
-`;
-
 const DropdownChildrenWrapper = styled.div`
-  width: 200px;
+  position: absolute;
+  left: 0;
+  top: calc(100% + 4px);
+  z-index: 10;
+  max-height: min(320px, 45dvh);
+  overflow: auto;
+  width: min(244px, 100vw - 40px);
   display: flex;
   flex-direction: column;
-  box-shadow: 3px 3px 0px rgba(0, 0, 0, 0.15);
-  background-color: #ddd;
+  box-shadow: 0 8px 24px #19213922;
+  background: var(--surface);
+  border-radius: 10px;
+  border: 1px solid var(--line);
 `;
 
 const DropdownTitle = styled.div`
   text-align: center;
-  margin: 0px 5px;
-  border-bottom: 1px #999 solid;
+  padding: 6px 32px;
+  border-bottom: 1px var(--muted) solid;
 `;
 
-const ClearFilterCriteriaButton = styled(closeIcon)`
-  position: relative;
-  top: 0px;
-  right: 3px;
-  width: 24px;
-  height: 24px;
+const IconButton = styled.button`
+  display: grid;
+  place-items: center;
+  background: transparent;
+  color: var(--muted);
+  border: 0;
+  padding: 4px;
   cursor: pointer;
-
-  path {
-    fill: #777;
-  }
-
-  &:hover {
-    path {
-      fill: #333;
-    }
-  }
+  svg { width: 22px; height: 22px; }
+  path { fill: currentColor; }
+  &:hover { color: var(--ink); }
 `;
 
-const CloseButton = styled(closeIcon)`
+const CloseButton = styled(IconButton)`
   position: absolute;
-  top: 3px;
-  right: 3px;
-  width: 20px;
-  height: 20px;
-  cursor: pointer;
-
-  path {
-    fill: #777;
-  }
-
-  &:hover {
-    path {
-      fill: #333;
-    }
-  }
+  top: 0;
+  right: 0;
 `;
 
-const ClearKeywordButton = styled(closeIcon)`
+const ClearKeywordButton = styled(IconButton)`
   position: absolute;
-  top: 60px;
+  bottom: 5px;
   right: 10px;
-  width: 20px;
-  height: 20px;
-  cursor: pointer;
-
-  path {
-    fill: #777;
-  }
-
-  &:hover {
-    path {
-      fill: #333;
-    }
-  }
 `;
 
 const WarningText = styled.div`
   padding: 5px 10px;
   font-size: 12px;
-  color: #e74c3c;
+  color: var(--error);
 `;
 
 const DropdownInputWrapper = styled.div`
+  position: relative;
   padding: 5px 10px;
 `;
 
@@ -143,7 +108,9 @@ const DropdownInputLabel = styled.label`
 `;
 
 const DropdownInput = styled.input`
-  margin: 0px;
+  margin: 0;
+  height: 32px;
+  padding-right: 32px;
   width: 100%;
 `;
 
@@ -155,36 +122,35 @@ interface Props {
 const CardFilter: React.FC<Props> = ({ keyword, setKeyword }) => {
   const [isToggle, setIsToggle] = useState<boolean>(false);
   const ref = useRef(null);
-  const textRef = useRef<HTMLInputElement>(null);
+  const triggerRef = useRef<HTMLButtonElement>(null);
 
   useOnClickOutside(ref, () => setIsToggle(false));
 
-  const clearKeywordHandler = () => {
-    if (!textRef.current) return;
-    setKeyword("");
-    textRef.current.value = "";
+  const close = () => {
+    setIsToggle(false);
+    triggerRef.current?.focus();
   };
 
   const dropdownContent = () => {
     return (
       <DropdownChildrenWrapper>
         <DropdownTitle>Filter Criteria</DropdownTitle>
-        <CloseButton
-          onClick={() => {
-            setIsToggle(false);
-          }}
-        />
+        <CloseButton aria-label="Close filter" onClick={close}><CloseIcon /></CloseButton>
         <DropdownInputWrapper>
-          <DropdownInputLabel>Key word</DropdownInputLabel>
+          <DropdownInputLabel htmlFor="board-filter">Key word</DropdownInputLabel>
           <DropdownInput
+            id="board-filter"
             type="text"
-            defaultValue={keyword}
+            value={keyword}
             onChange={(e) => {
               setKeyword(e.target.value);
             }}
-            ref={textRef}
           />
-          {keyword && <ClearKeywordButton onClick={clearKeywordHandler} />}
+          {keyword && (
+            <ClearKeywordButton aria-label="Clear keyword" onClick={() => setKeyword("")}>
+              <CloseIcon />
+            </ClearKeywordButton>
+          )}
         </DropdownInputWrapper>
 
         <WarningText>
@@ -195,8 +161,13 @@ const CardFilter: React.FC<Props> = ({ keyword, setKeyword }) => {
   };
 
   return (
-    <Container ref={ref}>
+    <Container ref={ref} onKeyDown={event => {
+      if (event.key === "Escape" && isToggle) close();
+    }}>
       <Wrapper
+        ref={triggerRef}
+        aria-label="Filter Criteria"
+        aria-expanded={isToggle}
         $isToggle={isToggle}
         $keyword={keyword}
         onClick={() => {
@@ -205,13 +176,16 @@ const CardFilter: React.FC<Props> = ({ keyword, setKeyword }) => {
       >
         <FilterIcon />
         <FilterTitle>Filter Criteria</FilterTitle>
-        {keyword && <ClearFilterCriteriaButton onClick={clearKeywordHandler} />}
       </Wrapper>
-      <DropdownWrapper $isToggle={isToggle}>
-        {isToggle ? (
-          <DropdownMenuList>{dropdownContent()}</DropdownMenuList>
-        ) : null}
-      </DropdownWrapper>
+      {keyword && !isToggle && (
+        <IconButton aria-label="Clear filter" onClick={() => {
+          setKeyword("");
+          triggerRef.current?.focus();
+        }}>
+          <CloseIcon />
+        </IconButton>
+      )}
+      {isToggle && dropdownContent()}
     </Container>
   );
 };
