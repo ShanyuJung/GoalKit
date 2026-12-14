@@ -201,14 +201,26 @@ for (const upgraded of [false, true]) test(`two members can edit and move a card
       expect(await cardIndicator(page)).not.toBe('"Mover"');
     }
 
-    await editorPage.getByText("Filter Criteria", { exact: true }).click();
+    await editorPage.setViewportSize({ width: 390, height: 844 });
+    const heading = editorPage.getByRole("heading", { name: "Test board" });
+    await expect(heading).toBeVisible();
+    expect((await heading.boundingBox()).y).toBeGreaterThanOrEqual(70);
+    expect(await editorPage.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
+    await editorPage.getByRole("button", { name: "Toggle sidebar" }).click();
+    await expect(editorPage.getByText("Back to Workspace")).toBeVisible();
+    await editorPage.getByRole("button", { name: "Toggle sidebar" }).click();
+    await editorPage.setViewportSize({ width: 1440, height: 900 });
+    await editorPage.getByRole("button", { name: "Filter Criteria" }).click();
+    const filteredList = editorPage.locator('[data-rbd-droppable-id="done"]');
     const keyword = editorPage.getByText("Key word", { exact: true }).locator("..").locator("input");
     await keyword.fill("^edited");
+    await expect(filteredList.getByText("1", { exact: true })).toBeVisible();
     await expect(editorPage.getByText("Edited while dragging", { exact: true })).toBeVisible();
     await expect(editorPage.getByText("Existing card", { exact: true })).toHaveCount(0);
     await keyword.fill("[");
     await expect(editorPage.getByText("Edited while dragging", { exact: true })).toHaveCount(0);
     await keyword.clear();
+    await expect(filteredList.getByText("2", { exact: true })).toBeVisible();
     await expect(editorPage.getByText("Existing card", { exact: true })).toBeVisible();
 
     await editorPage.getByText("Existing card", { exact: true }).click();

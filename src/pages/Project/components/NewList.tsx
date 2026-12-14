@@ -16,16 +16,17 @@ const TextArea = styled.textarea<{ isFocused: boolean }>`
   resize: none;
   cursor: pointer;
   font-family: "Poppins", sans-serif;
-  padding: 5px 5px;
-  font-size: 16px;
-  height: ${(props) => (props.isFocused ? "" : "36px")};
-  background-color: ${(props) => (props.isFocused ? "#fff" : "#ddd")};
-  border-radius: 5px;
+  padding: 8px;
+  &::placeholder { color: var(--muted); }
+  font-size: 14px;
+  height: ${(props) => (props.isFocused ? "" : "44px")};
+  background-color: ${(props) => (props.isFocused ? "#fff" : "#e9edf6")};
+  border-radius: 8px;
   border-color: ${(props) => (props.isFocused ? "#000" : "transparent")};
   overflow: hidden;
 
   &:hover {
-    background-color: ${(props) => (props.isFocused ? "#fff" : "#ccc")};
+    background-color: ${(props) => (props.isFocused ? "#fff" : "#dce1ed")};
   }
 `;
 
@@ -38,16 +39,16 @@ const ButtonWrapper = styled.div<{ isShow: boolean }>`
 const Button = styled.button`
   cursor: pointer;
   color: #fff;
-  background-color: #0085d1;
+  background-color: var(--accent);
   border: none;
-  font-size: 16px;
-  border-radius: 5px;
+  font-size: 14px;
+  border-radius: 8px;
   margin: 0px;
   padding: 5px;
   font-weight: 600;
 
   &:hover {
-    background-color: #0079bf;
+    background-color: #3930ad;
   }
 `;
 

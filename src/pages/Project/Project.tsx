@@ -49,7 +49,10 @@ const Container = styled.div`
 `;
 
 const BorderWrapper = styled.div<{ isShowSidebar: boolean }>`
-  height: calc(100vh - 70px);
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  height: calc(100dvh - 70px);
   flex-grow: 1;
   margin-left: ${(props) => (props.isShowSidebar ? "260px" : "30px")};
   transition: margin 0.3s;
@@ -60,43 +63,60 @@ const BorderWrapper = styled.div<{ isShowSidebar: boolean }>`
   }
 `;
 
-const SubNavbar = styled.div<{ isShowSidebar: boolean }>`
-  width: ${(props) =>
-    props.isShowSidebar ? "calc(100vw - 260px)" : "calc(100% - 30px)"};
-  height: 40px;
-  padding: 0px 40px;
+const SubNavbar = styled.div`
+  flex: none;
+  padding: 12px 24px;
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  position: fixed;
-  background-color: #fff;
-  z-index: 9;
-  transition: width 0.3s;
-  gap: 20px;
-  min-width: 360px;
+  flex-wrap: wrap;
+  background: white;
+  border-bottom: 1px solid var(--line);
+  gap: 8px 16px;
+  position: relative;
+  z-index: 10;
+
+  > button {
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background: white;
+    color: var(--accent);
+    padding: 8px 12px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    &:hover { background: #eeedff; }
+  }
 
   @media (max-width: 808px) {
-    width: 100%;
+    padding: 12px 16px;
+    gap: 8px;
+    justify-content: space-between;
   }
 `;
 
-const TitleWrapper = styled.div`
-  font-size: 20px;
-  font-weight: bolder;
-  flex-grow: 1;
+const TitleWrapper = styled.h1`
+  font-size: 22px;
+  margin: 0;
+  letter-spacing: -0.03em;
+  flex: 1 1 160px;
+  overflow-wrap: anywhere;
+
+  @media (max-width: 808px) {
+    flex-basis: 100%;
+    font-size: 20px;
+  }
 `;
 
 const Wrapper = styled.div`
-  margin-top: 40px;
-  width: 100%;
+  flex: 1;
+  min-height: 0;
 `;
 
 const ListWrapper = styled.div`
-  padding: 10px 20px 10px 20px;
+  padding: 20px 12px;
   display: flex;
-  /* width: fit-content; */
   overflow: auto;
-  height: calc(100vh - 70px - 40px);
+  height: 100%;
 `;
 
 const ErrorText = styled.div`
@@ -390,7 +410,7 @@ const ProjectBoard = ({ currentUser, response, isShowSidebar, setIsShowSidebar }
             setIsShowSidebar={setIsShowSidebar}
           />
           <BorderWrapper ref={boardRootRef} isShowSidebar={isShowSidebar}>
-            <SubNavbar isShowSidebar={isShowSidebar}>
+            <SubNavbar>
               <TitleWrapper>
                 {isPermission && project?.id === projectID && project?.title}
               </TitleWrapper>

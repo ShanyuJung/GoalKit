@@ -13,16 +13,18 @@ interface IsDraggingProps {
 const Container = styled.div<IsDraggingProps>`
   position: relative;
   z-index: 9;
-  width: 260px;
+  width: 100%;
   min-height: 60px;
-  margin: 10px 5px;
+  margin: 8px 0;
   background-color: #fff;
-  border-radius: 5px;
-  padding: 3px 10px;
+  border-radius: 10px;
+  padding: 12px 16px;
   font-size: 16px;
   font-weight: 400;
   line-height: 20px;
-  box-shadow: 1px 1px 6px rgba(0, 0, 0, 0.25);
+  box-shadow: var(--shadow);
+  border: 1px solid var(--line);
+  &:hover { border-color: #a29cdc; }
   outline: ${(props) => (props.$isDragging ? "2px solid blue" : "none")};
 
   &::before {
@@ -46,7 +48,7 @@ const Wrapper = styled.div`
 
 const TitleWrapper = styled.div`
   margin: 5px 0px;
-  font-size: 16px;
+  font-size: 15px;
   font-weight: 600;
   word-wrap: break-word;
   hyphens: auto;

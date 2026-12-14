@@ -8,19 +8,21 @@ const Container = styled.div`
   height: 40px;
 `;
 
-const Wrapper = styled.div<{ $isToggle: boolean; $keyword: string }>`
+const Wrapper = styled.button<{ $isToggle: boolean; $keyword: string }>`
   display: flex;
   align-items: center;
   justify-content: center;
   cursor: pointer;
-  height: 30px;
+  height: 36px;
+  color: var(--ink);
+  border: 1px solid var(--line);
   border-radius: 5px;
-  margin-top: 5px;
+  margin-top: 2px;
   background-color: ${(props) =>
-    props.$isToggle || props.$keyword ? "#ddd" : "transparent"};
+    props.$isToggle || props.$keyword ? "#eeedff" : "transparent"};
 
   &:hover {
-    background-color: #ddd;
+    background-color: #eeedff;
   }
 `;
 
@@ -44,16 +46,16 @@ const DropdownWrapper = styled.div<{ $isToggle: boolean }>`
   max-height: ${(props) => (props.$isToggle ? "450px" : "0px")};
   overflow: auto;
   transition: max-height 0.3s ease-in;
-  margin-top: 5px;
+  margin-top: 2px;
 `;
 
 const DropdownMenuList = styled.div`
   position: absolute;
   z-index: 10;
-  background-color: red;
+  right: 16px;
 
   @media (max-width: 808px) {
-    right: 0;
+    left: 16px; right: auto;
   }
 `;
 
@@ -61,8 +63,10 @@ const DropdownChildrenWrapper = styled.div`
   width: 200px;
   display: flex;
   flex-direction: column;
-  box-shadow: 3px 3px 0px rgba(0, 0, 0, 0.15);
-  background-color: #ddd;
+  box-shadow: 0 8px 24px #19213922;
+  background: white;
+  border-radius: 10px;
+  border: 1px solid var(--line);
 `;
 
 const DropdownTitle = styled.div`
@@ -175,8 +179,9 @@ const CardFilter: React.FC<Props> = ({ keyword, setKeyword }) => {
           }}
         />
         <DropdownInputWrapper>
-          <DropdownInputLabel>Key word</DropdownInputLabel>
+          <DropdownInputLabel htmlFor="board-filter">Key word</DropdownInputLabel>
           <DropdownInput
+            id="board-filter"
             type="text"
             defaultValue={keyword}
             onChange={(e) => {
@@ -197,6 +202,8 @@ const CardFilter: React.FC<Props> = ({ keyword, setKeyword }) => {
   return (
     <Container ref={ref}>
       <Wrapper
+        aria-label="Filter Criteria"
+        aria-expanded={isToggle}
         $isToggle={isToggle}
         $keyword={keyword}
         onClick={() => {

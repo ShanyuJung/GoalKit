@@ -19,12 +19,11 @@ interface IsDraggingProps {
 const Container = styled.div<IsDraggingProps>`
   position: relative;
   border-radius: 10px;
-  margin: 0px 5px;
-  background-color: #ebecf0;
-  padding: 10px 10px 10px 10px;
-  box-shadow: 3px 3px 6px rgba(0, 0, 0, 0.35);
+  margin: 0 8px;
+  background: #e9edf6;
+  padding: 12px;
   outline: ${(props) => (props.$isDragging ? "2px solid blue" : "none")};
-  width: 290px;
+  width: 300px;
 
   &::before {
     content: ${(props) =>
@@ -40,8 +39,6 @@ const Container = styled.div<IsDraggingProps>`
 `;
 
 const Wrapper = styled.div`
-  /* max-height: calc(100vh - 180px); */
-  /* overflow-y: auto; */
   position: relative;
   z-index: 5;
 
@@ -75,12 +72,22 @@ const TitleWrapper = styled.div`
 `;
 
 const Title = styled.div`
-  margin: 0px 0px 0px 15px;
-  font-weight: 900;
-  font-size: 20px;
+  margin: 2px 8px;
+  font-weight: 600;
+  font-size: 16px;
   overflow: hidden;
   word-break: break-all;
   white-space: wrap;
+`;
+
+const Count = styled.span`
+  margin: 3px auto 0 0;
+  font-size: 13px;
+  font-weight: 600;
+  border-radius: 12px;
+  padding: 1px 8px;
+  color: var(--muted);
+  background: white;
 `;
 
 const LogoWrapper = styled.div`
@@ -335,6 +342,7 @@ const List = ({
         >
           <TitleWrapper>
             <Title>{title}</Title>
+            <Count>{displayCards.length}</Count>
             <LogoWrapper ref={ref}>
               <MoreIcon
                 onClick={() => {
