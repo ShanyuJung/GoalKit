@@ -146,6 +146,13 @@ for (const upgraded of [false, true]) test(`two members can edit and move a card
       await expect(editorPage.getByRole("progressbar", { name: "Board completion" })).toBeInViewport();
     }
     await editorPage.setViewportSize({ width: 1440, height: 900 });
+    const robot = editorPage.locator("picture img").filter({ visible: true });
+    for (const [reducedMotion, extension] of [["reduce", "svg"], ["no-preference", "gif"]]) {
+      await editorPage.emulateMedia({ reducedMotion });
+      await expect.poll(() => robot.evaluate(img => img.currentSrc)).toContain(`assistant.${extension}`);
+      await robot.evaluate(img => img.decode());
+      await expect(robot).toBeVisible();
+    }
     if (upgraded) {
       await expect(moverPage.getByRole("button", { name: "Upgrade card storage" })).toHaveCount(0);
       const upgrade = editorPage.getByRole("button", { name: "Upgrade card storage" });

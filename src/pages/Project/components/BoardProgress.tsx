@@ -2,6 +2,7 @@ import styled from "styled-components";
 import type { ListInterface } from "../../../types";
 import { boardProgress } from "../../../utils/boardProgress";
 import assistant from "../../../assets/assistant.svg";
+import animatedAssistant from "../../../assets/assistant.gif";
 
 const Summary = styled.div`
   display: flex;
@@ -9,7 +10,7 @@ const Summary = styled.div`
   gap: 16px;
   font: 13px var(--mono);
   color: var(--muted);
-  img { width: 60px; }
+  img { display: block; width: 60px; height: auto; image-rendering: pixelated; }
   > div { width: clamp(200px, 21vw, 300px); }
   span { display: flex; justify-content: space-between; align-items: center; }
   strong { font-size: 24px; color: var(--accent); }
@@ -23,7 +24,7 @@ const Summary = styled.div`
   @media (max-height: 500px) and (orientation: landscape) {
     width: auto;
     font-size: 12px;
-    img { display: none; }
+    picture { display: none; }
     strong { font-size: 16px; }
     > div { flex: none; width: 176px; }
   }
@@ -40,7 +41,10 @@ export default function BoardProgress({ lists }: { lists: ListInterface[] }) {
   const { value, total, percent } = boardProgress(lists);
   return (
     <Summary>
-      <img src={assistant} alt="" />
+      <picture>
+        <source media="(prefers-reduced-motion: no-preference)" srcSet={animatedAssistant} />
+        <img src={assistant} width="60" height="51" alt="" />
+      </picture>
       <div>
         <span>{value} of {total} complete <strong>{percent}%</strong></span>
         <Meter $percent={percent} role="progressbar" aria-label="Board completion" aria-valuenow={percent} />
