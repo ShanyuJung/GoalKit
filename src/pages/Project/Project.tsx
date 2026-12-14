@@ -73,6 +73,11 @@ const Overview = styled.div`
   border-bottom: 1px solid var(--line);
   @media (max-width: 808px) { padding: 16px; }
   @media (max-width: 620px) { flex-wrap: wrap; gap: 8px; }
+  @media (max-height: 500px) and (orientation: landscape) {
+    padding: 4px 16px;
+    flex-wrap: nowrap;
+    h1 { flex: 1; font-size: 20px; white-space: nowrap; text-overflow: ellipsis; overflow: hidden; }
+  }
 `;
 
 const SubNavbar = styled.div`
@@ -104,6 +109,9 @@ const SubNavbar = styled.div`
     gap: 8px;
     justify-content: space-between;
   }
+  @media (max-height: 500px) and (orientation: landscape) {
+    padding: 2px 16px;
+  }
 `;
 
 const TitleWrapper = styled.h1`
@@ -129,6 +137,7 @@ const Wrapper = styled.div`
 const ListWrapper = styled.div`
   padding: 24px;
   @media (max-width: 808px) { padding: 16px 8px; }
+  @media (max-height: 500px) and (orientation: landscape) { padding: 4px 8px; }
   display: flex;
   overflow: auto;
   height: 100%;

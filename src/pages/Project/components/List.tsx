@@ -72,6 +72,7 @@ const TitleWrapper = styled.div`
   justify-content: space-between;
   align-items: start;
   margin: 4px 0 12px;
+  @media (max-height: 500px) and (orientation: landscape) { margin: 0; }
 `;
 
 const Title = styled.div`

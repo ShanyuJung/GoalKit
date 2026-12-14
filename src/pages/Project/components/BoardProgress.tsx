@@ -20,6 +20,13 @@ const Summary = styled.div`
     div { flex: 1; }
     strong { font-size: 18px; }
   }
+  @media (max-height: 500px) and (orientation: landscape) {
+    width: auto;
+    font-size: 12px;
+    img { display: none; }
+    strong { font-size: 16px; }
+    > div { flex: none; width: 176px; }
+  }
 `;
 
 const Meter = styled.div<{ $percent: number }>`

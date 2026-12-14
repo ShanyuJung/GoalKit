@@ -19,6 +19,11 @@ const Container = styled.div<IsDraggingProps>`
   background-color: var(--surface);
   border-radius: 6px;
   padding: 16px 18px;
+  @media (max-height: 500px) and (orientation: landscape) {
+    min-height: 0;
+    margin: 4px 0;
+    padding: 6px 12px;
+  }
   font-size: 16px;
   font-weight: 400;
   line-height: 20px;

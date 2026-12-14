@@ -140,6 +140,12 @@ for (const upgraded of [false, true]) test(`two members can edit and move a card
     watchBrowser(editorPage, problems);
     watchBrowser(moverPage, problems);
     await Promise.all([login(editorPage, owner.email), login(moverPage, mover.email)]);
+    for (const [width, height] of [[568, 320], [667, 375], [844, 390]]) {
+      await editorPage.setViewportSize({ width, height });
+      await expect(editorPage.getByText("Original card", { exact: true })).toBeInViewport({ ratio: 1 });
+      await expect(editorPage.getByRole("progressbar", { name: "Board completion" })).toBeInViewport();
+    }
+    await editorPage.setViewportSize({ width: 1440, height: 900 });
     if (upgraded) {
       await expect(moverPage.getByRole("button", { name: "Upgrade card storage" })).toHaveCount(0);
       const upgrade = editorPage.getByRole("button", { name: "Upgrade card storage" });
