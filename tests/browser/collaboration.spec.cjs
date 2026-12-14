@@ -309,11 +309,11 @@ for (const upgraded of [false, true]) test(`two members can edit and move a card
     }
     const row = moverPage.getByTitle("Edited while dragging").locator("..");
     await expect(row).toBeVisible();
-    const theme = moverPage.getByRole("combobox", { name: "Theme", exact: true });
+    const theme = moverPage.getByRole("radiogroup", { name: "Theme" });
     const axis = moverPage.locator("svg .calendar rect").first();
     const colors = [];
-    for (const mode of ["light", "dark"]) {
-      await theme.selectOption(mode);
+    for (const mode of ["Light", "Dark"]) {
+      await theme.getByRole("radio", { name: mode }).check();
       const surface = await row.evaluate(el => getComputedStyle(el).backgroundColor);
       await expect(axis).toHaveCSS("fill", surface);
       colors.push(surface);
@@ -332,22 +332,33 @@ for (const upgraded of [false, true]) test(`two members can edit and move a card
 test("theme follows the system or persists an explicit choice across reloads", async ({ page }) => {
   await page.emulateMedia({ colorScheme: "dark", reducedMotion: "reduce" });
   await page.goto("/");
-  const theme = page.getByRole("combobox", { name: "Theme", exact: true });
+  const theme = page.getByRole("radiogroup", { name: "Theme" });
+  const option = name => theme.getByRole("radio", { name, exact: true });
   const background = () => page.locator("html").evaluate(root => getComputedStyle(root).backgroundColor);
-  await expect(theme).toHaveValue("auto");
+  await expect(option("Auto")).toBeChecked();
   const dark = await background();
   await page.emulateMedia({ colorScheme: "light" });
   await expect.poll(background).not.toBe(dark);
   const light = await background();
-  await theme.selectOption("dark");
+  await option("Auto").focus();
+  await page.keyboard.press("ArrowRight");
+  await expect(option("Light")).toBeChecked();
+  await page.keyboard.press("ArrowRight");
+  await expect(option("Dark")).toBeChecked();
   await page.reload();
-  await expect(theme).toHaveValue("dark");
+  await expect(option("Dark")).toBeChecked();
   expect(await background()).toBe(dark);
-  await theme.selectOption("light");
+  await option("Light").check();
   await page.emulateMedia({ colorScheme: "dark" });
   await page.goto("/login");
-  await expect(theme).toHaveValue("light");
+  await expect(option("Light")).toBeChecked();
+  await page.setViewportSize({ width: 320, height: 568 });
+  await expect(theme.locator("svg")).toHaveCount(3);
+  for (const icon of await theme.locator("svg").all()) {
+    await expect(icon).toBeInViewport({ ratio: 1 });
+  }
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
   expect(await background()).toBe(light);
-  await theme.selectOption("auto");
+  await option("Auto").check();
   await expect.poll(background).toBe(dark);
 });

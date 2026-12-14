@@ -40,7 +40,7 @@ const Header = styled.header<{ $private: boolean }>`
     padding-left: ${p => p.$private ? "68px" : "16px"};
     a:first-child { font-size: 20px; gap: 4px; }
     a:last-child { padding: 10px; }
-    @media (max-width: 355px) { svg { display: none; } }
+    @media (max-width: 355px) { a:first-child svg { display: none; } }
   }
 `;
 

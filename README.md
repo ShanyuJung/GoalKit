@@ -8,7 +8,7 @@
 
 ## 介面與操作
 
-右上角的 **Theme** 選單預設為 **Auto**，會即時跟隨系統外觀。選擇 **Light** 或 **Dark** 可固定外觀。偏好儲存在這個瀏覽器的 `localStorage`（`goalkit.theme`），不會寫入 Firebase。若瀏覽器封鎖儲存，仍可在本頁切換。
+右上角的三段式外觀切換器預設為 **Auto**。螢幕、太陽和月亮圖示依序代表 Auto、Light 和 Dark，鍵盤可用 Tab 移入後按方向鍵切換。Auto 會即時跟隨系統外觀。選擇 **Light** 或 **Dark** 可固定外觀。偏好儲存在這個瀏覽器的 `localStorage`（`goalkit.theme`），不會寫入 Firebase。若瀏覽器封鎖儲存，仍可在本頁切換。
 
 [翻新規範與驗收方式](docs/ui/README.md) 涵蓋公開頁面和協作看板。首頁的範例看板使用本機內容。右上角可登入或前往工作區，登入頁可直接選擇 **Forgot your password?** 寄送重設連結。
 
