@@ -18,6 +18,34 @@ const positionBetween = (visible: Item[], id: string, index: number) => {
   };
 };
 
+// A transaction can finish before its listener delivers the new order. Replay
+// only moves whose original order is still visible, using the incoming card data.
+const boardOrder = (lists: ListInterface[]) =>
+  JSON.stringify(lists.map(list => [list.id, list.cards.map(card => card.id)]));
+
+export function createDropBuffer() {
+  let pending: { before: string; move: BoardMove }[] = [];
+
+  return {
+    saved(before: ListInterface[], move: BoardMove, latest: ListInterface[]) {
+      const order = boardOrder(before);
+      if (order !== boardOrder(latest)) return latest;
+      const moved = move(latest);
+      if (!moved || boardOrder(moved) === order) return latest;
+      pending.push({ before: order, move });
+      return moved;
+    },
+    receive(lists: ListInterface[]) {
+      if (!pending.length) return lists;
+      const order = boardOrder(lists);
+      const index = pending.findIndex(entry => entry.before === order);
+      // A different order may be a newer move by another member.
+      pending = index < 0 ? [] : pending.slice(index);
+      return pending.reduce((current, entry) => entry.move(current) ?? current, lists);
+    },
+  };
+}
+
 export const prepareBoardDrag = (visible: ListInterface[], result: DropResult): BoardMove | null => {
   const { source, destination, draggableId, type } = result;
   if (!destination || (source.droppableId === destination.droppableId && source.index === destination.index)) {
