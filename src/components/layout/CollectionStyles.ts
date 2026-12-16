@@ -1,9 +1,10 @@
+import { TextBox } from "../Controls";
 import styled from "styled-components";
 
 export const WorkspaceBanner = styled.h1`
   margin: 0;
   padding: 36px clamp(20px, 4vw, 60px);
-  font-size: clamp(24px, 2.4vw, 34px);
+  font-size: var(--page-title);
   letter-spacing: -0.04em;
   overflow-wrap: anywhere;
 `;
@@ -48,7 +49,7 @@ export const Tile = styled.button`
 
 export const TileTitle = styled.span`
   grid-column: span 2;
-  font-size: 17px;
+  font-size: var(--text-title);
   font-weight: 600;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -69,10 +70,35 @@ export const CreateButton = styled.button`
   width: 100%;
   height: 100%;
   cursor: pointer;
-  font-size: 15px;
+  font-size: var(--text-body);
   font-weight: 600;
   color: var(--accent);
   background: transparent;
   border: none;
   &::before { content: "+"; display: block; font-size: 24px; }
+`;
+
+export const CreateForm = styled.form`
+  position: absolute;
+  top: calc(100% + 8px);
+  inset-inline: 0;
+  display: grid;
+  gap: 12px;
+  padding: 16px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  box-shadow: 0 8px 24px #142a331a;
+`;
+
+export const CreateTitle = styled.label`
+  padding-right: 28px;
+  font-size: var(--text-title);
+  font-weight: 650;
+  line-height: 24px;
+`;
+
+export const NameField = styled(TextBox)`
+  width: 100%;
+  resize: none;
 `;

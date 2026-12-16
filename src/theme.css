@@ -15,6 +15,10 @@
   --apricot: light-dark(#ab541a, #eab68a);
   --error: light-dark(#ad1837, #ffaaa8);
   --shadow: 0 2px 4px #142a3310;
+  --text-small: 13px;
+  --text-body: 14px;
+  --text-title: 16px;
+  --page-title: clamp(24px, 2.4vw, 34px);
   --mono: Menlo, Consolas, monospace;
   background: var(--canvas);
   color: var(--ink);
@@ -27,7 +31,7 @@
 * { box-sizing: border-box; }
 body {
   margin: 0;
-  font-family: "Helvetica Neue", system-ui, sans-serif;
+  font-family: system-ui, "Microsoft JhengHei", sans-serif;
   -webkit-font-smoothing: antialiased;
 }
 #root {
