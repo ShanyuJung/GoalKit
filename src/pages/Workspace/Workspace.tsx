@@ -1,3 +1,4 @@
+import { ActionButton } from "../../components/Controls";
 import { WorkspaceBanner, Grid, Tile, TileTitle } from "../../components/layout/CollectionStyles";
 import { useEffect, useMemo, useState, useRef, FormEvent } from "react";
 import {
@@ -113,7 +114,6 @@ const MessageInputWrapper = styled.div`
 `;
 
 const MessageInput = styled.input`
-  outline: none;
   padding: 0px 10px;
   flex-grow: 1;
   border: none;
@@ -646,9 +646,9 @@ const Workspace = () => {
         />
         <MessageArea>
           {chatError && <p role="alert">Chat could not be loaded. Check your access or connection and reload.</p>}
-          {hasOlder && <button disabled={loadingOlder} onClick={loadOlder}>
+          {hasOlder && <ActionButton disabled={loadingOlder} onClick={loadOlder}>
             {loadingOlder ? "Loading..." : "Load older messages"}
-          </button>}
+          </ActionButton>}
           {messages.length > 0 &&
             messages.map(({ userID, id, message, time }) => {
               const index = membersInfo.findIndex(

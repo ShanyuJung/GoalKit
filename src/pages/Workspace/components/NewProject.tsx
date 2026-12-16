@@ -1,3 +1,4 @@
+import { TextBox } from "../../../components/Controls";
 import { CreateTile, CreateButton } from "../../../components/layout/CollectionStyles";
 import React, { useRef, useState } from "react";
 import { useOnClickOutside } from "../../../utils/hooks";
@@ -30,7 +31,7 @@ const FormTitle = styled.div`
   margin-bottom: 15px;
 `;
 
-const TextArea = styled.textarea`
+const TextArea = styled(TextBox)`
   width: 100%;
   resize: none;
   font-size: 14px;

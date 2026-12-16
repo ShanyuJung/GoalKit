@@ -1,3 +1,4 @@
+import { TextField } from "../../../../components/Controls";
 import { useState } from "react";
 import { useParams } from "react-router";
 import { CardEdit, updateCard } from "../../updateCard";
@@ -65,7 +66,7 @@ const ContainerWrapper = styled.div`
   }
 `;
 
-const TitleInput = styled.input`
+const TitleInput = styled(TextField)`
   margin: 10px;
   font-size: 24px;
   font-weight: 900;

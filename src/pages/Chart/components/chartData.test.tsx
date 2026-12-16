@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import GanttChart from "./GanttChart";
 import OwnerDistribution from "./ProgressChart/OwnerDistributionChart";
@@ -6,8 +6,10 @@ import TagsDistribution from "./ProgressChart/TagDistributionChart";
 
 vi.mock("gantt-task-react", () => ({
   ViewMode: { HalfDay: "Half Day", Day: "Day", Week: "Week", Month: "Month", Year: "Year" },
-  Gantt: ({ tasks }: { tasks: { id: string; name: string }[] }) => (
-    <ul>{tasks.map(task => <li key={task.id}>{task.name}</li>)}</ul>
+  Gantt: ({ tasks, viewMode, columnWidth, listCellWidth }: import("gantt-task-react").GanttProps) => (
+    <ul data-scale={viewMode} data-width={columnWidth} data-header={listCellWidth}>
+      {tasks.map(task => <li key={task.id}>{task.name}</li>)}
+    </ul>
   ),
 }));
 vi.mock("recharts", () => ({
@@ -23,6 +25,22 @@ vi.mock("recharts", () => ({
   Tooltip: () => null,
   Legend: () => null,
 }));
+
+test("甘特圖可切換五種刻度與表頭", () => {
+  const lists = [{ id: "list", title: "List", cards: [
+    { id: "a", title: "A", time: { start: 1, deadline: 86400001 } },
+  ] }];
+  render(<GanttChart lists={lists} />);
+  const chart = screen.getByRole("list");
+  expect(screen.getByRole("radio", { name: "Day" })).toBeChecked();
+  for (const [name, width] of Object.entries({ Week: 120, Month: 180, Year: 360, "Half Day": 45, Day: 45 })) {
+    fireEvent.click(screen.getByRole("radio", { name }));
+    expect(chart).toHaveAttribute("data-scale", name);
+    expect(chart).toHaveAttribute("data-width", String(width));
+  }
+  fireEvent.click(screen.getByRole("checkbox", { name: "Show Header" }));
+  expect(chart).toHaveAttribute("data-header", "");
+});
 
 test("the Gantt chart clears scheduled tasks when the board loses its final list", () => {
   const lists = [{ id: "list", title: "To do", cards: [{

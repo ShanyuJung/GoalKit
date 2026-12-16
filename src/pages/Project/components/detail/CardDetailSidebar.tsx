@@ -1,3 +1,4 @@
+import { TextField } from "../../../../components/Controls";
 import { FormEvent, useRef } from "react";
 import { useNavigate, useParams } from "react-router";
 import DropdownButton from "../../../../components/button/DropdownButton";
@@ -121,8 +122,8 @@ const CardLabel = styled.label`
   margin-bottom: 10px;
 `;
 
-const Input = styled.input`
-  height: 24px;
+const Input = styled(TextField)`
+  height: 36px;
   border: 1px solid var(--edge);
   border-radius: 5px;
   font-size: 16px;

@@ -1,3 +1,4 @@
+import { TextField } from "../../../components/Controls";
 import { FormEvent, useRef, useState } from "react";
 import { useAuth } from "../../../contexts/AuthContext";
 import AuthInput from "../../../components/input/AuthInput";
@@ -9,7 +10,7 @@ const Wrapper = styled.div`
   display: flex;
   flex-direction: column;
   align-items: center;
-  min-width: 360px;
+  min-width: 0;
 `;
 
 const Card = styled.div`
@@ -237,7 +238,7 @@ const Profile = () => {
         </ProfileTextWrapper>
         <ProfileTextWrapper>
           <ProfileTitle>Member ID:</ProfileTitle>
-          <input aria-label="Member ID" readOnly value={currentUser?.uid || ""} onFocus={event => event.target.select()} />
+          <TextField aria-label="Member ID" readOnly value={currentUser?.uid || ""} onFocus={event => event.target.select()} />
         </ProfileTextWrapper>
         <p>Share your Member ID with a workspace owner to join their workspace.</p>
         <ProfileTextWrapper>
