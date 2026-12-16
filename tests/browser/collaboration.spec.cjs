@@ -308,6 +308,17 @@ for (const upgraded of [false, true]) test(`two members can edit and move a card
     await expect(moverPage.getByText("Existing card", { exact: true })).toHaveCount(0);
     await expect(moverPage.getByText("Edited while dragging", { exact: true })).toBeVisible();
 
+    // Hold the mover's next long poll after the drag marker, but let the transaction finish.
+    const snapshots = Promise.withResolvers();
+    let holdSnapshots = false;
+    let requestHeld = false;
+    await moverPage.route("**/Listen/channel?**", async route => {
+      if (holdSnapshots && route.request().method() === "GET") {
+        requestHeld = true;
+        await snapshots.promise;
+      }
+      await route.continue();
+    });
     const done = moverPage.locator('[data-rbd-droppable-id="done"]');
     await done.getByPlaceholder("+ Add new card").fill("Generated ID card");
     await done.getByRole("button", { name: "Add New card" }).click();
@@ -327,14 +338,26 @@ for (const upgraded of [false, true]) test(`two members can edit and move a card
     const startX = mouseCard.x + mouseCard.width / 2;
     const startY = mouseCard.y + mouseCard.height / 2;
     await moverPage.mouse.move(startX, startY);
+    holdSnapshots = true;
     await moverPage.mouse.down();
     await moverPage.mouse.move(startX - 12, startY, { steps: 3 });
     await moverPage.mouse.move(targetList.x + targetList.width / 2, targetList.y + 45, { steps: 18 });
-    await moverPage.mouse.up();
-    await expect(toDo.getByText("Generated ID card", { exact: true })).toBeVisible();
-    await expect(editorPage.locator('[data-rbd-droppable-id="todo"]')
-      .getByText("Generated ID card", { exact: true })).toBeVisible();
+    try {
+      await expect.poll(() => requestHeld).toBe(true);
+      await moverPage.mouse.up();
+      await expect(editorPage.locator('[data-rbd-droppable-id="todo"]')
+        .getByText("Generated ID card", { exact: true })).toBeVisible();
+      // The other card becomes draggable again when the save has finished.
+      await expect(handle).toBeVisible();
+      expect(await toDo.getByText("Generated ID card", { exact: true }).isVisible()).toBe(true);
+    } finally {
+      holdSnapshots = false;
+      snapshots.resolve();
+    }
 
+    // Re-enabling this handle requires the server's drag marker removal.
+    await expect(toDo.locator("[data-rbd-drag-handle-draggable-id]")
+      .filter({ hasText: "Generated ID card" })).toBeVisible();
     await moverPage.getByRole("link", { name: "Progress Chart" }).click();
     await expect(moverPage.getByText("Task Distribution", { exact: true })).toBeVisible();
     const taskChart = moverPage.locator("svg.recharts-surface").filter({ has: moverPage.locator(".recharts-pie") });

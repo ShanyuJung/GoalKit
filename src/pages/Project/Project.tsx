@@ -16,7 +16,7 @@ import { useAuth } from "../../contexts/AuthContext";
 import { BoardAction, applyBoardAction } from "./boardActions";
 import { updateProjectLists } from "./updateProjectLists";
 import { observeBoard, upgradeBoardCards } from "./projectCards";
-import { prepareBoardDrag } from "./boardDrag";
+import { createDropBuffer, prepareBoardDrag } from "./boardDrag";
 import { boardDragSensors, DragInProgressContext } from "./boardDragSensors";
 import { FinishDrag, startBoardDrag } from "./saveBoardDrag";
 import CardDetail from "./components/detail/CardDetail";
@@ -161,6 +161,7 @@ const ProjectBoard = ({ currentUser, response, isShowSidebar, setIsShowSidebar }
   const [boardExists, setBoardExists] = useState<boolean>();
   const [boardError, setBoardError] = useState<{ projectID: string; text: string }>();
   const [lists, setLists] = useState<ListInterface[]>([]);
+  const [dropBuffer] = useState(createDropBuffer);
   const latestListsRef = useRef<ListInterface[]>([]);
   const activeDragRef = useRef<{ id: string; visible: ListInterface[]; finish: FinishDrag; ending?: boolean }>();
   const [project, setProject] =
@@ -223,17 +224,21 @@ const ProjectBoard = ({ currentUser, response, isShowSidebar, setIsShowSidebar }
     if (!drag || drag.ending || drag.id !== result.draggableId) return;
     drag.ending = true;
     const move = prepareBoardDrag(drag.visible, result);
+    const before = latestListsRef.current;
     if (move) {
       if (result.mode === "SNAP" && result.destination) {
         keyboardDropRef.current = { id: drag.id, destination: result.destination.droppableId };
       }
-      const optimisticLists = move(latestListsRef.current);
+      const optimisticLists = move(before);
       if (optimisticLists) setLists(optimisticLists);
       setIsLoading(true);
     }
 
     try {
       await drag.finish(move ?? undefined);
+      if (move && activeDragRef.current === drag) {
+        latestListsRef.current = dropBuffer.saved(before, move, latestListsRef.current);
+      }
     } catch (error) {
       if (keyboardDropRef.current?.id === drag.id) {
         keyboardDropRef.current = { id: drag.id, destination: result.source.droppableId };
@@ -317,7 +322,7 @@ const ProjectBoard = ({ currentUser, response, isShowSidebar, setIsShowSidebar }
       if (!active) return;
       setBoardExists(Boolean(newProject));
       setProject(newProject && { ...newProject, id: projectID });
-      latestListsRef.current = newProject?.lists ?? [];
+      latestListsRef.current = dropBuffer.receive(newProject?.lists ?? []);
       if (!activeDragRef.current) setLists(latestListsRef.current);
     }, error => {
       if (!active) return;
@@ -336,7 +341,7 @@ const ProjectBoard = ({ currentUser, response, isShowSidebar, setIsShowSidebar }
       stopActiveDrag();
       unsubscribe();
     };
-  }, [canAccess, projectID]);
+  }, [canAccess, projectID, dropBuffer]);
 
   const renderProjectBoard = () => {
     return (
