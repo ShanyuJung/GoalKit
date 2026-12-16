@@ -136,6 +136,14 @@ const Wrapper = styled.div`
 `;
 
 const ListWrapper = styled.div`
+  /* Keep drag surfaces non-selectable even while a save disables the handles. */
+  -webkit-user-select: none;
+  user-select: none;
+  input, textarea, [contenteditable="true"] {
+    -webkit-user-select: text;
+    user-select: text;
+  }
+
   padding: 24px;
   @media (max-width: 808px) { padding: 16px 8px; }
   @media (max-height: 500px) and (orientation: landscape) { padding: 4px 8px; }
