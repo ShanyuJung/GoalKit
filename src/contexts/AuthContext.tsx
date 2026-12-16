@@ -1,4 +1,5 @@
 import { ActionButton } from "../components/Controls";
+import styled from "styled-components";
 import React, { useContext, useEffect, useRef, useState } from "react";
 import { auth } from "../firebase";
 import {
@@ -7,6 +8,19 @@ import {
 } from "firebase/auth";
 import { MemberInterface } from "../types";
 import { memberName, syncMemberProfile } from "../utils/memberProfiles";
+
+const ProfileAlert = styled.div.attrs({ role: "alert" })`
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 8px 16px;
+  background: var(--panel);
+  color: var(--ink);
+  border-bottom: 1px solid var(--line);
+  font-size: 14px;
+  @media (min-width: 809px) { margin-left: 260px; }
+`;
 
 interface AuthContextInterface {
   currentUser: MemberInterface | null;
@@ -98,10 +112,10 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
   };
   return (
     <AuthContext.Provider value={{ currentUser, signup, login, logout, resetPassword, updateUserDisplayName }}>
-      {profileError && <div role="alert">
-        Member profile could not be synchronized. Please try again.
+      {profileError && <ProfileAlert>
+        <span>Member profile could not be synchronized. Please try again.</span>
         <ActionButton onClick={retryProfile}>Retry</ActionButton>
-      </div>}
+      </ProfileAlert>}
       {!isLoading && children}
     </AuthContext.Provider>
   );
