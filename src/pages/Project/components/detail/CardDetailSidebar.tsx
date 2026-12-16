@@ -1,4 +1,4 @@
-import { TextField } from "../../../../components/Controls";
+import { PrimaryButton, TextField } from "../../../../components/Controls";
 import { FormEvent, useRef } from "react";
 import { useNavigate, useParams } from "react-router";
 import DropdownButton from "../../../../components/button/DropdownButton";
@@ -13,29 +13,26 @@ import tagsIcon from "../../../../assets/tags-svgrepo-com.svg?react";
 import { MemberInterface } from "../../../../types";
 
 const Wrapper = styled.div`
-  width: 250px;
-  padding: 10px;
-  display: flex;
-  flex-direction: column;
-  flex-shrink: 0;
+  min-width: 0;
+  @media (max-width: 720px) { border-top: 1px solid var(--line); padding-top: 20px; }
 `;
 
 const ListTitle = styled.div`
-  font-size: 18px;
-  font-weight: 600;
-  color: var(--ink);
+  font-size: var(--text-title);
+  font-weight: 650;
+  line-height: 24px;
+  margin-bottom: 8px;
 `;
 
 const ButtonList = styled.div`
-  display: flex;
-  flex-direction: column;
-  gap: 5px;
+  display: grid;
+  gap: 8px;
 `;
 
 const DateIcon = styled(dateIcon)`
   height: 16px;
   width: 16px;
-  margin-right: 10px;
+  margin-right: 8px;
 
   path {
     fill: var(--ink);
@@ -45,7 +42,7 @@ const DateIcon = styled(dateIcon)`
 const OwnerIcon = styled(ownerIcon)`
   height: 16px;
   width: 16px;
-  margin-right: 10px;
+  margin-right: 8px;
 
   circle {
     fill: var(--muted);
@@ -59,7 +56,7 @@ const OwnerIcon = styled(ownerIcon)`
 const TrashIcon = styled(trashIcon)`
   height: 16px;
   width: 16px;
-  margin-right: 10px;
+  margin-right: 8px;
 
   path {
     fill: var(--muted);
@@ -67,32 +64,30 @@ const TrashIcon = styled(trashIcon)`
 `;
 
 const ButtonListItem = styled.div`
-  height: 30px;
+  min-width: 0;
 `;
 
 const CardFeatureButton = styled.button`
-  height: 30px;
-  width: 100%;
   display: flex;
   align-items: center;
-  font-size: 16px;
-  padding: 5px 10px;
+  width: 100%;
+  min-height: 36px;
+  padding: 8px 12px;
+  border-radius: 8px;
   border: none;
+  background: var(--panel);
   color: var(--muted);
-  background-color: var(--panel);
-  cursor: pointer;
+  font-size: var(--text-body);
   font-weight: 600;
-
-  &:hover {
-    color: var(--ink);
-    background-color: var(--line);
-  }
+  cursor: pointer;
+  &:hover { color: var(--ink); background: var(--line); }
+  line-height: 20px;
 `;
 
 const ToDoIcon = styled(toDoIcon)`
   height: 16px;
   width: 16px;
-  margin-right: 10px;
+  margin-right: 8px;
 
   path {
     fill: var(--muted);
@@ -104,49 +99,21 @@ const DropdownChildrenWrapper = styled.div`
 `;
 
 const NewToDoCard = styled.div`
-  width: 100%;
-  padding: 5px 10px;
-  background-color: var(--surface);
+  padding: 12px;
 `;
 
 const Form = styled.form`
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  gap: 8px;
 `;
 
 const CardLabel = styled.label`
-  text-align: center;
-  font-size: 16px;
+  font-size: var(--text-small);
   font-weight: 600;
-  border-bottom: 1px solid var(--line);
-  margin-bottom: 10px;
 `;
 
 const Input = styled(TextField)`
-  height: 36px;
-  border: 1px solid var(--edge);
-  border-radius: 5px;
-  font-size: 16px;
-  font-weight: 600;
-  padding-left: 5px;
-`;
-
-const Button = styled.button`
-  color: var(--on-accent);
-  background-color: var(--accent);
-  border: none;
-  margin: 10px;
-  font-size: 16px;
   width: 100%;
-  border-radius: 5px;
-  margin: 10px 0px;
-  padding: 5px;
-  font-weight: 600;
-  cursor: pointer;
-
-  &:hover {
-    background-color: var(--accent-hover);
-  }
 `;
 
 const OwnerButtonWrapper = styled.div`
@@ -169,7 +136,7 @@ const OwnerButton = styled.button`
 const TagsIcon = styled(tagsIcon)`
   height: 16px;
   width: 16px;
-  margin-right: 10px;
+  margin-right: 8px;
 
   path {
     fill: var(--muted);
@@ -244,9 +211,9 @@ const CardDetailSideBar: React.FC<Props> = ({
           <DropdownChildrenWrapper>
             <NewToDoCard>
               <Form onSubmit={addTodoListHandler}>
-                <CardLabel htmlFor="toDoInput">Add Todo List</CardLabel>
+                <CardLabel htmlFor="toDoInput">Item name</CardLabel>
                 <Input type="text" id="toDoInput" required ref={todoRef} />
-                <Button>Add to do</Button>
+                <PrimaryButton>Add item</PrimaryButton>
               </Form>
             </NewToDoCard>
           </DropdownChildrenWrapper>

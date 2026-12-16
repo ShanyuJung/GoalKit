@@ -3,19 +3,20 @@ import { useOnClickOutside } from "../../utils/hooks";
 import styled from "styled-components";
 
 const ButtonListItem = styled.div`
-  height: 30px;
+  min-width: 0;
 `;
 
 const CardFeatureButton = styled.button<{
   isToggle: boolean;
   $fontSize: number | undefined;
 }>`
-  height: 30px;
+  min-height: 36px;
+  border-radius: 8px;
   width: 100%;
   display: flex;
   align-items: center;
-  font-size: ${(props) => (props.$fontSize ? `${props.$fontSize}px` : "16px")};
-  padding: 5px 10px;
+  font-size: ${(props) => (props.$fontSize ? `${props.$fontSize}px` : "var(--text-body)")};
+  padding: 8px 12px;
   border: none;
   color: ${(props) => (props.isToggle ? "var(--ink)" : "var(--muted)")};
   background-color: ${(props) => (props.isToggle ? "var(--line)" : "var(--panel)")};
@@ -28,12 +29,11 @@ const CardFeatureButton = styled.button<{
   }
 `;
 
-const DropdownWrapper = styled.div<{ isToggle: boolean }>`
-  max-height: ${(props) => (props.isToggle ? "450px" : "0px")};
-  overflow: auto;
-  transition: max-height 0.3s ease-in;
-  margin-top: 5px;
-  box-shadow: 3px 3px 0px rgba(0, 0, 0, 0.15);
+const DropdownWrapper = styled.div`
+  margin-top: 8px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface);
 `;
 
 const DropdownMenuList = styled.div`
@@ -68,6 +68,7 @@ const DropdownButton: React.FC<Props> = ({
   return (
     <ButtonListItem ref={ref}>
       <CardFeatureButton
+        aria-expanded={isToggle}
         onClick={toggleHandler}
         isToggle={isToggle}
         $fontSize={fontSize}
@@ -76,9 +77,11 @@ const DropdownButton: React.FC<Props> = ({
         {logo}
         {text}
       </CardFeatureButton>
-      <DropdownWrapper isToggle={isToggle}>
-        {isToggle ? <DropdownMenuList>{children}</DropdownMenuList> : null}
-      </DropdownWrapper>
+      {isToggle && (
+        <DropdownWrapper>
+          <DropdownMenuList>{children}</DropdownMenuList>
+        </DropdownWrapper>
+      )}
     </ButtonListItem>
   );
 };
