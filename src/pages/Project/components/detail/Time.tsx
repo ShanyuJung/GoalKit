@@ -1,7 +1,7 @@
 import { SectionTitle } from "./SectionTitle";
 import { ActionButton, Checkbox, PrimaryButton } from "../../../../components/Controls";
 import { DateTimeField, parseSchedule } from "../../../../components/DateTimeField";
-import { FormEvent } from "react";
+import { FormEvent, useEffect, useRef } from "react";
 import { useCurrentTime } from "../../../../utils/useCurrentTime";
 import { useParams } from "react-router";
 import styled from "styled-components";
@@ -79,6 +79,10 @@ const Time: React.FC<Props> = ({
   setIsEdit,
 }) => {
   const now = useCurrentTime();
+  const formRef = useRef<HTMLFormElement>(null);
+  useEffect(() => {
+    if (isEdit) formRef.current?.scrollIntoView?.({ block: "nearest" });
+  }, [isEdit]);
   const timeCheckboxColor = isComplete
     ? "var(--accent)"
     : curDeadline && curDeadline < now ? "var(--error)" : "var(--apricot)";
@@ -144,7 +148,7 @@ const Time: React.FC<Props> = ({
         </TimeCheckboxWrapper>
       ) : null}
       {isEdit && <TimeEditAreaWrapper>
-        <Form onSubmit={submitHandler}>
+        <Form ref={formRef} onSubmit={submitHandler}>
           <DateTimeField label="Start from" name="start" initial={curStart} />
           <DateTimeField label="Deadline" name="deadline" initial={curDeadline} />
           <ButtonWrapper>

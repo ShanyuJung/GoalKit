@@ -12,8 +12,7 @@ const Container = styled.div`
 
 const Wrapper = styled.div`
   width: 100%;
-  padding: 20px;
-  padding-top: 60px;
+  padding: 60px 20px 0;
   min-width: 0;
 `;
 
@@ -30,9 +29,9 @@ const ChartWrapper = styled.div`
 
 const TaskRow = styled.div`
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: minmax(0, 1fr) 120px 120px;
   align-items: center;
-  font-size: 13px;
+  font-size: var(--text-body);
   background: var(--surface);
   border: 1px solid var(--line);
   &:nth-child(even) { background: var(--panel); }
@@ -112,6 +111,7 @@ const Scale = styled.div`
   background: var(--panel);
 
   label { position: relative; flex: auto; }
+  @media (max-width: 360px) { font-size: 12px; }
   input {
     position: absolute;
     inset: 0;
@@ -123,7 +123,8 @@ const Scale = styled.div`
   }
   span {
     flex: auto;
-    padding: 9px clamp(6px, 2vw, 14px);
+    padding: 8px clamp(6px, 2vw, 14px);
+    line-height: 20px;
     text-align: center;
     border-radius: 7px;
     font-weight: 600;
@@ -206,7 +207,7 @@ const GanttChart: React.FC<Props> = ({ lists }) => {
         TaskListTable={TaskTable}
         TooltipContent={TaskTooltip}
         rowHeight={40}
-        fontSize="12px"
+        fontSize="13px"
         viewMode={scale.value}
         listCellWidth={isHeader ? "155px" : ""}
         columnWidth={scale.width}

@@ -14,11 +14,11 @@ const Container = styled.div<IsDraggingProps>`
   position: relative;
   z-index: 9;
   width: 100%;
-  min-height: 104px;
+  min-height: 88px;
   margin: 12px 0;
   background-color: var(--surface);
-  border-radius: 6px;
-  padding: 16px 18px;
+  border-radius: 10px;
+  padding: 16px;
   @media (max-height: 500px) and (orientation: landscape) {
     min-height: 0;
     margin: 4px 0;
@@ -54,14 +54,14 @@ const Wrapper = styled.div`
 const Reference = styled.span`
   font: 12px var(--mono);
   color: var(--muted);
-  margin-bottom: 8px;
+  margin-bottom: 4px;
   letter-spacing: 0.04em;
 `;
 
 const TitleWrapper = styled.div`
-  margin: 5px 0px;
-  font-size: 18px;
-  line-height: 1.3;
+  margin: 4px 0;
+  font-size: var(--text-title);
+  line-height: 1.45;
   font-weight: 600;
   word-wrap: break-word;
   hyphens: auto;
@@ -70,7 +70,7 @@ const TitleWrapper = styled.div`
 const DescriptionIcon = styled(descriptionIcon)`
   width: 16px;
   height: 16px;
-  margin: 5px 0px;
+  margin: 4px 0;
   path {
     fill: var(--muted);
   }
@@ -80,20 +80,20 @@ const TimeWrapper = styled.div<{ colorCode: string }>`
   color: #19242a;
   background-color: ${(props) => props.colorCode};
   width: fit-content;
-  padding: 1px 5px;
-  height: 20px;
+  padding: 1px 6px;
+  height: 22px;
   font-size: 12px;
-  font-weight: 700;
+  font-weight: 600;
   line-height: 20px;
   border-radius: 5px;
-  margin: 5px 0px;
+  margin: 4px 0;
 `;
 
 const TagsContainer = styled.div`
   display: flex;
   flex-wrap: wrap;
-  gap: 5px 10px;
-  margin: 5px 0px;
+  gap: 6px;
+  margin: 4px 0;
 `;
 
 const TagWrapper = styled.div<{ colorCode: string }>`
@@ -105,8 +105,8 @@ const TagWrapper = styled.div<{ colorCode: string }>`
   width: fit-content;
   min-width: 60px;
   max-width: 220px;
-  height: 16px;
-  padding: 2px 5px;
+  height: 22px;
+  padding: 1px 8px;
   border-radius: 5px;
   cursor: pointer;
 
@@ -116,7 +116,7 @@ const TagWrapper = styled.div<{ colorCode: string }>`
     left: 0px;
     width: 100%;
     border-radius: 5px;
-    height: 16px;
+    height: 22px;
     background-color: ${(props) => props.colorCode};
     z-index: -1;
     opacity: 0.4;
@@ -134,7 +134,7 @@ const TagPoint = styled.div<{ colorCode: string }>`
   height: 10px;
   border-radius: 50%;
   background-color: ${(props) => props.colorCode};
-  margin-right: 10px;
+  margin-right: 6px;
   flex-shrink: 0;
 `;
 
@@ -142,7 +142,7 @@ const Tag = styled.div`
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
-  font-size: 10px;
+  font-size: 12px;
 `;
 
 const OwnerContainer = styled.div`
@@ -182,13 +182,13 @@ const ConditionGroupWrapper = styled.div`
 const TodoWrapper = styled.div`
   display: flex;
   align-items: center;
-  gap: 2px;
+  gap: 4px;
 `;
 
 const TodoIcon = styled(todoIcon)<{ $isAllDone: boolean }>`
-  width: 12px;
-  height: 12px;
-  margin: 5px 0px;
+  width: 14px;
+  height: 14px;
+  margin: 4px 0;
   path {
     fill: ${(props) => (props.$isAllDone ? "var(--accent)" : "var(--muted)")};
   }

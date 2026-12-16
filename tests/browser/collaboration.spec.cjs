@@ -226,6 +226,32 @@ for (const upgraded of [false, true]) test(`two members can edit and move a card
     await expect(title).toBeVisible();
     if (upgraded) await expect(editorPage.getByText(checklist[0].title, { exact: true })).toBeVisible();
 
+    if (upgraded) {
+      const dialog = editorPage.locator("#overlays > div").filter({ has: title });
+      const expectNoOverflow = async () => {
+        await expect.poll(() => dialog.evaluate(el => el.scrollWidth - el.clientWidth)).toBe(0);
+      };
+      for (const width of [320, 390, 720, 721]) {
+        await editorPage.setViewportSize({ width, height: 844 });
+        await expectNoOverflow();
+      }
+      await editorPage.setViewportSize({ width: 320, height: 640 });
+      await editorPage.getByRole("button", { name: "Edit Date" }).click();
+      await expect(editorPage.getByLabel("Start from (UTC)")).toBeInViewport();
+      await editorPage.getByLabel("Choose Start from date").click();
+      await expectNoOverflow();
+      await dialog.getByRole("button", { name: "Cancel" }).click();
+      const addTodo = dialog.getByRole("button", { name: "Add Todo List" });
+      await addTodo.click();
+      await expect(dialog.getByLabel("Item name")).toBeVisible();
+      await expectNoOverflow();
+      await dialog.getByRole("button", { name: "Edit Tags" }).click();
+      await expect(dialog.getByText("Tag name:")).toBeVisible();
+      await expectNoOverflow();
+      await editorPage.setViewportSize({ width: 1440, height: 900 });
+      await title.click();
+    }
+
     const handle = moverPage.locator('[data-rbd-drag-handle-draggable-id="moving"]');
     await moverPage.bringToFront();
     await handle.press("Space");
@@ -279,7 +305,7 @@ for (const upgraded of [false, true]) test(`two members can edit and move a card
     await editorPage.setViewportSize({ width: 1440, height: 900 });
     const filter = editorPage.getByRole("button", { name: "Filter Criteria" });
     await filter.click();
-    const panel = editorPage.getByText("Filter Criteria", { exact: true }).last();
+    const panel = editorPage.getByRole("group", { name: "Filter Criteria" });
     await expect(panel).toBeInViewport();
     const triggerBox = await filter.boundingBox();
     const panelBox = await panel.boundingBox();
