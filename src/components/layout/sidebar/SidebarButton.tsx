@@ -7,16 +7,17 @@ const Toggle = styled.button<{ $expanded: boolean; $compact?: boolean }>`
   left: 0;
   bottom: 0;
   display: flex;
-  justify-content: center;
+  justify-content: flex-start;
   align-items: center;
   gap: 12px;
-  padding: 0;
-  height: ${p => p.$expanded ? "50px" : "calc(100dvh - 70px)"};
-  width: ${p => !p.$expanded ? "30px" : p.$compact ? "80px" : "260px"};
+  padding: 0 0 0 14px;
+  height: 50px;
+  width: ${p => !p.$expanded ? "var(--sidebar-collapsed)" : p.$compact ? "80px" : "260px"};
   border: 0;
   background: var(--panel);
   box-shadow: inset -1px 0 var(--line), inset 0 1px var(--line);
-  color: var(--muted);
+  color: var(--accent);
+  svg { flex: none; }
   font-size: 14px;
   font-weight: 600;
   cursor: pointer;
@@ -52,18 +53,18 @@ interface Props {
 
 export default function SidebarButton({ compact, isShowSidebar, setIsShowSidebar }: Props) {
   const props = {
-    "aria-label": "Toggle sidebar",
     "aria-controls": "sidebar",
     onClick: () => setIsShowSidebar(prev => !prev),
   };
+  const label = isShowSidebar ? "Collapse sidebar" : "Expand sidebar";
   return (
     <>
       <Toggle {...props} $expanded={isShowSidebar} $compact={compact} aria-expanded={isShowSidebar}
-        title={isShowSidebar ? "Collapse sidebar" : "Expand sidebar"}>
-        <SidebarIcon name={isShowSidebar ? "collapse" : "menu"} />
+        title={label} aria-label={label}>
+        <SidebarIcon name={isShowSidebar ? "collapse" : "expand"} />
         {!compact && isShowSidebar && "Collapse sidebar"}
       </Toggle>
-      <DrawerToggle {...props} id="drawer-toggle" aria-expanded={!isShowSidebar}>
+      <DrawerToggle {...props} id="drawer-toggle" aria-label="Toggle sidebar" aria-expanded={!isShowSidebar}>
         <SidebarIcon name={isShowSidebar ? "menu" : "close"} />
       </DrawerToggle>
     </>

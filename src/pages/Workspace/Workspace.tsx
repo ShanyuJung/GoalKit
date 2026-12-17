@@ -48,7 +48,7 @@ const ProjectsWrapper = styled.div<{ isShowSidebar: boolean }>`
   flex-grow: 1;
   display: flex;
   flex-direction: column;
-  padding-left: ${(props) => (props.isShowSidebar ? "260px" : "30px")};
+  padding-left: ${(props) => (props.isShowSidebar ? "260px" : "var(--sidebar-collapsed)")};
   transition: padding 0.3s;
   overflow: auto;
 

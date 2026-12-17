@@ -202,14 +202,25 @@ for (const upgraded of [false, true]) test(`two members can edit and move a card
       await expect(editorPage.getByRole("progressbar", { name: "Board completion" })).toBeInViewport();
     }
     await editorPage.setViewportSize({ width: 1440, height: 900 });
-    const toggle = editorPage.getByRole("button", { name: "Toggle sidebar" });
+    const toggle = editorPage.getByRole("button", { name: /^(Collapse|Expand|Toggle) sidebar$/ });
     const sidebar = editorPage.locator("nav").filter({ has: editorPage.getByTitle("Back to Workspace") });
     const sidebarBottom = () => sidebar.evaluate(el => el.getBoundingClientRect().bottom);
-    await toggle.click();
-    await expect(sidebar).toHaveCSS("width", "30px");
+    await expect(toggle).toHaveAccessibleName("Collapse sidebar");
+    const arrow = toggle.locator("svg");
+    const expandedPosition = await arrow.boundingBox();
+    const progress = sidebar.getByRole("link", { name: "Progress Chart" });
+    expect(await progress.evaluate(el => getComputedStyle(el, "::after").content)).toContain("Progress");
+    await arrow.click();
+    await expect(toggle).toHaveAccessibleName("Expand sidebar");
+    await expect(arrow).toBeInViewport({ ratio: 1 });
+    expect(await arrow.boundingBox()).toEqual(expandedPosition);
+    await expect(sidebar).toHaveCSS("width", "48px");
+    await expect(sidebar.locator("a:visible, button:visible")).toHaveCount(0);
     expect(await sidebarBottom()).toBe(editorPage.viewportSize().height);
-    await toggle.click();
+    await arrow.click();
+    await expect(toggle).toHaveAccessibleName("Collapse sidebar");
     await expect(sidebar).toHaveCSS("width", "80px");
+    await expect(progress).toBeVisible();
     expect(await sidebarBottom()).toBe((await toggle.boundingBox()).y);
     const robot = editorPage.locator("picture img").filter({ visible: true });
     for (const [reducedMotion, source] of [
@@ -321,6 +332,7 @@ for (const upgraded of [false, true]) test(`two members can edit and move a card
     await editorPage.getByRole("button", { name: "Toggle sidebar" }).click();
     await expect(editorPage.getByText("Back to Workspace")).toBeVisible();
     await expect(toggle).toHaveAttribute("aria-expanded", "true");
+    await expect(progress.getByText("Progress Chart")).toBeVisible();
     await expect(sidebar.getByRole("link", { name: "Board", exact: true })).toBeFocused();
     await editorPage.keyboard.press("Escape");
     await expect(toggle).toBeFocused();

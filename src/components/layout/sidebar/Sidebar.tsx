@@ -12,6 +12,7 @@ type Entry = {
   icon: SidebarGlyph;
   label: string;
   current?: boolean;
+  shortLabel?: string;
 } & ({ to: string } | { action: () => void; pressed?: boolean });
 
 interface Props extends SidebarProps {
@@ -49,7 +50,7 @@ export function Sidebar({ isShow, onClose, heading, back, compact = false, items
     <>
       <Panel ref={panelRef} id="sidebar" aria-label={heading} $expanded={isShow} $compact={compact}>
         {back && (
-          <Item as={Link} to={back.to} title={back.label} data-icon="back" onClick={closeDrawer}>
+          <Item as={Link} to={back.to} title={back.label} aria-label={back.label} data-short="Back" data-icon="back" onClick={closeDrawer}>
             <SidebarIcon name="back" /><span>{back.label}</span>
           </Item>
         )}
@@ -57,6 +58,8 @@ export function Sidebar({ isShow, onClose, heading, back, compact = false, items
         {items.map(item => {
           const props = {
             title: item.label,
+            "aria-label": item.label,
+            "data-short": item.shortLabel ?? item.label,
             "data-icon": item.icon,
             "aria-current": item.current ? "page" as const : undefined,
           };

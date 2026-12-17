@@ -4,7 +4,7 @@ export const Panel = styled.nav<{ $expanded: boolean; $compact: boolean }>`
   position: fixed;
   inset: 70px auto ${p => p.$expanded ? "50px" : "0"} 0;
   z-index: 15;
-  width: ${p => !p.$expanded ? "30px" : p.$compact ? "80px" : "260px"};
+  width: ${p => !p.$expanded ? "var(--sidebar-collapsed)" : p.$compact ? "80px" : "260px"};
   background: var(--panel);
   box-shadow: inset -1px 0 var(--line);
   overflow: auto;
@@ -15,11 +15,21 @@ export const Panel = styled.nav<{ $expanded: boolean; $compact: boolean }>`
   > * { flex-shrink: 0; }
 
   @media (min-width: 809px) {
-    ${p => !p.$expanded && "> * { display: none; }"}
+    ${p => !p.$expanded && "&& > * { display: none; }"}
     ${p => p.$compact && `
+      padding-inline: 6px;
       h2 { display: none; }
-      a, button { justify-content: center; padding: 0; }
-      span { position: absolute; clip-path: inset(50%); width: 1px; overflow: hidden; }
+      && > a, && > button {
+        flex-direction: column;
+        justify-content: center;
+        gap: 6px;
+        padding: 0;
+        min-height: 62px;
+        font-size: 12px;
+        line-height: 16px;
+      }
+      span { display: none; }
+      && > a::after { content: attr(data-short); }
     `}
   }
   @media (max-width: 808px) {
