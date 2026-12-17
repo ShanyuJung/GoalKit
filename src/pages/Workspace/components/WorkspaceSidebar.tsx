@@ -1,66 +1,29 @@
-import { useNavigate } from "react-router";
-import ProjectIcon from "../../../assets/board-svgrepo-com.svg?react";
-import MemberIcon from "../../../assets/user-svgrepo-com.svg?react";
-import ChatIcon from "../../../assets/chat-svgrepo-com.svg?react";
+import { Sidebar, type SidebarProps } from "../../../components/layout/sidebar/Sidebar";
 
-import { SidebarWrapper, LinkList, LinkWrapper, LinkText, MobileBackDrop, WorkspaceTitleWrapper, WorkspaceTitle, } from "../../../components/layout/sidebar/SidebarStyles";
-
-interface Props {
-  isShow: boolean;
+interface Props extends SidebarProps {
   contentType: string;
   setContentType: (value: string) => void;
+  chatOpen: boolean;
   onToggleChat: () => void;
-  onClose: () => void;
 }
 
 const WorkspaceSidebar: React.FC<Props> = ({
   isShow,
   contentType,
   setContentType,
+  chatOpen,
   onToggleChat,
   onClose,
 }) => {
-  const navigate = useNavigate();
-
   return (
-    <>
-      <SidebarWrapper isShow={isShow}>
-        <WorkspaceTitleWrapper>
-          <WorkspaceTitle
-            onClick={() => {
-              navigate("/dashboard");
-            }}
-          >
-            Back to Dashboard
-          </WorkspaceTitle>
-        </WorkspaceTitleWrapper>
-        <LinkList>
-          <LinkWrapper as="button"
-            $selected={contentType === "project"}
-            onClick={() => {
-              setContentType("project");
-            }}
-          >
-            <ProjectIcon />
-            <LinkText>Project Boards</LinkText>
-          </LinkWrapper>
-          <LinkWrapper as="button"
-            $selected={contentType === "member"}
-            onClick={() => {
-              setContentType("member");
-            }}
-          >
-            <MemberIcon />
-            <LinkText>Members</LinkText>
-          </LinkWrapper>
-          <LinkWrapper as="button" onClick={onToggleChat}>
-            <ChatIcon />
-            <LinkText>Chat Room</LinkText>
-          </LinkWrapper>
-        </LinkList>
-      </SidebarWrapper>
-      <MobileBackDrop isShow={isShow} onClick={onClose} />
-    </>
+    <Sidebar isShow={isShow} onClose={onClose} heading="Workspace"
+      back={{ label: "Back to Dashboard", to: "/dashboard" }}
+      items={[
+        { icon: "board", label: "Project Boards", current: contentType === "project", action: () => setContentType("project") },
+        { icon: "members", label: "Members", current: contentType === "member", action: () => setContentType("member") },
+        { icon: "chat", label: "Chat Room", pressed: chatOpen, action: onToggleChat },
+      ]}
+    />
   );
 };
 

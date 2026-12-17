@@ -1,81 +1,46 @@
 import styled from "styled-components";
-import menuIcon from "../../../assets/hamburger-menu-more-2-svgrepo-com.svg?react";
-import collapseIcon from "../../../assets/double-arrow-right-svgrepo-com.svg?react";
+import { SidebarIcon } from "./SidebarIcon";
 
-const MenuIcon = styled(menuIcon)`
-  width: 30px;
-  height: 30px;
-  position: absolute;
-  z-index: 40;
-  display: none;
-
-  path {
-    fill: var(--on-accent);
-  }
-
-  @media (max-width: 808px) {
-    display: block;
-  }
-`;
-
-const CollapseIcon = styled(collapseIcon)<{ $isShowSidebar: boolean }>`
-  width: 30px;
-  height: 30px;
-  position: relative;
-  z-index: 30;
-  transform: ${(props) => (props.$isShowSidebar ? "rotate(180deg)" : "")};
-
-  path {
-    fill: var(--accent);
-  }
-`;
-
-const ShowSidebarButton = styled.button<{ $isShowSidebar: boolean; $compact?: boolean }>`
+const Toggle = styled.button<{ $expanded: boolean; $compact?: boolean }>`
   position: fixed;
+  z-index: 16;
+  left: 0;
+  bottom: 0;
   display: flex;
-  align-items: center;
   justify-content: center;
-  font-size: 16px;
-  font-weight: 900;
-  bottom: 0px;
-  left: ${(props) => (props.$isShowSidebar ? "0px" : "0px")};
-  height: ${(props) => (props.$isShowSidebar ? "50px" : "calc(100vh - 70px)")};
-  width: ${(props) => (props.$isShowSidebar ? (props.$compact ? "80px" : "260px") : "30px")};
-  margin: 0;
+  align-items: center;
+  gap: 12px;
   padding: 0;
-  border: none;
-  background-color: ${(props) =>
-    props.$isShowSidebar ? "var(--tint)" : "transparent"};
+  height: ${p => p.$expanded ? "50px" : "calc(100dvh - 70px)"};
+  width: ${p => !p.$expanded ? "30px" : p.$compact ? "80px" : "260px"};
+  border: 0;
+  background: var(--panel);
+  box-shadow: inset -1px 0 var(--line), inset 0 1px var(--line);
+  color: var(--muted);
+  font-size: 14px;
+  font-weight: 600;
   cursor: pointer;
-  z-index: 40;
-  transition: width 0.3s;
+  &:hover { color: var(--accent); background: var(--tint); }
+  &:focus-visible { outline-offset: -4px; }
+  @media (max-width: 808px) { display: none; }
+`;
 
+const DrawerToggle = styled.button`
+  display: none;
   @media (max-width: 808px) {
+    position: fixed;
     top: 15px;
     left: 20px;
     z-index: 30;
-    height: 40px;
+    display: grid;
+    place-items: center;
     width: 40px;
-    border-radius: 10px;
-    transition: none;
-
-    &::before {
-      content: "";
-      background-color: var(--accent);
-      width: 40px;
-      height: 40px;
-      position: absolute;
-      z-index: 40;
-      border: 2px solid var(--accent);
-      box-sizing: border-box;
-      border-radius: 10px;
-    }
-
-    &:hover {
-      &::before {
-        background-color: var(--accent);
-      }
-    }
+    height: 40px;
+    border: none;
+    border-radius: 9px;
+    background: var(--accent);
+    color: var(--on-accent);
+    cursor: pointer;
   }
 `;
 
@@ -85,24 +50,22 @@ interface Props {
   setIsShowSidebar: (value: boolean | ((prevVar: boolean) => boolean)) => void;
 }
 
-const SidebarButton: React.FC<Props> = ({
-  compact,
-  isShowSidebar,
-  setIsShowSidebar,
-}) => {
+export default function SidebarButton({ compact, isShowSidebar, setIsShowSidebar }: Props) {
+  const props = {
+    "aria-label": "Toggle sidebar",
+    "aria-controls": "sidebar",
+    onClick: () => setIsShowSidebar(prev => !prev),
+  };
   return (
-    <ShowSidebarButton
-      $compact={compact}
-      aria-label="Toggle sidebar"
-      $isShowSidebar={isShowSidebar}
-      onClick={() => {
-        setIsShowSidebar((prevIsShowSidebar) => !prevIsShowSidebar);
-      }}
-    >
-      <CollapseIcon $isShowSidebar={isShowSidebar} />
-      <MenuIcon />
-    </ShowSidebarButton>
+    <>
+      <Toggle {...props} $expanded={isShowSidebar} $compact={compact} aria-expanded={isShowSidebar}
+        title={isShowSidebar ? "Collapse sidebar" : "Expand sidebar"}>
+        <SidebarIcon name={isShowSidebar ? "collapse" : "menu"} />
+        {!compact && isShowSidebar && "Collapse sidebar"}
+      </Toggle>
+      <DrawerToggle {...props} id="drawer-toggle" aria-expanded={!isShowSidebar}>
+        <SidebarIcon name={isShowSidebar ? "menu" : "close"} />
+      </DrawerToggle>
+    </>
   );
-};
-
-export default SidebarButton;
+}

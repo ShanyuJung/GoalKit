@@ -637,6 +637,7 @@ const Workspace = () => {
           isShow={isShowSidebar}
           contentType={contentType}
           setContentType={setContentType}
+          chatOpen={isShowChatRoom}
           onToggleChat={toggleChat}
           onClose={() => {
             setIsShowSidebar((prevIsShowSidebar) => !prevIsShowSidebar);
