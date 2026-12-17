@@ -4,7 +4,12 @@
 
 [開啟 GoalKit](https://goalkit-phi.vercel.app/)
 
-![GoalKit 卡片拖曳示範](https://user-images.githubusercontent.com/96833101/208070909-7be399cb-f6ce-42ea-a66d-5fa9079b04f9.gif)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/ui/board-dark.gif">
+  <img src="docs/ui/board-light.gif" alt="在 GoalKit 看板將卡片拖到進行中，勾選待辦並完成卡片，再移到完成欄。">
+</picture>
+
+[淺色示範](docs/ui/board-light.gif) · [深色示範](docs/ui/board-dark.gif)
 
 ## 介面與操作
 
