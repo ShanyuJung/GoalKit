@@ -33,8 +33,9 @@ const Summary = styled.div`
 const Meter = styled.div<{ $percent: number }>`
   margin-top: 6px;
   height: 12px;
-  background: linear-gradient(to right, var(--accent) ${p => p.$percent}%, var(--line) 0);
+  background: linear-gradient(to right, var(--accent) ${p => p.$percent}%, color-mix(in srgb, var(--ink) 18%, var(--canvas)) 0);
   mask: repeating-linear-gradient(90deg, black 0 3%, transparent 3% 4%);
+  html[data-style="soft"] & { mask: none; border-radius: 6px; }
 `;
 
 export default function BoardProgress({ lists }: { lists: ListInterface[] }) {

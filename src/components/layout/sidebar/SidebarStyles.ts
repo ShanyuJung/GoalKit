@@ -77,7 +77,7 @@ export const Item = styled.button`
   min-height: 46px;
   padding: 0 16px;
   border: 0;
-  border-radius: 9px;
+  border-radius: var(--control-radius);
   text-decoration: none;
   color: var(--ink);
   background: transparent;

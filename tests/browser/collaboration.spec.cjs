@@ -29,7 +29,7 @@ test("the example card bounces three times with decreasing height and respects r
   watchBrowser(page, problems);
   await page.emulateMedia({ reducedMotion: "no-preference" });
   await page.goto("/");
-  const card = page.getByText("Design the pricing page", { exact: true });
+  const card = page.getByRole("group", { name: "Design the pricing page", exact: true });
   await expect(card).toBeVisible();
   await expect(card).not.toHaveCSS("animation-name", "none");
   await expect(card).toHaveCSS("animation-iteration-count", "1");
@@ -51,8 +51,8 @@ test("the example card bounces three times with decreasing height and respects r
   expect(peaks[2]).toBeGreaterThan(0);
   await card.evaluate(el => Promise.all(el.getAnimations().map(animation => animation.finished)));
   await expect(card).toHaveCSS("transform", "none");
-  const heading = page.getByRole("heading", { name: /One board.*One team/ });
-  const secondLine = heading.getByText("One team.");
+  const heading = page.getByRole("heading", { name: /Assign tasks.*See progress/ });
+  const secondLine = heading.getByText("See progress.");
   await expect(secondLine).not.toHaveCSS("animation-name", "none");
   await heading.hover();
   await expect.poll(() => secondLine.evaluate(el => getComputedStyle(el, "::after").transform)).toBe("matrix(1, 0, 0, 1, 0, 0)");
@@ -63,6 +63,51 @@ test("the example card bounces three times with decreasing height and respects r
   await expect(card).toHaveCSS("transform", "none");
   await expect(card).toHaveCSS("animation-name", "none");
   await expect(card).toHaveCSS("opacity", "1");
+  expect(problems).toEqual([]);
+});
+
+test("homepage demo separates moving from completing, restores focus and resets locally", async ({ page }, testInfo) => {
+  const problems = [];
+  watchBrowser(page, problems);
+  await page.emulateMedia({ reducedMotion: "reduce", colorScheme: "light" });
+  await page.goto("/");
+  const demo = page.getByRole("figure", { name: "Example project board" });
+  const title = demo.getByText("Design the pricing page", { exact: true });
+  const move = demo.getByRole("combobox", { name: "Move Design the pricing page to" });
+  const progress = demo.getByRole("progressbar", { name: "Example progress" });
+  await expect(progress).toHaveJSProperty("value", 1);
+  await title.dragTo(demo.getByRole("heading", { name: /Done/ }));
+  await expect(move).toHaveValue("2");
+  await expect(progress).toHaveJSProperty("value", 1);
+  await move.press("ArrowUp");
+  await expect(move).toHaveValue("1");
+  await expect(move).toBeFocused();
+  await demo.getByRole("checkbox", { name: "Complete Design the pricing page" }).press("Space");
+  await expect(progress).toHaveJSProperty("value", 2);
+  await demo.getByRole("button", { name: "Reset" }).click();
+  await expect(progress).toHaveJSProperty("value", 1);
+  await expect(move).toHaveValue("1");
+  for (const style of ["Classic", "Pixel", "Soft"]) {
+    await page.getByRole("button", { name: "Visual style" }).click();
+    await page.getByRole("radio", { name: style }).check();
+    await page.keyboard.press("Escape");
+    for (const width of [1440, 940, 320]) {
+      await page.setViewportSize({ width, height: width === 320 ? 568 : 900 });
+      await page.emulateMedia({ colorScheme: width === 320 ? "dark" : "light" });
+      await expect(page.getByRole("link", { name: /Get Started/ })).toBeInViewport({ ratio: 1 });
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
+      const first = await demo.getByRole("group", { name: "To do", exact: true }).boundingBox();
+      const last = await demo.getByRole("group", { name: "Done", exact: true }).boundingBox();
+      if (width === 320) expect(last.y).toBeGreaterThan(first.y + first.height);
+      else expect(last.x).toBeGreaterThan(first.x + first.width);
+      await expect(title.locator("..").locator("..")).toHaveCSS("cursor", "grab");
+      await page.screenshot({ path: testInfo.outputPath(`Home-${style}-${width}.png`), fullPage: true });
+    }
+  }
+  await move.selectOption("0");
+  await expect(move).toHaveValue("0");
+  await page.reload();
+  await expect(move).toHaveValue("1");
   expect(problems).toEqual([]);
 });
 
@@ -115,7 +160,7 @@ test("the production build serves lazy public routes within the JavaScript size 
     });
     const origin = `http://127.0.0.1:${server.httpServer.address().port}`;
     await page.goto(origin);
-    await expect(page.getByRole("heading", { name: /One board.*One team/ })).toBeVisible();
+    await expect(page.getByRole("heading", { name: /Assign tasks.*See progress/ })).toBeVisible();
     expect(loadedScripts.filter(file => /\/(?:Project|Chart|Login|Signup)-/.test(file))).toEqual([]);
     await page.goto(`${origin}/login`);
     await expect(page.getByRole("button", { name: "Login", exact: true })).toBeVisible();
@@ -138,12 +183,16 @@ async function createAccount(app, name, suffix) {
   return { email, uid: user.uid };
 }
 
-async function login(page, email) {
+async function signIn(page, email) {
   await page.goto("/login");
   await page.locator('input[type="email"]').fill(email);
   await page.locator('input[type="password"]').fill(password);
   await page.getByRole("button", { name: "Login", exact: true }).click();
   await page.waitForURL("**/dashboard");
+}
+
+async function login(page, email, boardTitle = "Test board", cardTitle = "Original card") {
+  await signIn(page, email);
   const current = page.locator('nav [aria-current="page"]');
   await expect(current).toHaveText("Workspace");
   await page.getByText("Test workspace", { exact: true }).click();
@@ -158,10 +207,144 @@ async function login(page, email) {
   await expect(current).toHaveText("Members");
   await page.getByRole("button", { name: "Project Boards" }).click();
   await page.setViewportSize({ width: 1440, height: 900 });
-  await page.getByText("Test board", { exact: true }).click();
+  await page.getByText(boardTitle, { exact: true }).click();
   await expect(current).toHaveText("Board");
-  await expect(page.getByText("Original card", { exact: true })).toBeVisible();
+  await expect(page.getByText(cardTitle, { exact: true })).toBeVisible();
 }
+
+test("dashboard supports first creation, workspace counts and direct board links", async ({ page }, testInfo) => {
+  const suffix = randomUUID();
+  const app = initializeApp({ apiKey: projectId, projectId, appId: "1:123:web:goalkit-browser" }, suffix);
+  try {
+    const owner = await createAccount(app, "Alex", suffix);
+    const db = getFirestore(app);
+    connectFirestoreEmulator(db, "127.0.0.1", 8088);
+    await page.emulateMedia({ reducedMotion: "reduce", colorScheme: "light" });
+    await signIn(page, owner.email);
+    await page.setViewportSize({ width: 320, height: 680 });
+    const create = page.getByRole("button", { name: "Create New Workspace" });
+    await expect(create).toBeInViewport();
+    await create.click();
+    await expect(page.getByLabel("New workspace", { exact: true })).toBeFocused();
+    await page.keyboard.press("Escape");
+    await expect(create).toBeFocused();
+    await create.click();
+    await page.getByLabel("New workspace", { exact: true }).fill("Personal lab");
+    await page.getByRole("button", { name: "Add new workspace" }).click();
+    await expect(page.getByRole("link", { name: "Personal lab" })).toBeVisible();
+    const id = "studio-" + suffix;
+    const space = doc(db, "workspaces", id);
+    await setDoc(space, { id, title: "Design studio", owner: owner.uid, members: [owner.uid], projects: [] });
+    const projects = [{ id: "launch-" + suffix, title: "Website launch" }, { id: "kit-" + suffix, title: "Brand guidelines" }];
+    for (const project of projects) {
+      await setDoc(doc(db, "projects", project.id), { ...project, workspaceID: id, lists: [] });
+    }
+    await updateDoc(space, { projects });
+    await page.reload();
+    await expect(page.getByText("2 workspaces · 2 projects")).toBeVisible();
+    for (const style of ["Classic", "Pixel", "Soft"]) {
+      await page.getByRole("button", { name: "Visual style" }).click();
+      await page.getByRole("radio", { name: style }).check();
+      await page.keyboard.press("Escape");
+      for (const width of [320, 1440]) {
+        await page.setViewportSize({ width, height: 900 });
+        await page.emulateMedia({ colorScheme: width === 320 ? "dark" : "light" });
+        const main = page.getByRole("main");
+        await expect(main).toBeVisible();
+        expect(await main.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
+        await page.screenshot({ path: testInfo.outputPath(`Dashboard-${style}-${width}.png`) });
+      }
+    }
+    await page.getByRole("link", { name: "Website launch" }).click();
+    await expect(page.getByRole("heading", { name: "Website launch" })).toBeVisible();
+  } finally {
+    await deleteApp(app);
+  }
+});
+
+test("card metadata and progress fit narrow boards in all three styles", async ({ page }, testInfo) => {
+  const suffix = randomUUID();
+  const app = initializeApp({ apiKey: projectId, projectId, appId: "1:123:web:goalkit-browser" }, suffix);
+  try {
+    const owner = await createAccount(app, "Alex", suffix);
+    const db = getFirestore(app);
+    connectFirestoreEmulator(db, "127.0.0.1", 8088);
+    const workspaceID = "studio-" + suffix;
+    const boardID = "launch-" + suffix;
+    const workspace = doc(db, "workspaces", workspaceID);
+    const board = doc(db, "projects", boardID);
+    const title = "Website launch";
+    await setDoc(workspace, { id: workspaceID, title: "Test workspace", owner: owner.uid, members: [owner.uid], projects: [] });
+    await setDoc(board, { id: boardID, title, workspaceID, lists: [] });
+    await updateDoc(workspace, { projects: [{ id: boardID, title }] });
+    const day = 86400000;
+    const now = Date.now();
+    const time = days => ({ start: now - 4 * day, deadline: now + days * day });
+    const todo = ["Copy", "Design", "Review"].map((title, i) => ({ id: String(i), title, isDone: i < 2 }));
+    const tags = [
+      { id: "design", title: "Design", colorCode: "#9770ec" },
+      { id: "web", title: "Web", colorCode: "#2fbd8c" },
+      { id: "copy", title: "Content", colorCode: "#eba94c" },
+    ];
+    const ownerIDs = [owner.uid];
+    const lists = [
+      { id: "todo", title: "To do", cards: [
+        { id: "landing", title: "Review mobile checkout screens", owner: ownerIDs,
+          tagsIDs: ["design", "web"], time: time(-1), todo },
+        { id: "email", title: "Write the launch email", tagsIDs: ["copy"], description: "Draft" },
+      ] },
+      { id: "active", title: "In progress", cards: [
+        { id: "pricing", title: "Design the pricing page", owner: ownerIDs, tagsIDs: ["design"], time: time(0.5) },
+        { id: "keys", title: "Check keyboard navigation", tagsIDs: ["web"], time: time(5), todo },
+      ] },
+      { id: "done", title: "Done", cards: [
+        { id: "preview", title: "Connect the preview site", tagsIDs: ["web"], time: time(-1), complete: true },
+        { id: "copy", title: "Approve homepage copy", owner: ownerIDs, tagsIDs: ["copy"], complete: true },
+      ] },
+    ];
+    await updateDoc(board, { lists, tags });
+    await page.emulateMedia({ reducedMotion: "reduce", colorScheme: "light" });
+    await login(page, owner.email, title, lists[0].cards[0].title);
+    await expect(page.getByText("Overdue", { exact: true })).toHaveCount(1);
+    await expect(page.getByText("Due soon", { exact: true })).toHaveCount(1);
+    await expect(page.getByRole("progressbar", { name: "Board completion" })).toHaveAttribute("aria-valuenow", "33");
+    await expect(page.getByLabel("Completed")).toHaveCount(2);
+    for (const style of ["Classic", "Pixel", "Soft"]) {
+      await page.getByRole("button", { name: "Visual style" }).click();
+      await page.getByRole("radio", { name: style }).check();
+      await page.keyboard.press("Escape");
+      for (const [width, height] of [[1440, 900], [320, 680]]) {
+        await page.setViewportSize({ width, height });
+        await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
+        const cards = page.locator('[data-rbd-draggable-id] > div:not([data-rbd-droppable-id])');
+        await expect(cards).toHaveCount(6);
+        expect(await cards.evaluateAll(items => items.every(el => el.scrollWidth <= el.clientWidth))).toBe(true);
+        for (const colorScheme of ["light", "dark"]) {
+          await page.emulateMedia({ colorScheme });
+          await page.screenshot({ path: testInfo.outputPath(`${style}-${width}-${colorScheme}.png`) });
+        }
+      }
+    }
+    const listActions = page.getByRole("button", { name: "List actions: To do", exact: true });
+    await listActions.click();
+    await expect(page.getByRole("button", { name: "Delete list", exact: true })).toBeInViewport();
+    await page.keyboard.press("Escape");
+    await expect(listActions).toBeFocused();
+    await page.setViewportSize({ width: 1440, height: 900 });
+    // The keyboard sensor cancels an active drag on resize. Wait for the desktop columns first.
+    await expect(page.locator('[data-rbd-droppable-id="done"]')).toBeInViewport({ ratio: 1 });
+    const listHandle = page.locator('[data-rbd-drag-handle-draggable-id="todo"]');
+    await listHandle.press("Space");
+    await expect(page.locator('[data-rbd-draggable-id="todo"]')).toHaveAttribute("data-is-dragging", "true");
+    await page.keyboard.press("ArrowRight");
+    await page.keyboard.press("Space");
+    await expect.poll(async () => (await getDocFromServer(board)).data().lists.map(list => list.id))
+      .toEqual(["active", "todo", "done"]);
+    await expect(listHandle).toBeFocused();
+  } finally {
+    await deleteApp(app);
+  }
+});
 
 for (const upgraded of [false, true]) test(`two members can edit and move a card on a ${upgraded ? "validated" : "legacy"} board`, async ({ browser, baseURL }) => {
   const suffix = randomUUID();
@@ -258,15 +441,23 @@ for (const upgraded of [false, true]) test(`two members can edit and move a card
       await expect(robot).toBeVisible();
     }
     if (upgraded) {
+      await expect(moverPage.getByRole("button", { name: "Board actions" })).toHaveCount(0);
       await expect(moverPage.getByRole("button", { name: "Upgrade card storage" })).toHaveCount(0);
+      const actions = editorPage.getByRole("button", { name: "Board actions" });
+      await actions.click();
       const upgrade = editorPage.getByRole("button", { name: "Upgrade card storage" });
+      await expect(upgrade).toBeVisible();
+      await upgrade.press("Escape");
+      await expect(actions).toBeFocused();
+      await actions.click();
       await upgrade.click();
+      await expect(actions).toHaveCount(0);
       await expect(upgrade).toHaveCount(0);
       await expect.poll(async () => (await getDocFromServer(board)).data().cardIds).toEqual(["moving", "keep"]);
       await expect(moverPage.getByText("Original card", { exact: true })).toBeVisible();
     }
     const storedCard = async id => (await getDocFromServer(doc(board, "cards", id))).data();
-    await editorPage.getByText("Original card", { exact: true }).click();
+    await editorPage.locator('[data-rbd-draggable-id="moving"]').press("Enter");
     await editorPage.getByRole("button", { name: "Card actions" }).click();
     await editorPage.getByRole("button", { name: "Delete Card" }).click();
     const deleteDialog = editorPage.getByRole("dialog", { name: "Confirm to delete selected card" });
@@ -287,6 +478,18 @@ for (const upgraded of [false, true]) test(`two members can edit and move a card
         await expectNoOverflow();
       }
       await editorPage.setViewportSize({ width: 320, height: 640 });
+      await dialog.getByRole("button", { name: "Edit description" }).click();
+      const draft = dialog.getByLabel("Description", { exact: true });
+      await draft.fill("Unsaved changes");
+      const styleButton = dialog.getByRole("button", { name: "Visual style" });
+      await styleButton.click();
+      await dialog.getByRole("radio", { name: "Pixel" }).check();
+      await expectNoOverflow();
+      await editorPage.keyboard.press("Escape");
+      await expect(styleButton).toBeFocused();
+      await expect(draft).toHaveValue("Unsaved changes");
+      await dialog.getByRole("button", { name: "Cancel" }).click();
+      await expect(moverPage.locator("html")).not.toHaveAttribute("data-style", "pixel");
       await editorPage.getByRole("button", { name: "Edit Date" }).click();
       await expect(editorPage.getByLabel("Start from (UTC)")).toBeInViewport();
       await editorPage.getByLabel("Choose Start from date").click();
@@ -309,9 +512,8 @@ for (const upgraded of [false, true]) test(`two members can edit and move a card
     await expect.poll(async () => (await getDocFromServer(board)).data().draggingCards).toEqual([
       { cardID: "moving", displayName: "Mover" },
     ]);
-    const cardIndicator = page => page.locator('[data-rbd-draggable-id="moving"] > div')
-      .evaluate(card => getComputedStyle(card, "::before").content);
-    await expect.poll(() => cardIndicator(editorPage)).toBe('"Mover"');
+    const cardIndicator = page => page.locator('[data-rbd-draggable-id="moving"]').getByText("Mover", { exact: true });
+    await expect(cardIndicator(editorPage)).toBeVisible();
 
     await title.fill("Edited while dragging");
     await editorPage.keyboard.press("Tab");
@@ -322,6 +524,7 @@ for (const upgraded of [false, true]) test(`two members can edit and move a card
 
     await moverPage.bringToFront();
     await moverPage.keyboard.press("ArrowRight");
+    await expect(moverPage.locator('[data-rbd-droppable-id="done"]')).toHaveCSS("outline-style", "dashed");
     // The dragged card must paint above cards in a later sibling list.
     const cardLayer = id => moverPage.locator(`[data-rbd-droppable-id="${id}"] [data-rbd-draggable-id]`)
       .first().evaluate(el => Number(getComputedStyle(el.parentElement).zIndex));
@@ -346,7 +549,7 @@ for (const upgraded of [false, true]) test(`two members can edit and move a card
       const done = page.locator('[data-rbd-droppable-id="done"]');
       await expect(done.getByText("Edited while dragging", { exact: true })).toBeVisible();
       await expect(done.getByText("Existing card", { exact: true })).toBeVisible();
-      expect(await cardIndicator(page)).not.toBe('"Mover"');
+      await expect(cardIndicator(page)).toHaveCount(0);
     }
 
     await editorPage.setViewportSize({ width: 390, height: 844 });
@@ -525,6 +728,75 @@ for (const upgraded of [false, true]) test(`two members can edit and move a card
   } finally {
     await Promise.all([editorContext.close(), moverContext.close(), deleteApp(ownerApp), deleteApp(moverApp)]);
   }
+});
+
+test("visual styles work with keyboard, narrow screens and independent light preferences", async ({ page }) => {
+  const problems = [];
+  watchBrowser(page, problems);
+  await page.emulateMedia({ colorScheme: "light", reducedMotion: "reduce" });
+  await page.goto("/");
+  await page.evaluate(() => {
+    localStorage.setItem("goalkit.theme", "dark");
+    localStorage.setItem("goalkit.style", "unknown");
+  });
+  await page.reload();
+  const trigger = page.getByRole("button", { name: "Visual style" });
+  const style = name => page.getByRole("radio", { name, exact: true });
+  const root = page.locator("html");
+  const example = page.getByRole("figure", { name: "Example project board" });
+  await trigger.click();
+  await expect(style("Classic")).toBeChecked();
+  await expect(example.locator("svg")).toBeHidden();
+  await page.keyboard.press("Tab");
+  await expect(style("Classic")).toBeFocused();
+  await page.keyboard.press("ArrowRight");
+  await expect(root).toHaveAttribute("data-style", "pixel");
+  await expect(example.locator("svg")).toBeVisible();
+  await expect(example).toHaveCSS("border-radius", "2px");
+  await expect(root).toHaveCSS("background-color", "rgb(24, 26, 50)");
+  await page.keyboard.press("Escape");
+  await expect(trigger).toBeFocused();
+  await expect(trigger).toHaveAttribute("aria-expanded", "false");
+  await page.reload();
+  await expect(root).toHaveAttribute("data-style", "pixel");
+  await expect(style("Dark")).toBeChecked();
+  await style("Auto").check();
+  await expect(root).toHaveCSS("background-color", "rgb(248, 246, 232)");
+  await page.emulateMedia({ colorScheme: "dark" });
+  await expect(root).toHaveCSS("background-color", "rgb(24, 26, 50)");
+  await page.setViewportSize({ width: 320, height: 568 });
+  await trigger.click();
+  await expect(style("Pixel")).toBeChecked();
+  await style("Soft").check();
+  await expect(example).toHaveCSS("border-radius", "24px");
+  await expect(root).toHaveCSS("background-color", "rgb(30, 27, 48)");
+  expect(await root.evaluate(el => el.scrollWidth)).toBe(320);
+  await page.getByText(/Plan projects, assign tasks/).click();
+  await expect(trigger).toHaveAttribute("aria-expanded", "false");
+  await page.goto("/login");
+  await expect(root).toHaveAttribute("data-style", "soft");
+  await trigger.click();
+  await style("Classic").check();
+  await expect(style("Auto")).toBeChecked();
+  await expect(root).toHaveCSS("background-color", "rgb(32, 42, 50)");
+  expect(problems).toEqual([]);
+});
+
+test("blocked storage does not prevent visual style changes", async ({ page }) => {
+  await page.addInitScript(() => {
+    const original = Storage.prototype.setItem;
+    Storage.prototype.setItem = function (key, value) {
+      if (key === "goalkit.style") throw new DOMException("Blocked", "SecurityError");
+      original.call(this, key, value);
+    };
+  });
+  await page.goto("/");
+  await page.getByRole("button", { name: "Visual style" }).click();
+  await page.getByRole("radio", { name: "Soft" }).check();
+  await expect(page.locator("html")).toHaveAttribute("data-style", "soft");
+  await page.reload();
+  await page.getByRole("button", { name: "Visual style" }).click();
+  await expect(page.getByRole("radio", { name: "Classic" })).toBeChecked();
 });
 
 test("theme follows the system or persists an explicit choice across reloads", async ({ page }) => {
