@@ -441,7 +441,7 @@ const ProjectBoard = ({ currentUser, response, isShowSidebar, setIsShowSidebar }
               <TitleWrapper>
                 {isPermission && project?.id === projectID && project?.title}
               </TitleWrapper>
-              {isPermission && project?.id === projectID && <BoardProgress lists={lists} />}
+              {isPermission && project?.id === projectID && <BoardProgress lists={lists} cardOpen={cardID !== undefined} />}
             </Overview>
             <SubNavbar>
               <CardFilter keyword={keyword} setKeyword={setKeyword} />
