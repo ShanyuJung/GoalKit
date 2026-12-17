@@ -138,12 +138,16 @@ async function createAccount(app, name, suffix) {
   return { email, uid: user.uid };
 }
 
-async function login(page, email, boardTitle = "Test board", cardTitle = "Original card") {
+async function signIn(page, email) {
   await page.goto("/login");
   await page.locator('input[type="email"]').fill(email);
   await page.locator('input[type="password"]').fill(password);
   await page.getByRole("button", { name: "Login", exact: true }).click();
   await page.waitForURL("**/dashboard");
+}
+
+async function login(page, email, boardTitle = "Test board", cardTitle = "Original card") {
+  await signIn(page, email);
   const current = page.locator('nav [aria-current="page"]');
   await expect(current).toHaveText("Workspace");
   await page.getByText("Test workspace", { exact: true }).click();
@@ -162,6 +166,56 @@ async function login(page, email, boardTitle = "Test board", cardTitle = "Origin
   await expect(current).toHaveText("Board");
   await expect(page.getByText(cardTitle, { exact: true })).toBeVisible();
 }
+
+test("dashboard supports first creation, workspace counts and direct board links", async ({ page }, testInfo) => {
+  const suffix = randomUUID();
+  const app = initializeApp({ apiKey: projectId, projectId, appId: "1:123:web:goalkit-browser" }, suffix);
+  try {
+    const owner = await createAccount(app, "Alex", suffix);
+    const db = getFirestore(app);
+    connectFirestoreEmulator(db, "127.0.0.1", 8088);
+    await page.emulateMedia({ reducedMotion: "reduce", colorScheme: "light" });
+    await signIn(page, owner.email);
+    await page.setViewportSize({ width: 320, height: 680 });
+    const create = page.getByRole("button", { name: "Create New Workspace" });
+    await expect(create).toBeInViewport();
+    await create.click();
+    await expect(page.getByLabel("New workspace", { exact: true })).toBeFocused();
+    await page.keyboard.press("Escape");
+    await expect(create).toBeFocused();
+    await create.click();
+    await page.getByLabel("New workspace", { exact: true }).fill("Personal lab");
+    await page.getByRole("button", { name: "Add new workspace" }).click();
+    await expect(page.getByRole("link", { name: "Personal lab" })).toBeVisible();
+    const id = "studio-" + suffix;
+    const space = doc(db, "workspaces", id);
+    await setDoc(space, { id, title: "Design studio", owner: owner.uid, members: [owner.uid], projects: [] });
+    const projects = [{ id: "launch-" + suffix, title: "Website launch" }, { id: "kit-" + suffix, title: "Brand guidelines" }];
+    for (const project of projects) {
+      await setDoc(doc(db, "projects", project.id), { ...project, workspaceID: id, lists: [] });
+    }
+    await updateDoc(space, { projects });
+    await page.reload();
+    await expect(page.getByText("2 workspaces · 2 projects")).toBeVisible();
+    for (const style of ["Classic", "Pixel", "Soft"]) {
+      await page.getByRole("button", { name: "Visual style" }).click();
+      await page.getByRole("radio", { name: style }).check();
+      await page.keyboard.press("Escape");
+      for (const width of [320, 1440]) {
+        await page.setViewportSize({ width, height: 900 });
+        await page.emulateMedia({ colorScheme: width === 320 ? "dark" : "light" });
+        const main = page.getByRole("main");
+        await expect(main).toBeVisible();
+        expect(await main.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
+        await page.screenshot({ path: testInfo.outputPath(`Dashboard-${style}-${width}.png`) });
+      }
+    }
+    await page.getByRole("link", { name: "Website launch" }).click();
+    await expect(page.getByRole("heading", { name: "Website launch" })).toBeVisible();
+  } finally {
+    await deleteApp(app);
+  }
+});
 
 test("card metadata and progress fit narrow boards in all three styles", async ({ page }, testInfo) => {
   const suffix = randomUUID();
