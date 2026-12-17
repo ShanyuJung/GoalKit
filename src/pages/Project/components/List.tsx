@@ -1,45 +1,62 @@
 import { useMemo, useRef, useState } from "react";
+import { useNavigate, useParams } from "react-router";
+import { CardIcon, IconButton } from "../../../components/CardIcon";
 import { useOnClickOutside } from "../../../utils/hooks";
 import Card from "./Card";
 import NewCard from "./NewCard";
 import DropdownButton from "../../../components/button/DropdownButton";
 import styled from "styled-components";
 import { showAlert } from "../../../utils/showAlert";
-import { Droppable, Draggable } from "react-beautiful-dnd";
-import moreIcon from "../../../assets/more-svgrepo-com.svg?react";
+import { Droppable, Draggable, type DraggableProvidedDragHandleProps } from "react-beautiful-dnd";
 import trashIcon from "../../../assets/trash-svgrepo-com.svg?react";
 import moveIcon from "../../../assets/move-arrows-svgrepo-com.svg?react";
-import { ListInterface, MemberInterface } from "../../../types";
+import { CardInterface, ListInterface, MemberInterface } from "../../../types";
 
-interface IsDraggingProps {
-  $isDragging: boolean;
-  $draggingUser: string;
-}
-
-const Container = styled.div<IsDraggingProps>`
+const Container = styled.div`
   position: relative;
   border-radius: var(--panel-radius);
   margin: 0 8px;
-  background: var(--panel);
+  background: color-mix(in srgb, var(--panel) 94%, light-dark(var(--ink), black));
   html[data-style="soft"] [data-rbd-draggable-id]:nth-child(3n+1) & { background: var(--lane-warm); }
   html[data-style="soft"] [data-rbd-draggable-id]:nth-child(3n) & { background: var(--lane-cool); }
   padding: 12px;
-  outline: ${(props) => (props.$isDragging ? "2px solid blue" : "none")};
-  width: clamp(300px, 24vw, 400px);
+  width: clamp(300px, 25vw, 388px);
   border: 1px solid var(--line);
-  min-height: min(420px, 46dvh);
-
-  &::before {
-    content: ${(props) =>
-      props.$draggingUser ? `"${props.$draggingUser}"` : ""};
-    position: absolute;
-    z-index: 2;
-    background-color: #3498db;
-    padding: 0px 5px;
-    border-radius: 5px;
-    bottom: -10px;
-    right: 10px;
+  min-height: min(300px, 42dvh);
+  @media (max-width: 420px) { width: min(86vw, 330px); }
+  @media (max-height: 500px) and (orientation: landscape) { padding: 6px 10px; }
+  &[data-drop-target="true"] {
+    outline: 2px dashed var(--accent);
+    outline-offset: -3px;
+    box-shadow: inset 0 0 0 5px var(--tint);
   }
+  [data-is-dragging="true"] > & {
+    outline: 2px solid var(--accent);
+    box-shadow: 0 14px 32px #091b3240;
+  }
+`;
+
+const DragName = styled.div`
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 85%;
+  position: absolute;
+  z-index: 8;
+  top: -10px;
+  right: 10px;
+  background: var(--accent);
+  color: var(--on-accent);
+  padding: 2px 8px;
+  border-radius: var(--control-radius);
+  font-size: var(--text-small);
+`;
+
+const CardHandle = styled.div`
+  border-radius: var(--card-radius);
+  cursor: pointer;
+  &[data-rbd-drag-handle-draggable-id] { cursor: grab; }
+  &:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
 `;
 
 const Wrapper = styled.div<{ $dragSource: boolean }>`
@@ -72,9 +89,17 @@ const Wrapper = styled.div<{ $dragSource: boolean }>`
 const TitleWrapper = styled.div`
   display: flex;
   justify-content: space-between;
-  align-items: start;
-  margin: 4px 0 12px;
+  align-items: center;
+  margin: 0 0 12px;
   @media (max-height: 500px) and (orientation: landscape) { margin: 0; }
+`;
+
+const ListHandle = styled.div`
+  display: flex;
+  align-items: center;
+  flex: 1;
+  min-width: 0;
+  border-radius: var(--control-radius);
 `;
 
 const Title = styled.div`
@@ -86,9 +111,11 @@ const Title = styled.div`
     display: inline-block;
     width: 10px;
     height: 10px;
+    border-radius: 50%;
     background: var(--accent);
     margin-right: 10px;
   }
+  html[data-style="pixel"] &::before { border-radius: 0; }
   [data-rbd-draggable-id]:nth-child(3n+1) &::before { background: var(--apricot); }
   [data-rbd-draggable-id]:nth-child(3n+2) &::before { background: var(--purple); }
   font-weight: 600;
@@ -98,7 +125,8 @@ const Title = styled.div`
 `;
 
 const Count = styled.span`
-  margin: 4px auto 0 0;
+  flex: none;
+  margin: 0 auto 0 0;
   background: var(--surface);
   line-height: 20px;
   font-size: 13px;
@@ -110,44 +138,24 @@ const Count = styled.span`
 `;
 
 const LogoWrapper = styled.div`
-  display: flex;
-  flex-direction: column;
-  height: 30px;
-  width: 48px;
-`;
-
-const MoreIcon = styled(moreIcon)`
-  height: 18px;
-  width: 48px;
-  margin: 5px 0px;
-  cursor: pointer;
-
-  circle {
-    fill: var(--muted);
-  }
-
-  &:hover {
-    circle {
-      fill: var(--muted);
-    }
-  }
-`;
-
-const ModalWrapper = styled.div`
-  height: 0px;
-`;
-
-const MoreModal = styled.div<{ isShow: boolean }>`
-  display: ${(props) => (props.isShow ? "block" : "none")};
-  background-color: var(--panel);
   position: relative;
-  width: 180px;
+  flex: none;
+`;
+
+const MoreModal = styled.div`
+  background: var(--surface);
+  position: absolute;
+  width: 194px;
   padding: 8px;
-  border-radius: 10px;
-  top: -5px;
-  right: 137px;
-  box-shadow: 3px 3px 10px rgba(0, 0, 0, 0.35);
+  border-radius: var(--card-radius);
+  border: 1px solid var(--line);
+  top: 100%;
+  right: 0;
+  box-shadow: 0 10px 26px #142a3326;
   z-index: 20;
+  max-height: min(320px, 50dvh);
+  overflow: auto;
+  overflow-wrap: anywhere;
 `;
 
 const ModalList = styled.div`
@@ -156,19 +164,21 @@ const ModalList = styled.div`
   flex-direction: column;
 `;
 
-const ModalListItem = styled.div`
-  padding: 5px 10px;
+const ModalListItem = styled.button`
+  padding: 10px 12px;
+  background: transparent;
+  border: none;
+  border-radius: var(--control-radius);
   width: 100%;
   cursor: pointer;
   font-size: var(--text-small);
   font-weight: 600;
-  color: var(--muted);
+  color: var(--error);
   display: flex;
   align-items: center;
 
   &:hover {
-    color: var(--ink);
-    background-color: var(--line);
+    background-color: color-mix(in srgb, var(--error) 8%, transparent);
   }
 `;
 
@@ -178,7 +188,7 @@ const TrashIcon = styled(trashIcon)`
   margin-right: 5px;
 
   path {
-    fill: var(--muted);
+    fill: currentColor;
   }
 `;
 
@@ -196,7 +206,7 @@ const MoveAllWrapper = styled.div`
   display: flex;
   flex-direction: column;
   width: 100%;
-  background-color: var(--line);
+  background-color: var(--surface);
 `;
 
 const MoveAllTitle = styled.div`
@@ -216,17 +226,18 @@ const MoveAllButton = styled.button`
   padding: 5px 10px;
   border: none;
   text-align: left;
-  background-color: var(--line);
+  background-color: var(--surface);
   cursor: pointer;
 
   &:hover {
-    background-color: var(--line);
+    background-color: var(--tint);
   }
 `;
 
 interface Props {
+  dragHandleProps?: DraggableProvidedDragHandleProps;
   title: string;
-  cards: { title: string; id: string }[];
+  cards: CardInterface[];
   id: string;
   tags?: { id: string; colorCode: string; title: string }[];
   newCardHandler: (newCardTitle: string, parentID: string) => Promise<boolean>;
@@ -243,6 +254,7 @@ interface Props {
 }
 
 const List = ({
+  dragHandleProps,
   title,
   cards,
   id,
@@ -260,6 +272,10 @@ const List = ({
   keyword,
 }: Props) => {
   const [isShowModal, setIsShowModal] = useState<boolean>(false);
+  const navigate = useNavigate();
+  const { workspaceID, projectID } = useParams();
+  const openCard = (cardID: string) => navigate(`/workspace/${workspaceID}/project/${projectID}/card/${cardID}`);
+  const actionsRef = useRef<HTMLButtonElement>(null);
   const dragging = draggingLists?.find(list => list.listID === id);
   const ref = useRef(null);
 
@@ -356,36 +372,42 @@ const List = ({
         <Container
           {...provided.droppableProps}
           ref={provided.innerRef}
-          $isDragging={Boolean(dragging)}
-          $draggingUser={dragging?.displayName ?? ""}
+          data-drop-target={listSnapshot.isDraggingOver}
         >
+          {dragging && <DragName>{dragging.displayName}</DragName>}
           <TitleWrapper>
-            <Title>{title}</Title>
-            <Count>{displayCards.length}</Count>
-            <LogoWrapper ref={ref}>
-              <MoreIcon
-                onClick={() => {
-                  setIsShowModal((prevIsShowModal) => !prevIsShowModal);
-                }}
-              />
-              <ModalWrapper>
-                <MoreModal isShow={isShowModal}>
-                  <ModalList>
-                    <ModalListItem onClick={checkDeleteListHandler}>
-                      <TrashIcon />
-                      Delete list
-                    </ModalListItem>
-                    <DropdownButton
-                      logo={<MoveIcon />}
-                      text={"Move all cards"}
-                      fontSize={13}
-                      isDisabled={cards.length > 0 ? false : true}
-                    >
-                      {listGroup()}
-                    </DropdownButton>
-                  </ModalList>
-                </MoreModal>
-              </ModalWrapper>
+            <ListHandle {...dragHandleProps}>
+              <Title>{title}</Title>
+              <Count>{displayCards.length}</Count>
+            </ListHandle>
+            <LogoWrapper ref={ref} onKeyDown={event => {
+              if (event.key === "Escape" && isShowModal) {
+                setIsShowModal(false);
+                actionsRef.current?.focus();
+              }
+            }} onBlur={event => {
+              if (event.relatedTarget && !event.currentTarget.contains(event.relatedTarget)) setIsShowModal(false);
+            }}>
+              <IconButton ref={actionsRef} aria-label={`List actions: ${title}`} aria-expanded={isShowModal}
+                onClick={() => setIsShowModal(!isShowModal)}>
+                <CardIcon name="more" />
+              </IconButton>
+              {isShowModal && <MoreModal>
+                <ModalList>
+                  <DropdownButton
+                    logo={<MoveIcon />}
+                    text="Move all cards"
+                    fontSize={13}
+                    isDisabled={cards.length === 0}
+                  >
+                    {listGroup()}
+                  </DropdownButton>
+                  <ModalListItem onClick={checkDeleteListHandler}>
+                    <TrashIcon />
+                    Delete list
+                  </ModalListItem>
+                </ModalList>
+              </MoreModal>}
             </LogoWrapper>
           </TitleWrapper>
           <Wrapper $dragSource={!!listSnapshot.draggingFromThisWith}>
@@ -405,10 +427,16 @@ const List = ({
                   )}
                 >
                   {(provided, snapshot) => (
-                    <div
+                    <CardHandle
                       ref={provided.innerRef}
                       {...provided.draggableProps}
                       {...provided.dragHandleProps}
+                      role="button"
+                      tabIndex={0}
+                      onClick={() => openCard(card.id)}
+                      onKeyDown={event => {
+                        if (event.key === "Enter" && !activeDragID && !event.defaultPrevented) openCard(card.id);
+                      }}
                       data-is-dragging={
                         snapshot.isDragging && !snapshot.isDropAnimating
                       }
@@ -420,7 +448,7 @@ const List = ({
                         members={members}
                         draggingCards={draggingCards}
                       />
-                    </div>
+                    </CardHandle>
                   )}
                 </Draggable>
               );
