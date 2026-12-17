@@ -1,6 +1,18 @@
 :root {
   color-scheme: light dark;
   --sidebar-collapsed: 48px;
+  --text-small: 13px;
+  --text-body: 14px;
+  --text-title: 16px;
+  --page-title: clamp(24px, 2.4vw, 34px);
+  --mono: Menlo, Consolas, monospace;
+  background: var(--canvas);
+  color: var(--ink);
+  accent-color: var(--accent);
+}
+
+/* 縮圖和整頁使用相同色票，明暗由根元素的 color-scheme 決定。 */
+:root, [data-style="classic"] {
   --canvas: light-dark(#f5f6f2, #202a32);
   --panel: light-dark(#e9eeec, #26323b);
   --surface: light-dark(#fff, #303e49);
@@ -16,14 +28,49 @@
   --apricot: light-dark(#ab541a, #eab68a);
   --error: light-dark(#ad1837, #ffaaa8);
   --shadow: 0 2px 4px #142a3310;
-  --text-small: 13px;
-  --text-body: 14px;
-  --text-title: 16px;
-  --page-title: clamp(24px, 2.4vw, 34px);
-  --mono: Menlo, Consolas, monospace;
-  background: var(--canvas);
-  color: var(--ink);
-  accent-color: var(--accent);
+  --card-radius: 10px;
+  --panel-radius: 16px;
+  --control-radius: 8px;
+  --art: none;
+}
+
+[data-style="pixel"] {
+  --canvas: light-dark(#f8f6e8, #181a32);
+  --panel: light-dark(#e5e9d7, #272947);
+  --surface: light-dark(#fffef5, #363957);
+  --ink: light-dark(#202c3f, #faf6e8);
+  --muted: light-dark(#4f5c60, #ced1eb);
+  --line: light-dark(#394940, #9399c2);
+  --edge: light-dark(#263932, #c3c9ef);
+  --accent: light-dark(#076752, #7effba);
+  --accent-hover: light-dark(#054f40, #acffd3);
+  --on-accent: light-dark(white, #10262e);
+  --tint: light-dark(#b2f2c7, #235848);
+  --shadow: 3px 3px 0 light-dark(#273838, #101122);
+  --card-radius: 1px;
+  --panel-radius: 2px;
+  --control-radius: 2px;
+  --art: radial-gradient(light-dark(#35493721, #cec0ff21) 1px, transparent 1px) 0 0 / 14px 14px;
+}
+
+[data-style="soft"] {
+  --canvas: light-dark(#faf8ff, #1e1b30);
+  --panel: light-dark(#efeafd, #2e2947);
+  --surface: light-dark(#fff, #3c3555);
+  --ink: light-dark(#292640, #f9f6ff);
+  --muted: light-dark(#605974, #d0cbe6);
+  --line: light-dark(#ded5ec, #5b5274);
+  --edge: light-dark(#9083a6, #afa4cc);
+  --accent: light-dark(#643eb7, #cebaff);
+  --accent-hover: light-dark(#512da1, #e0d3ff);
+  --on-accent: light-dark(white, #24183c);
+  --tint: light-dark(#e9dfff, #463861);
+  --shadow: 0 6px 16px #36266e14;
+  --card-radius: 18px;
+  --panel-radius: 24px;
+  --control-radius: 14px;
+  --art: radial-gradient(ellipse 65% 44% at 85% 0%, light-dark(#fadceb, #492945), transparent),
+    radial-gradient(ellipse 55% 50% at 10% 10%, var(--tint), transparent);
 }
 
 :root[data-theme="dark"] { color-scheme: dark; }
@@ -36,10 +83,12 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 #root {
+  background: var(--art);
   min-height: calc(100dvh - 70px);
   margin-top: 70px;
   position: relative;
 }
+:root[data-style="pixel"] h1 { font-family: var(--mono); }
 button, input, textarea, select { font-family: inherit; color: inherit; }
 input, textarea, select { background-color: var(--surface); border-color: var(--edge); }
 ::placeholder { color: var(--muted); }
