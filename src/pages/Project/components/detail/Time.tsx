@@ -1,120 +1,38 @@
-import { FormEvent, useRef } from "react";
+import { Property } from "./SectionTitle";
+import { ActionButton, PrimaryButton } from "../../../../components/Controls";
+import { DateTimeField, parseSchedule } from "../../../../components/DateTimeField";
+import { FormEvent, useEffect, useRef } from "react";
 import { useCurrentTime } from "../../../../utils/useCurrentTime";
-import { useParams } from "react-router";
 import styled from "styled-components";
 import { showAlert } from "../../../../utils/showAlert";
-import dateIcon from "../../../../assets/clock-svgrepo-com.svg?react";
+import { CardIcon } from "../../../../components/CardIcon";
 
 const Form = styled.form`
   display: flex;
   flex-direction: column;
 `;
 
-const TimeWrapper = styled.div`
-  margin: 10px;
+const TimeEditAreaWrapper = styled.div`
+  margin-top: 12px;
+  padding: 8px;
+  background: var(--canvas);
+  border-radius: 10px;
+  form { gap: 16px; }
 `;
 
-const TimeTitleWrapper = styled.div`
-  display: flex;
-  align-items: center;
-`;
-
-const TimeTitle = styled.div`
-  font-size: 16px;
-  font-weight: 900;
-`;
-
-const DateIcon = styled(dateIcon)`
-  height: 20px;
-  width: 20px;
-  margin-right: 6px;
-
-  path {
-    fill: #000;
-  }
-`;
-
-const TimeCheckboxWrapper = styled.div`
-  margin: 5px;
-  display: flex;
-  align-items: center;
-  width: fit-content;
-`;
-
-const TimeLogo = styled(dateIcon)`
-  width: 20px;
-  line-height: 20px;
-
-  path {
-    fill: #f49d1a;
-  }
-`;
-
-const TimeCheckbox = styled.input`
-  accent-color: #74992e;
-  border-color: transparent;
-`;
-
-const TimeCheckboxLabel = styled.label`
-  padding: 5px 10px;
-  font-size: 14px;
-`;
-
-const TimeEditAreaWrapper = styled.div<{ isEdit: boolean }>`
-  padding: 5px 10px;
-  padding: ${(props) => (props.isEdit ? "5px 10px" : "0px 10px")};
-  max-height: ${(props) => (props.isEdit ? "500px" : "0px")};
-  background-color: #ddd;
-  border-radius: 5px;
-  overflow: auto;
-  transition: max-height 0.3s;
-`;
-
-const TimeInputWrapper = styled.div`
-  margin: 10px;
-`;
-
-const TimeLabelWrapper = styled.div<{ colorCode: string }>`
+const TimeLabelWrapper = styled.span<{ $color: string }>`
   display: flex;
   align-items: center;
   border-radius: 5px;
-  padding-left: 10px;
-  background-color: ${(props) => props.colorCode};
-`;
-
-const TimeInputLabel = styled.label`
-  display: inline-block;
-  font-size: 14px;
+  padding: 5px 8px;
   font-weight: 600;
-  width: 80px;
-`;
-
-const TimeInput = styled.input`
-  border-radius: 3px;
+  color: ${(props) => props.$color};
+  background: color-mix(in srgb, currentColor 10%, var(--surface));
 `;
 
 const ButtonWrapper = styled.div`
   display: flex;
-  gap: 5px;
-  margin: 5px 5px;
-`;
-
-const TimeButton = styled.button`
-  width: 80px;
-  color: #fff;
-  background-color: #0085d1;
-  border: none;
-  margin: 0px 10px;
-  font-size: 16px;
-  border-radius: 5px;
-  margin: 10px 0px;
-  padding: 5px;
-  font-weight: 600;
-  cursor: pointer;
-
-  &:hover {
-    background-color: #0079bf;
-  }
+  gap: 8px;
 `;
 
 interface Props {
@@ -122,8 +40,6 @@ interface Props {
   curDeadline: number | undefined;
   isComplete: boolean;
   onSubmit(start: number, deadline: number): void;
-  onCheck(isChecked: boolean): void;
-  todo: { title: string; isDone: boolean; id: string }[];
   isEdit: boolean;
   setIsEdit: (value: boolean) => void;
 }
@@ -133,113 +49,66 @@ const Time: React.FC<Props> = ({
   curDeadline,
   onSubmit,
   isComplete,
-  onCheck,
-  todo,
   isEdit,
   setIsEdit,
 }) => {
-  const startTimeRef = useRef<HTMLInputElement>(null);
-  const deadlineRef = useRef<HTMLInputElement>(null);
   const now = useCurrentTime();
+  const formRef = useRef<HTMLFormElement>(null);
+  useEffect(() => {
+    if (isEdit) formRef.current?.scrollIntoView?.({ block: "nearest" });
+  }, [isEdit]);
   const timeCheckboxColor = isComplete
-    ? "rgba(139, 195, 74, 0.9)"
-    : curDeadline && curDeadline < now ? "rgba(255, 0, 0, 0.9)" : "rgba(253, 216, 53, 0.9)";
-  const { cardID } = useParams();
+    ? "var(--accent)"
+    : curDeadline && curDeadline < now ? "var(--error)" : "var(--apricot)";
 
-  const submitHandler = (event: FormEvent) => {
+
+  const submitHandler = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    const startTime = startTimeRef.current?.value;
-    const deadline = deadlineRef.current?.value;
-
-    if (startTime === curStart && deadline === curDeadline) {
-      setIsEdit(false);
+    const data = new FormData(event.currentTarget);
+    const start = parseSchedule(String(data.get("start")));
+    const deadline = parseSchedule(String(data.get("deadline")));
+    if (!Number.isFinite(start) || !Number.isFinite(deadline)) {
+      showAlert("Invalid date", "Use YYYY-MM-DD HH:mm in UTC.", "warning");
       return;
     }
-
-    if (startTime && deadline) {
-      const newStartTime = new Date(`${startTime}:00Z`).getTime();
-      const newDeadline = new Date(`${deadline}:00Z`).getTime();
-      if (newStartTime >= newDeadline) {
-        showAlert(
-          "Error!",
-          "Start time must not be later than deadline!",
-          "warning"
-        );
-
-        return;
-      }
-      onSubmit(newStartTime, newDeadline);
-      setIsEdit(false);
+    if (start >= deadline) {
+      showAlert("Invalid range", "Start time must be earlier than the deadline.", "warning");
+      return;
     }
-  };
-
-  const checkTodoHandler = () => {
-    return todo.find((item) => item.isDone === false);
-  };
-
-  const onCheckHandler = (event: React.ChangeEvent<HTMLInputElement>) => {
-    const isUnDoneTodo = checkTodoHandler();
-    if (event.target.checked && !isUnDoneTodo) {
-      onCheck(true);
-    } else if (event.target.checked && isUnDoneTodo) {
-      showAlert(
-        "You have undone tasks in your todo list!",
-        "Check out all todo before complete task.",
-        "warning"
-      );
-    } else {
-      onCheck(false);
-    }
+    if (start !== curStart || deadline !== curDeadline) onSubmit(start, deadline);
+    setIsEdit(false);
   };
 
   return (
-    <TimeWrapper>
-      <TimeTitleWrapper>
-        <DateIcon />
-        <TimeTitle>Date:</TimeTitle>
-      </TimeTitleWrapper>
-      {curStart !== undefined && curDeadline !== undefined ? (
-        <TimeCheckboxWrapper>
-          <TimeCheckbox
-            type="checkbox"
-            id={`time-checkbox-${cardID}`}
-            checked={isComplete}
-            onChange={onCheckHandler}
-          />
-          <TimeLabelWrapper colorCode={timeCheckboxColor}>
-            <TimeLogo />
-            <TimeCheckboxLabel htmlFor={`time-checkbox-${cardID}`}>
-              {`${new Date(curStart).toLocaleDateString()} - ${new Date(
-                curDeadline
-              ).toLocaleDateString()}`}
-            </TimeCheckboxLabel>
+    <div>
+      <Property aria-label="Edit Date" aria-expanded={isEdit} onClick={() => setIsEdit(!isEdit)}>
+        <CardIcon name="date" /> Date <CardIcon name="down" />
+      </Property>
+      <Property onClick={() => setIsEdit(!isEdit)} aria-expanded={isEdit}>
+        {curStart !== undefined && curDeadline !== undefined ? (
+          <TimeLabelWrapper $color={timeCheckboxColor}>
+            {new Date(curStart).toLocaleDateString()} – {new Date(curDeadline).toLocaleDateString()}
           </TimeLabelWrapper>
-        </TimeCheckboxWrapper>
-      ) : null}
-      <TimeEditAreaWrapper isEdit={isEdit}>
-        <Form onSubmit={submitHandler}>
-          <TimeInputWrapper>
-            <TimeInputLabel>Start from:</TimeInputLabel>
-            <TimeInput type="datetime-local" ref={startTimeRef} required />
-          </TimeInputWrapper>
-          <TimeInputWrapper>
-            <TimeInputLabel>Deadline :</TimeInputLabel>
-            <TimeInput type="datetime-local" ref={deadlineRef} required />
-          </TimeInputWrapper>
+        ) : "Set date"}
+      </Property>
+      {isEdit && <TimeEditAreaWrapper>
+        <Form ref={formRef} onSubmit={submitHandler}>
+          <DateTimeField label="Start from" name="start" initial={curStart} />
+          <DateTimeField label="Deadline" name="deadline" initial={curDeadline} />
           <ButtonWrapper>
-            <TimeButton>save</TimeButton>
-            <TimeButton
+            <PrimaryButton>Save</PrimaryButton>
+            <ActionButton
               type="button"
               onClick={() => {
                 setIsEdit(false);
               }}
             >
-              cancel
-            </TimeButton>
+              Cancel
+            </ActionButton>
           </ButtonWrapper>
         </Form>
-      </TimeEditAreaWrapper>
-    </TimeWrapper>
+      </TimeEditAreaWrapper>}
+    </div>
   );
 };
 

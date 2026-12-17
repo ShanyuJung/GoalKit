@@ -1,151 +1,26 @@
-import { useNavigate, useParams, Link } from "react-router";
 import styled from "styled-components";
-import ganttIcon from "../../../assets/chart-gantt-svgrepo-com.svg?react";
-import pieChartIcon from "../../../assets/pie-chart-svgrepo-com.svg?react";
+import { useNavigate, useParams } from "react-router";
+import GanttIcon from "../../../assets/chart-gantt-svgrepo-com.svg?react";
+import PieChartIcon from "../../../assets/pie-chart-svgrepo-com.svg?react";
 
-interface StylesProps {
-  isShow: boolean;
-}
+import { SidebarWrapper, LinkList, LinkWrapper, LinkText, MobileBackDrop, WorkspaceTitleWrapper, WorkspaceTitle, StyledLink, } from "../../../components/layout/sidebar/SidebarStyles";
 
-const SidebarWrapper = styled.div<StylesProps>`
-  background-color: ${(props) =>
-    props.isShow ? "#658DA6" : "rgba(25,118,210,0.2)"};
-  width: ${(props) => (props.isShow ? "260px" : "30px")};
-  flex-shrink: 0;
-  height: ${(props) =>
-    props.isShow ? "calc(100vh - 70px - 50px)" : "calc(100vh - 70px)"};
-  transition: width 0.3s;
-  position: fixed;
-  z-index: 30;
-  filter: brightness(115%);
-
-  @media (max-width: 808px) {
-    background-color: ${() => "#658DA6"};
-    height: calc(100vh - 70px);
-    width: ${(props) => (props.isShow ? "0px" : "260px")};
-    overflow: hidden;
-  }
-`;
-
-const WorkspaceTitleWrapper = styled.div<StylesProps>`
-  height: 55px;
-  align-items: center;
-  padding: 0px 20px;
-  justify-content: space-between;
-  border-bottom: ${(props) => (props.isShow ? "2px #f2f2f2 solid" : "none")};
-  display: ${(props) => (props.isShow ? "flex" : "none")};
-  background-color: #658da6;
-
-  &:hover {
-    filter: brightness(90%);
-  }
-
-  @media (max-width: 808px) {
-    border-bottom: ${(props) => (props.isShow ? "none" : "2px #f2f2f2 solid")};
-    display: ${(props) => (props.isShow ? "none" : "flex")};
-  }
-`;
-
-const WorkspaceTitle = styled.div<StylesProps>`
-  font-size: 22px;
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-  color: #f2f2f2;
-  font-weight: bold;
-  display: ${(props) => (props.isShow ? "block" : "none")};
-  cursor: pointer;
-  transition: border-bottom-color 0.3s ease-out;
-  font-weight: 900;
-
-  @media (max-width: 808px) {
-    display: ${(props) => (props.isShow ? "none" : "block")};
-  }
-`;
-
-const LinkList = styled.div<StylesProps>`
-  display: ${(props) => (props.isShow ? "flex" : "none")};
-  flex-direction: column;
-  width: 100%;
-
-  @media (max-width: 808px) {
-    display: ${(props) => (props.isShow ? "none" : "flex")};
-  }
-`;
-
-const LinkWrapper = styled.div`
-  height: 50px;
-  display: flex;
-  flex-wrap: nowrap;
-  align-items: center;
-  justify-content: flex-start;
-  padding: 0px 20px;
-  cursor: pointer;
-  background-color: #658da6;
-
-  &:hover {
-    filter: brightness(90%);
-  }
-`;
-
-const StyledLink = styled(Link)`
-  text-decoration: none;
-  height: 50px;
-  width: 100%;
-  display: flex;
-  flex-wrap: nowrap;
-  align-items: center;
-  justify-content: flex-start;
-`;
-
-const LinkText = styled.div`
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-  color: #fff;
-  font-size: 20px;
-  font-weight: 600;
-  border-bottom: solid 2px transparent;
-  transition: border-bottom-color 0.3s ease-out;
-`;
-
-const GanttIcon = styled(ganttIcon)`
-  width: 20px;
-  margin-right: 10px;
-  path {
-    fill: #fff;
-  }
-
-  rect {
-    fill: #fff;
-  }
-`;
-
-const PieChartIcon = styled(pieChartIcon)`
-  width: 20px;
-  margin-right: 10px;
-  path {
-    fill: #fff;
-  }
-
-  rect {
-    fill: #fff;
-  }
-`;
-
-const MobileBackDrop = styled.div<StylesProps>`
-  display: none;
-
-  @media (max-width: 808px) {
-    display: block;
-    position: absolute;
-    z-index: 20;
-    opacity: ${(props) => (props.isShow ? "0" : "0.5")};
-    width: 100vw;
-    transition: opacity 0.3s ease-in;
-    min-height: calc(100vh - 70px);
-    background-color: #000;
-    pointer-events: ${(props) => (props.isShow ? "none" : "auto")};
+const Rail = styled(SidebarWrapper)`
+  @media (min-width: 809px) {
+    width: ${p => p.isShow ? "80px" : "30px"};
+    background: var(--panel);
+    ${WorkspaceTitle}, ${LinkWrapper} {
+      background: transparent;
+      padding: 0;
+      justify-content: center;
+      width: 100%;
+      &:hover { background: var(--tint); }
+    }
+    ${WorkspaceTitle} { font-size: 0; height: 44px; }
+    ${WorkspaceTitle}::before { font-size: 24px; margin: 0; }
+    ${StyledLink} { justify-content: center; }
+    ${LinkText} { position: absolute; clip-path: inset(50%); }
+    svg { margin: 0; }
   }
 `;
 
@@ -160,10 +35,9 @@ const ProjectSidebar: React.FC<Props> = ({ isShow, onClose }) => {
 
   return (
     <>
-      <SidebarWrapper isShow={isShow}>
-        <WorkspaceTitleWrapper isShow={isShow}>
-          <WorkspaceTitle
-            isShow={isShow}
+      <Rail isShow={isShow}>
+        <WorkspaceTitleWrapper>
+          <WorkspaceTitle title="Back to Workspace"
             onClick={() => {
               navigate(`/workspace/${workspaceID}`);
             }}
@@ -171,9 +45,9 @@ const ProjectSidebar: React.FC<Props> = ({ isShow, onClose }) => {
             Back to Workspace
           </WorkspaceTitle>
         </WorkspaceTitleWrapper>
-        <LinkList isShow={isShow}>
+        <LinkList>
           <LinkWrapper>
-            <StyledLink
+            <StyledLink title="Gantt Chart"
               to={`/workspace/${workspaceID}/project/${projectID}/chart/gantt`}
               relative="path"
             >
@@ -182,7 +56,7 @@ const ProjectSidebar: React.FC<Props> = ({ isShow, onClose }) => {
             </StyledLink>
           </LinkWrapper>
           <LinkWrapper>
-            <StyledLink
+            <StyledLink title="Progress Chart"
               to={`/workspace/${workspaceID}/project/${projectID}/chart/progress`}
               relative="path"
             >
@@ -191,7 +65,7 @@ const ProjectSidebar: React.FC<Props> = ({ isShow, onClose }) => {
             </StyledLink>
           </LinkWrapper>
         </LinkList>
-      </SidebarWrapper>
+      </Rail>
       <MobileBackDrop isShow={isShow} onClick={onClose} />
     </>
   );

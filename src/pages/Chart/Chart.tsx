@@ -41,12 +41,13 @@ const SubNavbar = styled.div<{ isShowSidebar: boolean }>`
   width: ${(props) =>
     props.isShowSidebar ? "calc(100vw - 260px)" : "calc(100% - 30px)"};
   height: 40px;
-  padding: 0px 40px;
+  padding: 0 20px;
+  border-bottom: 1px solid var(--line);
   display: flex;
   align-items: center;
   justify-content: space-between;
   position: fixed;
-  background-color: #fff;
+  background-color: var(--surface);
   z-index: 9;
   transition: width 0.3s;
 
@@ -56,9 +57,12 @@ const SubNavbar = styled.div<{ isShowSidebar: boolean }>`
 `;
 
 const ProjectTitle = styled.div`
-  font-size: 20px;
+  font-size: 18px;
   font-weight: 600;
-  min-width: 360px;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 `;
 
 const ErrorText = styled.div`

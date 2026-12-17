@@ -8,8 +8,8 @@ const MessageWrapper = styled.div<{ isCurrentUser: boolean }>`
   flex-direction: ${(props) => (props.isCurrentUser ? " row-reverse" : "row")};
   width: 100%;
   align-items: flex-end;
-  margin: 10px 0px;
-  gap: 10px;
+  margin: 12px 0;
+  gap: 8px;
 `;
 
 const MessageUserIcon = styled.div<{ isCurrentUser: boolean }>`
@@ -19,20 +19,21 @@ const MessageUserIcon = styled.div<{ isCurrentUser: boolean }>`
   text-align: center;
   line-height: 30px;
   flex-shrink: 0;
-  background-color: ${(props) => (props.isCurrentUser ? "#2196f3" : "#81c784")};
+  background-color: ${(props) => (props.isCurrentUser ? "var(--tint)" : "var(--line)")};
 `;
 
 const MessageText = styled.div<{ isCurrentUser: boolean }>`
   max-width: 230px;
   position: relative;
   z-index: 1;
-  padding: 2px 10px;
-  font-size: 16px;
-  word-break: break-all;
+  padding: 8px 12px;
+  font-size: var(--text-body);
+  line-height: 1.5;
+  overflow-wrap: anywhere;
   word-wrap: break-word;
   hyphens: auto;
   white-space: pre-wrap;
-  border-radius: 5px;
+  border-radius: 12px;
 
   &::before {
     content: "";
@@ -43,14 +44,15 @@ const MessageText = styled.div<{ isCurrentUser: boolean }>`
     width: 100%;
     min-height: 100%;
     opacity: 0.6;
-    border-radius: 5px;
-    background-color: ${(props) => (props.isCurrentUser ? "#2196f3" : "#ccc")};
+    border-radius: 12px;
+    background-color: ${(props) => (props.isCurrentUser ? "var(--tint)" : "var(--line)")};
   }
 `;
 
 const Time = styled.div<{ isCurrentUser: boolean }>`
   width: 100%;
-  font-size: 8px;
+  font-size: 12px;
+  color: var(--muted);
   padding: 0px 40px;
   margin-top: -8px;
   text-align: ${(props) => (props.isCurrentUser ? "right" : "left")};

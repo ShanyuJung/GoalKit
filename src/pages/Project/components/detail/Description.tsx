@@ -1,89 +1,43 @@
+import { SectionTitle } from "./SectionTitle";
+import { ActionButton, PrimaryButton, TextBox } from "../../../../components/Controls";
 import { FormEvent, useRef, useState } from "react";
 import styled from "styled-components";
 import { showAlert } from "../../../../utils/showAlert";
-import descriptionIcon from "../../../../assets/text-description-svgrepo-com.svg?react";
-
-const TextAreaWrapper = styled.div`
-  margin: 10px;
-`;
+import { CardIcon, IconButton } from "../../../../components/CardIcon";
 
 const Form = styled.form`
   display: flex;
   flex-direction: column;
 `;
 
-const TitleWrapper = styled.div`
-  display: flex;
-  align-items: center;
-`;
-
-const DescriptionIcon = styled(descriptionIcon)`
-  height: 20px;
-  width: 20px;
-  margin-right: 6px;
-  flex-shrink: 0;
-
-  path {
-    fill: #000;
-  }
-`;
-
 const DescriptionText = styled.div<{
   backgroundColor: string;
   isEdit: boolean;
 }>`
-  background-color: ${(props) => props.backgroundColor};
-  padding: 5px 10px;
-  margin: 5px 0px;
-  width: 100%;
-  border-radius: 5px;
-  display: ${(props) => (props.isEdit ? "none" : "block")};
-  word-wrap: break-word;
+  background: ${props => props.backgroundColor};
+  padding: ${props => props.backgroundColor === "inherit" ? "0" : "12px"};
+  border-radius: 8px;
+  display: ${props => props.isEdit ? "none" : "block"};
   white-space: pre-wrap;
-  hyphens: auto;
-`;
-
-const TextAreaLabel = styled.label`
-  font-size: 16px;
-  font-weight: 900;
+  overflow-wrap: anywhere;
+  cursor: text;
+  line-height: 1.65;
 `;
 
 const EditBlockWrapper = styled.div<{ isEdit: boolean }>`
-  display: ${(props) => (props.isEdit ? "block" : "none !important")};
-  display: flex;
+  display: ${props => props.isEdit ? "flex" : "none"};
   flex-direction: column;
-  padding: 5px 0px;
+  gap: 12px;
 `;
 
-const TextArea = styled.textarea`
-  font-family: "Poppins", sans-serif;
-  font-size: 16px;
-  padding: 5px 10px;
-  resize: none;
+const TextArea = styled(TextBox)`
+  resize: vertical;
+  line-height: 1.6;
 `;
 
 const ButtonWrapper = styled.div`
   display: flex;
-  margin: 5px 0px;
-  padding: 0px 20px;
-`;
-
-const TextAreaButton = styled.button`
-  width: 80px;
-  width: 80px;
-  color: #fff;
-  background-color: #0085d1;
-  border: none;
-  font-size: 16px;
-  border-radius: 5px;
-  margin: 5px 5px;
-  padding: 5px;
-  font-weight: 600;
-  cursor: pointer;
-
-  &:hover {
-    background-color: #0079bf;
-  }
+  gap: 8px;
 `;
 
 interface Props {
@@ -119,12 +73,16 @@ const Description: React.FC<Props> = ({ text, onSubmit }) => {
   };
 
   return (
-    <TextAreaWrapper>
+    <div>
       <Form onSubmit={submitHandler}>
-        <TitleWrapper>
-          <DescriptionIcon />
-          <TextAreaLabel htmlFor="description">Description:</TextAreaLabel>
-        </TitleWrapper>
+        <SectionTitle>
+          <CardIcon name="description" />
+          <label htmlFor="description">Description</label>
+          {!isEdit && <IconButton style={{ marginLeft: "auto" }} type="button" aria-label="Edit description"
+            onClick={() => { setIsEdit(true); requestAnimationFrame(() => descriptionRef.current?.focus()); }}>
+            <CardIcon name="edit" />
+          </IconButton>}
+        </SectionTitle>
         {text ? (
           <DescriptionText
             backgroundColor="inherit"
@@ -137,7 +95,7 @@ const Description: React.FC<Props> = ({ text, onSubmit }) => {
           </DescriptionText>
         ) : (
           <DescriptionText
-            backgroundColor="#CCC"
+            backgroundColor="var(--panel)"
             isEdit={isEdit}
             onClick={() => {
               setIsEdit(true);
@@ -156,19 +114,19 @@ const Description: React.FC<Props> = ({ text, onSubmit }) => {
             ref={descriptionRef}
           />
           <ButtonWrapper>
-            <TextAreaButton>save</TextAreaButton>
-            <TextAreaButton
+            <PrimaryButton>Save</PrimaryButton>
+            <ActionButton
               type="button"
               onClick={() => {
                 setIsEdit(false);
               }}
             >
-              cancel
-            </TextAreaButton>
+              Cancel
+            </ActionButton>
           </ButtonWrapper>
         </EditBlockWrapper>
       </Form>
-    </TextAreaWrapper>
+    </div>
   );
 };
 

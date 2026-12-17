@@ -1,3 +1,5 @@
+import { ActionButton, PrimaryButton, TextField } from "../../components/Controls";
+import { WorkspaceBanner, Grid, Tile, TileTitle } from "../../components/layout/CollectionStyles";
 import { useEffect, useMemo, useState, useRef, FormEvent } from "react";
 import {
   useLoaderData,
@@ -37,10 +39,11 @@ import { MemberInterface, WorkspaceInterface } from "../../types";
 
 const Wrapper = styled.div`
   display: flex;
-  min-width: 360px;
+  min-width: 0;
 `;
 
 const ProjectsWrapper = styled.div<{ isShowSidebar: boolean }>`
+  min-width: 0;
   height: calc(100vh - 70px);
   flex-grow: 1;
   display: flex;
@@ -54,105 +57,6 @@ const ProjectsWrapper = styled.div<{ isShowSidebar: boolean }>`
   }
 `;
 
-const WorkspaceBanner = styled.div`
-  width: 96%;
-  min-height: 120px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 36px;
-  font-weight: 700;
-  color: #1d3240;
-  border-bottom: 1px solid #658da6;
-  margin: 0px 2%;
-  padding: 0px 20px;
-  word-wrap: break-word;
-  hyphens: auto;
-
-  @media (max-width: 808px) {
-    font-size: 28px;
-    min-height: 80px;
-  }
-`;
-
-const ProjectCardWrapper = styled.div`
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: flex-start;
-  gap: 20px;
-  width: 100%;
-  max-width: 1020px;
-  margin: 0px auto;
-  padding: 35px 50px;
-
-  @media (max-width: 1279px) {
-    max-width: 785px;
-  }
-
-  @media (max-width: 1044px) {
-    max-width: 550px;
-  }
-
-  @media (max-width: 549px) {
-    justify-content: center;
-  }
-`;
-
-const ProjectCard = styled.div`
-  position: relative;
-  z-index: 1;
-  width: 215px;
-  max-width: 215px;
-  height: 100px;
-  display: flex;
-  align-items: flex-end;
-  justify-content: flex-start;
-  padding: 10px 15px;
-  border-radius: 5px;
-  cursor: pointer;
-  background-color: #658da6;
-
-  flex-shrink: 0;
-
-  &::before {
-    position: absolute;
-    content: "";
-    width: 60px;
-    height: 10px;
-    border-radius: 5px;
-    background-color: #fafafa;
-    top: 20px;
-    left: 20px;
-    opacity: 0.5;
-    transition: width 0.3s;
-  }
-
-  &:hover {
-    filter: brightness(110%);
-
-    &::before {
-      width: 60%;
-      opacity: 1;
-    }
-  }
-
-  @media (max-width: 809px) {
-    flex-grow: 1;
-  }
-`;
-
-const ProjectCardTitle = styled.div`
-  width: 100%;
-  text-align: right;
-  color: #2c4859;
-  color: #fafafa;
-  font-weight: 600;
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-  font-size: 18px;
-`;
-
 const ErrorText = styled.div`
   display: flex;
   justify-content: center;
@@ -164,57 +68,60 @@ const ErrorText = styled.div`
 const ChatRoomWrapper = styled.div`
   position: absolute;
   z-index: 20;
-  right: 20px;
+  right: 12px;
   bottom: 0;
-  width: 340px;
-  height: 450px;
+  width: min(340px, calc(100vw - 24px));
+  height: min(480px, calc(100dvh - 80px));
   border-top-left-radius: 10px;
   border-top-right-radius: 10px;
   display: flex;
   flex-direction: column;
   overflow: hidden;
-  background-color: #f2f2f2;
+  background-color: var(--panel);
   box-shadow: 6px -6px 20px rgba(0, 0, 0, 0.35);
 `;
 
 const ChatRoomHeader = styled.div`
-  min-height: 40px;
-  background-color: #2c4859;
-  font-size: 20px;
-  line-height: 40px;
-  padding: 0px 10px;
-  color: #f2f2f2;
+  min-height: 48px;
+  background: var(--accent);
+  font-size: var(--text-title);
+  font-weight: 600;
+  line-height: 48px;
+  padding: 0 48px 0 16px;
+  color: var(--on-accent);
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
-  cursor: default;
 `;
 
 const MessageArea = styled.div`
   overflow-y: auto;
-  flex-grow: 1;
-  padding: 5px 10px;
+  flex: 1;
+  padding: 12px 16px;
+  > button { display: block; margin: 0 auto 16px; font-size: var(--text-small); }
 `;
 
 const MessageInputForm = styled.form`
-  width: 100%;
-  position: relative;
-  top: 0px;
-  background-color: #ddd;
+  padding: 12px;
+  border-top: 1px solid var(--line);
 `;
 
 const MessageInputWrapper = styled.div`
-  height: 30px;
   display: flex;
-  height: 40px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  &:focus-within { outline: 2px solid var(--accent); }
 `;
 
 const MessageInput = styled.input`
-  outline: none;
-  padding: 0px 10px;
-  flex-grow: 1;
+  padding: 0 12px;
+  min-width: 0;
+  flex: 1;
+  font-size: var(--text-body);
   border: none;
-  background-color: transparent;
+  background: transparent;
+  &:focus-visible { outline: none; }
 `;
 
 const MessageButton = styled.button`
@@ -226,6 +133,7 @@ const MessageButton = styled.button`
 `;
 
 const SendIcon = styled(sendIcon)`
+  fill: var(--accent);
   width: 25px;
   height: 25px;
 `;
@@ -234,12 +142,12 @@ const CloseButton = styled(closeIcon)`
   width: 26px;
   height: 26px;
   position: absolute;
-  top: 5px;
-  right: 5px;
+  top: 11px;
+  right: 12px;
   cursor: pointer;
 
   path {
-    fill: #999;
+    fill: var(--on-accent);
   }
 
   &:hover {
@@ -248,119 +156,59 @@ const CloseButton = styled(closeIcon)`
 `;
 
 const MemberContainer = styled.div`
-  display: flex;
-  flex-direction: column;
-  width: 100%;
-  padding: 20px 50px;
-  align-items: center;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  padding: 0 clamp(20px, 4vw, 60px) 32px;
+  width: min(100%, 960px);
 `;
 
 const MemberForm = styled.form`
   display: flex;
-  gap: 10px;
-  margin: 15px;
-  width: 80%;
-
-  @media (max-width: 900px) {
-    width: 100%;
-  }
-
-  @media (max-width: 600px) {
-    flex-direction: column;
-    align-items: center;
-  }
+  gap: 12px;
+  margin-bottom: 16px;
+  @media (max-width: 600px) { flex-direction: column; }
 `;
 
-const MemberInput = styled.input`
-  margin: 0;
-  font-size: 20px;
-  line-height: 40px;
-  height: 40px;
-  border-radius: 20px;
-  padding: 0px 20px;
-  border: 1px solid #ccc;
-  flex-grow: 1;
-
-  @media (max-width: 900px) {
-    width: 100%;
-  }
-`;
-
-const MemberButton = styled.button`
-  color: #fff;
-  background-color: #658da6;
-  border: none;
-  margin: 10px;
-  font-size: 16px;
-  width: 120px;
-  border-radius: 5px;
-  margin: 0;
-  padding: 5px;
-  font-weight: 600;
-  flex-shrink: 0;
-  cursor: pointer;
-
-  &:hover {
-    filter: brightness(110%);
-  }
-
-  @media (max-width: 600px) {
-    width: 100%;
-  }
+const MemberInput = styled(TextField)`
+  flex: 1;
+  min-height: 40px;
 `;
 
 const MemberWrapper = styled.div`
-  display: flex;
+  display: grid;
   align-items: center;
-  width: 80%;
-  gap: 10px;
-  padding: 20px;
-  border-bottom: 1px #658da6 solid;
-
-  &:hover {
-    background-color: #eee;
-  }
-
-  @media (max-width: 900px) {
-    width: 100%;
-  }
-
-  @media (max-width: 600px) {
-    flex-wrap: wrap;
-    gap: 0px;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr) 76px 20px;
+  gap: 12px;
+  padding: 16px 0;
+  border-bottom: 1px solid var(--line);
+  @media (max-width: 960px) {
+    grid-template-columns: minmax(0, 1fr) auto 20px;
+    gap: 8px;
   }
 `;
 
 const MemberName = styled.div`
-  font-size: 22px;
+  font-size: 15px;
   line-height: 22px;
-  width: 150px;
-  color: #1d3240;
-
-  @media (max-width: 600px) {
-    width: 100%;
-  }
+  font-weight: 600;
+  overflow-wrap: anywhere;
 `;
 
-const MemberEmail = styled.div`
-  flex-grow: 1;
-  font-size: 16px;
-  line-height: 22px;
-  color: #658da6;
-
-  @media (max-width: 600px) {
-    width: 100%;
-  }
+const MemberID = styled.div`
+  font: var(--text-small)/1.5 var(--mono);
+  color: var(--muted);
+  overflow-wrap: anywhere;
+  @media (max-width: 960px) { grid-area: 2 / 1 / 3 / -1; }
 `;
 
 const MemberType = styled.div`
-  font-size: 16px;
-  line-height: 22px;
-  color: #1d3240;
-
-  @media (max-width: 600px) {
-    width: 100%;
-  }
+  font-size: var(--text-small);
+  font-weight: 600;
+  color: var(--accent);
+  background: var(--tint);
+  border-radius: 8px;
+  text-align: center;
+  padding: 4px 8px;
 `;
 
 const DeleteIcon = styled(deleteIcon)`
@@ -369,19 +217,19 @@ const DeleteIcon = styled(deleteIcon)`
   cursor: pointer;
 
   ellipse {
-    fill: #ccc;
+    fill: var(--muted);
   }
 
   path {
-    fill: #ccc;
+    fill: var(--muted);
   }
 
   &:hover {
     ellipse {
-      fill: #555;
+      fill: var(--ink);
     }
     path {
-      fill: #555;
+      fill: var(--ink);
     }
   }
 `;
@@ -645,12 +493,12 @@ const Workspace = () => {
     return (
       <>
         {isExist && isPermission && (
-          <ProjectCardWrapper>
+          <Grid>
             <NewProject onSubmit={newProjectHandler} />
             {projects.length > 0 &&
               projects.map((project) => {
                 return (
-                  <ProjectCard
+                  <Tile
                     key={project.id}
                     onClick={() => {
                       navigate(
@@ -658,11 +506,11 @@ const Workspace = () => {
                       );
                     }}
                   >
-                    <ProjectCardTitle>{project.title}</ProjectCardTitle>
-                  </ProjectCard>
+                    <TileTitle>{project.title}</TileTitle>
+                  </Tile>
                 );
               })}
-          </ProjectCardWrapper>
+          </Grid>
         )}
         {isExist === false && <ErrorText>workspace is not exist.</ErrorText>}
         {isExist && !isPermission && (
@@ -694,13 +542,13 @@ const Workspace = () => {
                   required
                   ref={memberRef}
                 />
-                <MemberButton>Add member</MemberButton>
+                <PrimaryButton>Add member</PrimaryButton>
               </MemberForm>}
               {displayMember.map((member, index) => {
                 return (
                   <MemberWrapper key={`member-${index + 1}`}>
                     <MemberName>{member?.displayName}</MemberName>
-                    <MemberEmail>{member?.uid}</MemberEmail>
+                    <MemberID>{member?.uid}</MemberID>
                     <MemberType>
                       {member?.uid === ownerID ? "Owner" : "Member"}
                     </MemberType>
@@ -742,9 +590,9 @@ const Workspace = () => {
         />
         <MessageArea>
           {chatError && <p role="alert">Chat could not be loaded. Check your access or connection and reload.</p>}
-          {hasOlder && <button disabled={loadingOlder} onClick={loadOlder}>
+          {hasOlder && <ActionButton disabled={loadingOlder} onClick={loadOlder}>
             {loadingOlder ? "Loading..." : "Load older messages"}
-          </button>}
+          </ActionButton>}
           {messages.length > 0 &&
             messages.map(({ userID, id, message, time }) => {
               const index = membersInfo.findIndex(
@@ -773,7 +621,7 @@ const Workspace = () => {
               placeholder="Type a message..."
               maxLength={5000}
             />
-            <MessageButton>
+            <MessageButton aria-label="Send message">
               <SendIcon />
             </MessageButton>
           </MessageInputWrapper>

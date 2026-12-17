@@ -1,28 +1,13 @@
 import styled from "styled-components";
-import tagsIcon from "../../../../assets/tags-svgrepo-com.svg?react";
 
-const TagsContainer = styled.div`
-  margin: 0px 10px;
-`;
-
-const TagTitleWrapper = styled.div`
-  display: flex;
-  align-items: center;
-`;
-
-const TagTitle = styled.div`
-  font-size: 16px;
-  font-weight: 900;
-`;
-
-const TagList = styled.div`
+const TagList = styled.span`
   display: flex;
   flex-wrap: wrap;
-  gap: 5px;
-  margin: 5px 0px;
+  min-width: 0;
+  gap: 8px;
 `;
 
-const TagWrapper = styled.div<{ colorCode: string }>`
+const TagWrapper = styled.span<{ colorCode: string }>`
   position: relative;
   z-index: 1;
   display: flex;
@@ -30,11 +15,11 @@ const TagWrapper = styled.div<{ colorCode: string }>`
   align-items: center;
   width: fit-content;
   min-width: 60px;
-  max-width: 220px;
+  max-width: 100%;
   white-space: nowrap;
   text-overflow: ellipsis;
-  height: 20px;
-  padding: 2px 5px;
+  height: 26px;
+  padding: 4px 8px;
   border-radius: 5px;
   cursor: pointer;
 
@@ -44,7 +29,7 @@ const TagWrapper = styled.div<{ colorCode: string }>`
     left: 0px;
     width: 100%;
     border-radius: 5px;
-    height: 20px;
+    height: 26px;
     background-color: ${(props) => props.colorCode};
     z-index: -1;
     opacity: 0.4;
@@ -57,7 +42,7 @@ const TagWrapper = styled.div<{ colorCode: string }>`
   }
 `;
 
-const TagPoint = styled.div<{ colorCode: string }>`
+const TagPoint = styled.span<{ colorCode: string }>`
   width: 10px;
   height: 10px;
   border-radius: 50%;
@@ -66,21 +51,11 @@ const TagPoint = styled.div<{ colorCode: string }>`
   flex-shrink: 0;
 `;
 
-const Tag = styled.div`
+const Tag = styled.span`
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
-  font-size: 14px;
-`;
-
-const TagsIcon = styled(tagsIcon)`
-  height: 20px;
-  width: 20px;
-  margin: 0px 3px;
-
-  path {
-    fill: #333;
-  }
+  font-size: var(--text-small);
 `;
 
 interface Props {
@@ -89,27 +64,17 @@ interface Props {
 }
 
 const Tags: React.FC<Props> = ({ tagsIDs, tags }) => {
+  const selected = tags?.filter(tag => tagsIDs?.includes(tag.id));
+  if (!selected?.length) return <>Add tags</>;
   return (
-    <TagsContainer>
-      <TagTitleWrapper>
-        <TagsIcon />
-        <TagTitle>Tags:</TagTitle>
-      </TagTitleWrapper>
-      <TagList>
-        {tagsIDs &&
-          tags &&
-          tags.map((tag) => {
-            if (tagsIDs?.includes(tag.id)) {
-              return (
-                <TagWrapper key={tag.id} colorCode={tag.colorCode}>
-                  <TagPoint colorCode={tag.colorCode} />
-                  <Tag>{tag.title}</Tag>
-                </TagWrapper>
-              );
-            }
-          })}
-      </TagList>
-    </TagsContainer>
+    <TagList>
+      {selected.map(tag => (
+        <TagWrapper key={tag.id} colorCode={tag.colorCode}>
+          <TagPoint colorCode={tag.colorCode} />
+          <Tag>{tag.title}</Tag>
+        </TagWrapper>
+      ))}
+    </TagList>
   );
 };
 

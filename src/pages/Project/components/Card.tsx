@@ -1,11 +1,11 @@
 import { useNavigate, useParams } from "react-router";
 import styled from "styled-components";
-import descriptionIcon from "../../../assets/text-description-svgrepo-com.svg?react";
-import todoIcon from "../../../assets/checkbox-svgrepo-com.svg?react";
+import { CardIcon } from "../../../components/CardIcon";
 import { CardInterface, MemberInterface } from "../../../types";
 import { useCurrentTime } from "../../../utils/useCurrentTime";
 
 interface IsDraggingProps {
+  $stripe?: string;
   $isDragging: boolean;
   $draggingUser: string;
 }
@@ -13,16 +13,32 @@ interface IsDraggingProps {
 const Container = styled.div<IsDraggingProps>`
   position: relative;
   z-index: 9;
-  width: 260px;
-  min-height: 60px;
-  margin: 10px 5px;
-  background-color: #fff;
-  border-radius: 5px;
-  padding: 3px 10px;
+  width: 100%;
+  display: grid;
+  gap: 8px;
+  margin: 12px 0;
+  background-color: var(--surface);
+  border-radius: 10px;
+  padding: 16px;
+  @media (max-height: 500px) and (orientation: landscape) {
+    min-height: 0;
+    margin: 4px 0;
+    padding: 6px 12px;
+  }
   font-size: 16px;
   font-weight: 400;
   line-height: 20px;
-  box-shadow: 1px 1px 6px rgba(0, 0, 0, 0.25);
+  box-shadow: var(--shadow);
+  border: 1px solid var(--line);
+  &:hover { border-color: var(--edge); }
+  &::after {
+    content: "";
+    position: absolute;
+    inset: -1px;
+    border-radius: inherit;
+    border-left: 4px solid ${p => p.$stripe ?? "transparent"};
+    pointer-events: none;
+  }
   outline: ${(props) => (props.$isDragging ? "2px solid blue" : "none")};
 
   &::before {
@@ -38,149 +54,61 @@ const Container = styled.div<IsDraggingProps>`
   }
 `;
 
-const Wrapper = styled.div`
+const Row = styled.div`
   display: flex;
-  flex-direction: column;
-  overflow: hidden;
-`;
-
-const TitleWrapper = styled.div`
-  margin: 5px 0px;
-  font-size: 16px;
-  font-weight: 600;
-  word-wrap: break-word;
-  hyphens: auto;
-`;
-
-const DescriptionIcon = styled(descriptionIcon)`
-  width: 16px;
-  height: 16px;
-  margin: 5px 0px;
-  path {
-    fill: #828282;
-  }
-`;
-
-const TimeWrapper = styled.div<{ colorCode: string }>`
-  background-color: ${(props) => props.colorCode};
-  width: fit-content;
-  padding: 1px 5px;
-  height: 20px;
-  font-size: 12px;
-  font-weight: 700;
-  line-height: 20px;
-  border-radius: 5px;
-  margin: 5px 0px;
-`;
-
-const TagsContainer = styled.div`
-  display: flex;
-  flex-wrap: wrap;
-  gap: 5px 10px;
-  margin: 5px 0px;
-`;
-
-const TagWrapper = styled.div<{ colorCode: string }>`
-  position: relative;
-  z-index: 1;
-  display: flex;
-  flex-wrap: nowrap;
   align-items: center;
-  width: fit-content;
-  min-width: 60px;
-  max-width: 220px;
-  height: 16px;
-  padding: 2px 5px;
-  border-radius: 5px;
-  cursor: pointer;
-
-  &::before {
-    position: absolute;
-    content: "";
-    left: 0px;
-    width: 100%;
-    border-radius: 5px;
-    height: 16px;
-    background-color: ${(props) => props.colorCode};
-    z-index: -1;
-    opacity: 0.4;
-  }
-
-  &:hover {
-    &::before {
-      opacity: 0.7;
-    }
-  }
+  gap: 8px;
+  min-width: 0;
+  color: var(--muted);
+  font-size: var(--text-small);
+  &:empty { display: none; }
+  svg { flex: none; }
 `;
 
-const TagPoint = styled.div<{ colorCode: string }>`
-  width: 10px;
-  height: 10px;
-  border-radius: 50%;
-  background-color: ${(props) => props.colorCode};
-  margin-right: 10px;
-  flex-shrink: 0;
+const Title = styled.div`
+  flex: 1;
+  color: var(--ink);
+  font: 600 var(--text-title)/1.45 system-ui, "Microsoft JhengHei", sans-serif;
+  overflow-wrap: anywhere;
 `;
 
-const Tag = styled.div`
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-  font-size: 10px;
-`;
-
-const OwnerContainer = styled.div`
+const Owners = styled.div`
   display: flex;
-  justify-content: flex-end;
-  margin-bottom: 5px;
-  margin-right: 5px;
+  padding-right: 5px;
+  &:empty { display: none; }
 `;
 
-const OwnerWrapper = styled.div<{ $background?: string }>`
-  background-color: ${(props) => (props.$background ? "#fff" : "#c5cae9")};
-  padding: 5px;
+const Avatar = styled.div<{ $photo?: string }>`
+  display: grid;
+  place-items: center;
   width: 26px;
   height: 26px;
   border-radius: 50%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background-image: ${(props) => `url(${props.$background})`};
-  background-size: cover;
+  background: var(--tint) center / cover;
+  background-image: ${p => p.$photo ? `url("${p.$photo}")` : "none"};
+  color: var(--accent);
+  font-weight: 600;
   margin-right: -5px;
-  outline: 2px solid #fff;
+  outline: 2px solid var(--surface);
 `;
 
-const ConditionWrapper = styled.div`
-  display: flex;
-  align-items: flex-end;
+const Tag = styled.span<{ $color: string }>`
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: color-mix(in srgb, ${p => p.$color} 38%, var(--ink));
+  font-weight: 600;
 `;
 
-const ConditionGroupWrapper = styled.div`
-  display: flex;
-  align-items: center;
-  flex-grow: 1;
-  gap: 8px;
+const Details = styled(Row)`
+  flex-wrap: wrap;
+  gap: 4px 8px;
 `;
 
-const TodoWrapper = styled.div`
-  display: flex;
-  align-items: center;
-  gap: 2px;
-`;
-
-const TodoIcon = styled(todoIcon)<{ $isAllDone: boolean }>`
-  width: 12px;
-  height: 12px;
-  margin: 5px 0px;
-  path {
-    fill: ${(props) => (props.$isAllDone ? "#008000" : "#828282")};
-  }
-`;
-
-const TodoText = styled.div<{ $isAllDone: boolean }>`
-  font-size: 12px;
-  color: ${(props) => (props.$isAllDone ? "#008000" : "#828282")};
+const Summary = styled(Row)`
+  margin-left: auto;
+  gap: 5px;
 `;
 
 interface Props {
@@ -191,113 +119,23 @@ interface Props {
 }
 
 const Card: React.FC<Props> = ({ cardInfo, tags, members, draggingCards }) => {
-  const deadline = cardInfo.time?.deadline;
+  const { time, complete, todo = [] } = cardInfo;
   const now = useCurrentTime();
-  const timeLabelColor = cardInfo.complete
-    ? "rgba(139, 195, 74, 0.5)"
-    : deadline && deadline < now ? "rgba(239, 83, 80, 0.9)" : "rgba(253, 216, 53, 0.9)";
+  const selected = tags?.filter(tag => cardInfo.tagsIDs?.includes(tag.id)) ?? [];
+  const owners = cardInfo.owner?.flatMap(id => members.find(member => member.uid === id) ?? []) ?? [];
+  const done = todo.filter(item => item.isDone).length;
   const dragging = draggingCards?.find(card => card.cardID === cardInfo.id);
   const navigate = useNavigate();
   const { workspaceID, projectID } = useParams();
 
-  const renderTime = () => {
-    if (cardInfo.time?.start && cardInfo.time?.deadline) {
-      const startDate = new Date(cardInfo.time.start);
-      const startMonth = startDate.getMonth();
-      const startDay = startDate.getDate();
-
-      const deadlineDate = new Date(cardInfo.time?.deadline);
-      const deadlineMonth = deadlineDate.getMonth();
-      const deadlineDay = deadlineDate.getDate();
-      return (
-        <TimeWrapper colorCode={timeLabelColor}>{`${
-          startMonth + 1
-        }/${startDay} - ${deadlineMonth + 1}/${deadlineDay}`}</TimeWrapper>
-      );
-    }
-  };
-
-  const renderTagsCollection = () => {
-    if (!cardInfo.tagsIDs || cardInfo.tagsIDs.length === 0) {
-      return null;
-    }
-
-    return (
-      <TagsContainer>
-        {cardInfo.tagsIDs &&
-          tags &&
-          tags.map((tag) => {
-            if (cardInfo.tagsIDs?.includes(tag.id)) {
-              return (
-                <TagWrapper key={tag.id} colorCode={tag.colorCode}>
-                  <TagPoint colorCode={tag.colorCode} />
-                  <Tag>{tag.title}</Tag>
-                </TagWrapper>
-              );
-            }
-          })}
-      </TagsContainer>
-    );
-  };
-
-  const renderOwnerList = () => {
-    const displayOwner = cardInfo.owner
-      ?.map((owner) => {
-        const curOwner = members.find((member) => member.uid === owner);
-        if (curOwner) {
-          return curOwner;
-        }
-      })
-      .filter((owner) => owner !== undefined);
-
-    return (
-      <OwnerContainer>
-        {displayOwner &&
-          displayOwner.map((owner, index) => {
-            if (owner && owner.photoURL && index < 2) {
-              return (
-                <OwnerWrapper key={owner.uid} $background={owner.photoURL} />
-              );
-            } else if (owner && !owner.photoURL && index < 2) {
-              return (
-                <OwnerWrapper key={owner.uid}>
-                  {owner.displayName.charAt(0)}
-                </OwnerWrapper>
-              );
-            } else if (owner && index === 2) {
-              return (
-                <OwnerWrapper key={owner.uid}>
-                  {`${displayOwner.length - index}+`}
-                </OwnerWrapper>
-              );
-            }
-          })}
-      </OwnerContainer>
-    );
-  };
-
-  const renderTodoList = () => {
-    if (!cardInfo.todo || cardInfo.todo?.length === 0) {
-      return null;
-    }
-    const total = cardInfo.todo.length;
-    let done = 0;
-    cardInfo.todo.forEach((task) => {
-      if (task.isDone) {
-        done += 1;
-      }
-    });
-
-    return (
-      <TodoWrapper>
-        <TodoIcon $isAllDone={total === done} />
-        <TodoText $isAllDone={total === done}>{`${done}/${total}`}</TodoText>
-      </TodoWrapper>
-    );
+  const date = (value: number) => {
+    const day = new Date(value);
+    return `${day.getMonth() + 1}/${day.getDate()}`;
   };
 
   return (
     <Container
+      $stripe={selected[0]?.colorCode}
       $isDragging={Boolean(dragging)}
       $draggingUser={dragging?.displayName ?? ""}
       onClick={() => {
@@ -306,18 +144,32 @@ const Card: React.FC<Props> = ({ cardInfo, tags, members, draggingCards }) => {
         );
       }}
     >
-      <Wrapper>
-        {cardInfo.tagsIDs && tags && renderTagsCollection()}
-        <TitleWrapper>{cardInfo.title}</TitleWrapper>
-        <ConditionWrapper>
-          <ConditionGroupWrapper>
-            {cardInfo.time?.start && cardInfo.time?.deadline && renderTime()}
-            {cardInfo.description && <DescriptionIcon />}
-            {cardInfo.todo && renderTodoList()}
-          </ConditionGroupWrapper>
-          {cardInfo.owner && renderOwnerList()}
-        </ConditionWrapper>
-      </Wrapper>
+      <Row>
+        {complete && <span role="img" aria-label="Completed" style={{ color: "var(--accent)" }}><CardIcon name="check" /></span>}
+        <Title>{cardInfo.title}</Title>
+        <Owners>
+          {owners.slice(0, 2).map(owner => (
+            <Avatar key={owner.uid} $photo={owner.photoURL} title={owner.displayName}>
+              {!owner.photoURL && owner.displayName.charAt(0)}
+            </Avatar>
+          ))}
+          {owners.length > 2 && <Avatar>+{owners.length - 2}</Avatar>}
+        </Owners>
+      </Row>
+      <Details>
+        {selected.map(tag => <Tag key={tag.id} $color={tag.colorCode} title={tag.title}>{tag.title}</Tag>)}
+        {time?.start !== undefined && time.deadline !== undefined && (
+          <span style={{ color: complete ? "var(--accent)" : time.deadline < now ? "var(--error)" : undefined }}>
+            {selected.length > 0 && "· "}{date(time.start)} – {date(time.deadline)}
+          </span>
+        )}
+        {(cardInfo.description || todo.length > 0) && (
+          <Summary>
+            {cardInfo.description && <CardIcon name="description" />}
+            {todo.length > 0 && <><CardIcon name="todo" />{done}/{todo.length}</>}
+          </Summary>
+        )}
+      </Details>
     </Container>
   );
 };

@@ -6,7 +6,7 @@ import { ListInterface } from "../../../../types";
 import { useCurrentTime } from "../../../../utils/useCurrentTime";
 
 const ErrorText = styled.div`
-  width: 460px;
+  width: 100%;
   padding: 20px 30px;
   font-size: 16px;
 `;
@@ -19,7 +19,6 @@ const DUMMY_DATA = [
 ];
 
 const CHART_SIZE = {
-  width: 460,
   height: 300,
   innerRadius: 60,
   outerRadius: 100,
@@ -40,6 +39,19 @@ const renderActiveShape = (props: PieSectorShapeProps) => {
     percent = 0,
     value,
   } = props;
+  if (cx < 230) {
+    return (
+      <g>
+        <Sector cx={cx} cy={cy} innerRadius={innerRadius} outerRadius={outerRadius}
+          startAngle={startAngle} endAngle={endAngle} fill={fill} />
+        <text x={cx} y={cy - 14} textAnchor="middle" fill="var(--ink)" fontSize={14}>{name}</text>
+        <text x={cx} y={cy + 6} textAnchor="middle" fill="var(--ink)" fontSize={14}>{value} Card</text>
+        <text x={cx} y={cy + 26} textAnchor="middle" fill="var(--muted)" fontSize={13}>
+          {(percent * 100).toFixed(2)}%
+        </text>
+      </g>
+    );
+  }
   const sin = Math.sin(-RADIAN * midAngle);
   const cos = Math.cos(-RADIAN * midAngle);
   const sx = cx + (outerRadius + 10) * cos;
@@ -83,14 +95,14 @@ const renderActiveShape = (props: PieSectorShapeProps) => {
         x={ex + (cos >= 0 ? 1 : -1) * 12}
         y={ey}
         textAnchor={textAnchor}
-        fill="#333"
+        fill="var(--ink)"
       >{`${value} Card`}</text>
       <text
         x={ex + (cos >= 0 ? 1 : -1) * 12}
         y={ey}
         dy={18}
         textAnchor={textAnchor}
-        fill="#999"
+        fill="var(--muted)"
       >
         {`(${(percent * 100).toFixed(2)}%)`}
       </text>
@@ -99,10 +111,11 @@ const renderActiveShape = (props: PieSectorShapeProps) => {
 };
 
 interface Props {
+  width?: number;
   lists: ListInterface[];
 }
 
-const TaskDistribution: React.FC<Props> = ({ lists }) => {
+const TaskDistribution: React.FC<Props> = ({ width = 460, lists }) => {
   const now = useCurrentTime();
   const [activeIndex, setActiveIndex] = useState<number>(0);
 
@@ -144,7 +157,7 @@ const TaskDistribution: React.FC<Props> = ({ lists }) => {
   }
 
   return (
-    <PieChart width={CHART_SIZE.width} height={CHART_SIZE.height}>
+    <PieChart width={width} height={CHART_SIZE.height}>
       <Pie
         shape={(sector) => sector.index === activeIndex ? renderActiveShape(sector) : <Sector {...sector} />}
         data={data}

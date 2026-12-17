@@ -1,3 +1,5 @@
+import { ActionButton } from "../../components/Controls";
+import BoardProgress from "./components/BoardProgress";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type Dispatch, type SetStateAction } from "react";
 import {
   useNavigate,
@@ -14,7 +16,7 @@ import { useAuth } from "../../contexts/AuthContext";
 import { BoardAction, applyBoardAction } from "./boardActions";
 import { updateProjectLists } from "./updateProjectLists";
 import { observeBoard, upgradeBoardCards } from "./projectCards";
-import { prepareBoardDrag } from "./boardDrag";
+import { createDropBuffer, prepareBoardDrag } from "./boardDrag";
 import { boardDragSensors, DragInProgressContext } from "./boardDragSensors";
 import { FinishDrag, startBoardDrag } from "./saveBoardDrag";
 import CardDetail from "./components/detail/CardDetail";
@@ -49,9 +51,12 @@ const Container = styled.div`
 `;
 
 const BorderWrapper = styled.div<{ isShowSidebar: boolean }>`
-  height: calc(100vh - 70px);
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  height: calc(100dvh - 70px);
   flex-grow: 1;
-  margin-left: ${(props) => (props.isShowSidebar ? "260px" : "30px")};
+  margin-left: ${(props) => (props.isShowSidebar ? "80px" : "30px")};
   transition: margin 0.3s;
   overflow: hidden;
 
@@ -60,43 +65,82 @@ const BorderWrapper = styled.div<{ isShowSidebar: boolean }>`
   }
 `;
 
-const SubNavbar = styled.div<{ isShowSidebar: boolean }>`
-  width: ${(props) =>
-    props.isShowSidebar ? "calc(100vw - 260px)" : "calc(100% - 30px)"};
-  height: 40px;
-  padding: 0px 40px;
+const Overview = styled.div`
   display: flex;
   align-items: center;
   justify-content: space-between;
-  position: fixed;
-  background-color: #fff;
-  z-index: 9;
-  transition: width 0.3s;
-  gap: 20px;
-  min-width: 360px;
-
-  @media (max-width: 808px) {
-    width: 100%;
+  padding: 20px 24px;
+  gap: 16px;
+  border-bottom: 1px solid var(--line);
+  @media (max-width: 808px) { padding: 16px; }
+  @media (max-width: 620px) { flex-wrap: wrap; gap: 8px; }
+  @media (max-height: 500px) and (orientation: landscape) {
+    padding: 4px 16px;
+    flex-wrap: nowrap;
+    h1 { flex: 1; font-size: 20px; white-space: nowrap; text-overflow: ellipsis; overflow: hidden; }
   }
 `;
 
-const TitleWrapper = styled.div`
-  font-size: 20px;
-  font-weight: bolder;
-  flex-grow: 1;
+const SubNavbar = styled.div`
+  flex: none;
+  padding: 12px 24px;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  background: var(--canvas);
+  border-bottom: 1px solid var(--line);
+  gap: 8px 16px;
+  position: relative;
+  z-index: 10;
+
+  > button { font-size: var(--text-small); }
+
+  @media (max-width: 808px) {
+    padding: 12px 16px;
+    gap: 8px;
+    justify-content: space-between;
+  }
+  @media (max-height: 500px) and (orientation: landscape) {
+    padding: 2px 16px;
+  }
+`;
+
+const TitleWrapper = styled.h1`
+  font-size: var(--page-title);
+  line-height: 1.25;
+  max-height: 20dvh;
+  overflow: auto;
+  margin: 0;
+  letter-spacing: -0.03em;
+  flex: 1;
+  overflow-wrap: anywhere;
+
+  @media (max-width: 808px) {
+    flex-basis: 100%;
+    font-size: 24px;
+  }
 `;
 
 const Wrapper = styled.div`
-  margin-top: 40px;
-  width: 100%;
+  flex: 1;
+  min-height: 0;
 `;
 
 const ListWrapper = styled.div`
-  padding: 10px 20px 10px 20px;
+  /* Keep drag surfaces non-selectable even while a save disables the handles. */
+  -webkit-user-select: none;
+  user-select: none;
+  input, textarea, [contenteditable="true"] {
+    -webkit-user-select: text;
+    user-select: text;
+  }
+
+  padding: 24px;
+  @media (max-width: 808px) { padding: 16px 8px; }
+  @media (max-height: 500px) and (orientation: landscape) { padding: 4px 8px; }
   display: flex;
-  /* width: fit-content; */
   overflow: auto;
-  height: calc(100vh - 70px - 40px);
+  height: 100%;
 `;
 
 const ErrorText = styled.div`
@@ -116,6 +160,7 @@ const ProjectBoard = ({ currentUser, response, isShowSidebar, setIsShowSidebar }
   const [boardExists, setBoardExists] = useState<boolean>();
   const [boardError, setBoardError] = useState<{ projectID: string; text: string }>();
   const [lists, setLists] = useState<ListInterface[]>([]);
+  const [dropBuffer] = useState(createDropBuffer);
   const latestListsRef = useRef<ListInterface[]>([]);
   const activeDragRef = useRef<{ id: string; visible: ListInterface[]; finish: FinishDrag; ending?: boolean }>();
   const [project, setProject] =
@@ -178,17 +223,21 @@ const ProjectBoard = ({ currentUser, response, isShowSidebar, setIsShowSidebar }
     if (!drag || drag.ending || drag.id !== result.draggableId) return;
     drag.ending = true;
     const move = prepareBoardDrag(drag.visible, result);
+    const before = latestListsRef.current;
     if (move) {
       if (result.mode === "SNAP" && result.destination) {
         keyboardDropRef.current = { id: drag.id, destination: result.destination.droppableId };
       }
-      const optimisticLists = move(latestListsRef.current);
+      const optimisticLists = move(before);
       if (optimisticLists) setLists(optimisticLists);
       setIsLoading(true);
     }
 
     try {
       await drag.finish(move ?? undefined);
+      if (move && activeDragRef.current === drag) {
+        latestListsRef.current = dropBuffer.saved(before, move, latestListsRef.current);
+      }
     } catch (error) {
       if (keyboardDropRef.current?.id === drag.id) {
         keyboardDropRef.current = { id: drag.id, destination: result.source.droppableId };
@@ -272,7 +321,7 @@ const ProjectBoard = ({ currentUser, response, isShowSidebar, setIsShowSidebar }
       if (!active) return;
       setBoardExists(Boolean(newProject));
       setProject(newProject && { ...newProject, id: projectID });
-      latestListsRef.current = newProject?.lists ?? [];
+      latestListsRef.current = dropBuffer.receive(newProject?.lists ?? []);
       if (!activeDragRef.current) setLists(latestListsRef.current);
     }, error => {
       if (!active) return;
@@ -291,7 +340,7 @@ const ProjectBoard = ({ currentUser, response, isShowSidebar, setIsShowSidebar }
       stopActiveDrag();
       unsubscribe();
     };
-  }, [canAccess, projectID]);
+  }, [canAccess, projectID, dropBuffer]);
 
   const renderProjectBoard = () => {
     return (
@@ -385,21 +434,24 @@ const ProjectBoard = ({ currentUser, response, isShowSidebar, setIsShowSidebar }
               setIsShowSidebar((prevIsShowSidebar) => !prevIsShowSidebar);
             }}
           />
-          <SidebarButton
+          <SidebarButton compact
             isShowSidebar={isShowSidebar}
             setIsShowSidebar={setIsShowSidebar}
           />
           <BorderWrapper ref={boardRootRef} isShowSidebar={isShowSidebar}>
-            <SubNavbar isShowSidebar={isShowSidebar}>
+            <Overview>
               <TitleWrapper>
                 {isPermission && project?.id === projectID && project?.title}
               </TitleWrapper>
+              {isPermission && project?.id === projectID && <BoardProgress lists={lists} />}
+            </Overview>
+            <SubNavbar>
               <CardFilter keyword={keyword} setKeyword={setKeyword} />
               <WorkspaceMembers members={isPermission ? members : []} />
               {isPermission && project && !project.cardIds && response?.owner === currentUser?.uid && (
-                <button type="button" disabled={upgrading} onClick={upgradeCards}>
+                <ActionButton type="button" disabled={upgrading} onClick={upgradeCards}>
                   {upgrading ? "Upgrading cards…" : "Upgrade card storage"}
-                </button>
+                </ActionButton>
               )}
             </SubNavbar>
             <DragInProgressContext.Provider value={isDragInProgress}>

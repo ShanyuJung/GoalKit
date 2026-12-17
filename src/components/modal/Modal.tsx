@@ -9,37 +9,22 @@ const Backdrop = styled.div`
   width: 100%;
   height: 100vh;
   z-index: 80;
-  background-color: rgba(0, 0, 0, 0.75);
+  background-color: #0d1a26a8;
 `;
 
 const ModalOverlay = styled.div`
   position: fixed;
-  top: 15vh;
-  left: calc(50vw - 350px);
-  width: 700px;
-  background-color: #eee;
-  padding: 20px;
-  border-radius: 14px;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
-  z-index: 90;
-  animation: slide-down 300ms ease-out forwards;
-  max-height: 80vh;
+  inset: 0;
+  margin: auto;
+  width: min(800px, calc(100% - 24px));
+  height: fit-content;
+  max-height: calc(100dvh - 40px);
   overflow-y: auto;
-
-  @media (max-width: 808px) {
-    width: 100%;
-    left: 0;
-  }
-  @keyframes slide-down {
-    from {
-      opacity: 0;
-      transform: translateY(-3rem);
-    }
-    to {
-      opacity: 1;
-      transform: translateY(0);
-    }
-  }
+  background: var(--surface);
+  border-radius: 16px;
+  box-shadow: 0 24px 72px #142a3340;
+  z-index: 90;
+  overscroll-behavior: contain;
 `;
 
 const portalElement: HTMLElement | null = document.getElementById("overlays");

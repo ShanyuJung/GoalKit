@@ -1,48 +1,28 @@
+import { SectionTitle } from "./SectionTitle";
+import { PixelCheckbox as Checkbox } from "./PixelCheckbox";
+import { TextField, PrimaryButton } from "../../../../components/Controls";
+import { useState } from "react";
 import styled from "styled-components";
 import { showAlert } from "../../../../utils/showAlert";
-import toDoIcon from "../../../../assets/checkbox-svgrepo-com.svg?react";
-import closeIcon from "../../../../assets/close-svgrepo-com.svg?react";
-
-const Wrapper = styled.div`
-  margin: 10px;
-`;
-
-const TitleWrapper = styled.div`
-  display: flex;
-  align-items: center;
-`;
-
-const ToDoIcon = styled(toDoIcon)`
-  height: 16px;
-  width: 16px;
-  margin: 0px 5px;
-
-  path {
-    fill: #000;
-  }
-`;
-
-const Title = styled.div`
-  font-size: 16px;
-  font-weight: 900;
-`;
+import { CardIcon, IconButton } from "../../../../components/CardIcon";
 
 const ProgressbarWrapper = styled.div`
-  width: 100%;
   display: flex;
   align-items: center;
-  padding: 0px 3px;
+  gap: 12px;
+  margin-bottom: 8px;
 `;
 
 const ProgressbarText = styled.div`
-  font-size: 10px;
+  font: 600 var(--text-small)/20px var(--mono);
+  color: var(--accent);
 `;
 
 const Progressbar = styled.div`
   height: 6px;
   margin: 0px 3px;
   flex-grow: 1;
-  background-color: #ccc;
+  background-color: var(--line);
   border-radius: 3px;
   overflow: hidden;
 `;
@@ -50,7 +30,7 @@ const Progressbar = styled.div`
 const ProgressbarContent = styled.div<{ progress: string }>`
   height: 6px;
   width: ${(props) => props.progress};
-  background-color: #61bd4f;
+  background-color: var(--accent);
   border-radius: 3px;
   transition: width 0.3s;
 `;
@@ -62,49 +42,54 @@ const TodoListWrapper = styled.div`
 
 const TodoWrapper = styled.div`
   display: flex;
+  gap: 10px;
   align-items: center;
-  padding: 0px 10px;
-  &:hover {
-    background-color: #ddd;
-  }
-`;
-
-const TodoCheckbox = styled.input`
-  accent-color: #74992e;
-  border-color: transparent;
+  min-height: 36px;
+  input { margin: 0; }
+  input:checked + label { color: var(--muted); text-decoration: line-through; }
+  &:hover { background: var(--canvas); }
 `;
 
 const TodoLabel = styled.label`
-  padding-left: 10px;
-  font-size: 16px;
-  flex-grow: 1;
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
+  padding-block: 6px;
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  cursor: pointer;
 `;
 
-const CloseButton = styled(closeIcon)`
-  width: 20px;
-  height: 20px;
+const Add = styled.button`
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: auto;
+  color: var(--accent);
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  font-size: var(--text-small);
+  font-weight: 600;
+  padding: 6px 0;
+  svg { color: inherit; }
+`;
 
-  path {
-    fill: #ccc;
-  }
-
-  &:hover {
-    path {
-      fill: #333;
-    }
-  }
+const Form = styled.form`
+  display: grid;
+  gap: 8px;
+  margin-bottom: 12px;
+  grid-template-columns: minmax(0, 1fr) auto;
+  label { grid-column: 1 / -1; font-size: var(--text-small); }
 `;
 
 interface Props {
+  onAdd(title: string): void;
   todo: { title: string; isDone: boolean; id: string }[];
   onCheck: (isChecked: boolean, id: string) => void;
   onDelete: (todoID: string) => void;
 }
 
-const Todo: React.FC<Props> = ({ todo, onCheck, onDelete }) => {
+const Todo: React.FC<Props> = ({ todo, onCheck, onDelete, onAdd }) => {
+  const [adding, setAdding] = useState(false);
 
   const onCheckHandler = (
     event: React.ChangeEvent<HTMLInputElement>,
@@ -133,46 +118,56 @@ const Todo: React.FC<Props> = ({ todo, onCheck, onDelete }) => {
     });
   };
 
-  if (todo.length === 0) {
-    return null;
-  }
-  const progress = Math.round(todo.filter(item => item.isDone === true).length / todo.length * 100);
+  const done = todo.filter(item => item.isDone).length;
+  const progress = todo.length ? Math.round(done / todo.length * 100) : 0;
 
   return (
-    <Wrapper>
-      <TitleWrapper>
-        <ToDoIcon />
-        <Title>To Do List: </Title>
-      </TitleWrapper>
-      <ProgressbarWrapper>
+    <div>
+      <SectionTitle>
+        <CardIcon name="todo" />
+        <span>To Do List</span>
+        <Add aria-label="Add Todo List" aria-expanded={adding} onClick={() => setAdding(!adding)}>
+          <CardIcon name={adding ? "close" : "plus"} />{adding ? "Cancel" : "Add task"}
+        </Add>
+      </SectionTitle>
+      {adding && <Form onSubmit={event => {
+        event.preventDefault();
+        const input = event.currentTarget.elements.namedItem("task") as HTMLInputElement;
+        if (!input.value.trim()) return;
+        onAdd(input.value.trim());
+        input.value = "";
+        input.focus();
+      }}>
+        <label htmlFor="toDoInput">Item name</label>
+        <TextField name="task" id="toDoInput" required autoFocus />
+        <PrimaryButton>Add item</PrimaryButton>
+      </Form>}
+      {todo.length > 0 && <ProgressbarWrapper>
         <ProgressbarText>{`${progress}%`}</ProgressbarText>
         <Progressbar>
           <ProgressbarContent progress={`${progress}%`} />
         </Progressbar>
-      </ProgressbarWrapper>
+      </ProgressbarWrapper>}
       <TodoListWrapper>
         {todo.map(({ id, isDone, title }) => {
           return (
             <TodoWrapper key={id}>
-              <TodoCheckbox
+              <Checkbox
                 id={`todo-${id}`}
-                type="checkbox"
                 checked={isDone}
                 onChange={(e) => {
                   onCheckHandler(e, id);
                 }}
               />
               <TodoLabel htmlFor={`todo-${id}`}>{title}</TodoLabel>
-              <CloseButton
-                onClick={() => {
-                  onDeleteHandler(id);
-                }}
-              />
+              <IconButton aria-label={`Remove ${title}`} onClick={() => onDeleteHandler(id)}>
+                <CardIcon name="close" />
+              </IconButton>
             </TodoWrapper>
           );
         })}
       </TodoListWrapper>
-    </Wrapper>
+    </div>
   );
 };
 

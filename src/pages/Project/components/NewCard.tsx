@@ -1,3 +1,4 @@
+import { PrimaryButton as Button } from "../../../components/Controls";
 import React, { useRef, useState } from "react";
 import { useOnClickOutside } from "../../../utils/hooks";
 import styled from "styled-components";
@@ -5,46 +6,34 @@ import { showAlert } from "../../../utils/showAlert";
 import closeIcon from "../../../assets/close-svgrepo-com.svg?react";
 
 const Wrapper = styled.div`
-  width: 250px;
+  width: 100%;
 `;
 
 const TextArea = styled.textarea<{ isFocused: boolean }>`
   width: 100%;
   resize: none;
   cursor: pointer;
-  font-family: "Poppins", sans-serif;
-  padding: 5px 5px;
-  font-size: 16px;
-  background-color: ${(props) => (props.isFocused ? "#fff" : "transparent")};
-  border-radius: 5px;
-  border-color: ${(props) => (props.isFocused ? "#000" : "transparent")};
+  font-family: inherit;
+  padding: 8px;
+  &::placeholder { color: var(--muted); }
+  font-size: var(--text-body);
+  line-height: 20px;
+  background-color: ${(props) => (props.isFocused ? "var(--surface)" : "transparent")};
+  border-radius: 8px;
+  border-color: ${(props) => (props.isFocused ? "var(--ink)" : "transparent")};
   overflow: hidden;
 
   &:hover {
-    background-color: ${(props) => (props.isFocused ? "#fff" : "#ccc")};
+    background-color: ${(props) => (props.isFocused ? "var(--surface)" : "var(--line)")};
   }
 `;
 
 const ButtonWrapper = styled.div<{ isShow: boolean }>`
   display: ${(props) => (props.isShow ? "flex" : "none")};
-  gap: 10px;
+  gap: 8px;
+  margin-top: 8px;
+  align-items: center;
   justify-content: space-between;
-`;
-
-const Button = styled.button`
-  cursor: pointer;
-  color: #fff;
-  background-color: #0085d1;
-  border: none;
-  font-size: 16px;
-  border-radius: 5px;
-  margin: 0px;
-  padding: 5px;
-  font-weight: 600;
-
-  &:hover {
-    background-color: #0079bf;
-  }
 `;
 
 const CloseButton = styled(closeIcon)`
@@ -52,12 +41,12 @@ const CloseButton = styled(closeIcon)`
   height: 30px;
   cursor: pointer;
   path {
-    fill: #999;
+    fill: var(--muted);
   }
 
   &:hover {
     path {
-      fill: #555;
+      fill: var(--ink);
     }
   }
 `;

@@ -1,3 +1,4 @@
+import { PrimaryButton, TextField } from "../../../components/Controls";
 import { FormEvent, useRef, useState } from "react";
 import { useAuth } from "../../../contexts/AuthContext";
 import AuthInput from "../../../components/input/AuthInput";
@@ -5,57 +6,29 @@ import styled from "styled-components";
 import ReactLoading from "react-loading";
 
 const Wrapper = styled.div`
-  padding: 50px 10px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  min-width: 360px;
+  padding: clamp(20px, 5vw, 56px) 16px;
+  display: grid;
+  justify-items: center;
+  gap: 16px;
 `;
 
 const Card = styled.div`
-  min-width: 450px;
-  padding: 20px;
-  border: 1px #658da647 solid;
-  border-radius: 10px;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  align-items: center;
-  gap: 5px;
-
-  @media (max-width: 500px) {
-    width: 90%;
-  }
+  width: min(440px, 100%);
+  min-width: 0;
+  padding: clamp(20px, 4vw, 32px);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 20px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  box-shadow: var(--shadow);
+  button { min-height: 42px; }
 `;
 
 const Form = styled.form`
-  width: 100%;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  align-items: center;
-`;
-
-const SubmitButton = styled.button`
-  width: 80%;
-  font-size: 20px;
-  color: #fff;
-  border: none;
-  background-color: #658da6;
-  border: none;
-  margin: 20px;
-  border-radius: 5px;
-  padding: 8px;
-  font-weight: 600;
-  cursor: pointer;
-
-  &:hover {
-    filter: brightness(110%);
-  }
-
-  @media (max-width: 500px) {
-    font-size: 16px;
-  }
+  display: grid;
+  gap: 20px;
 `;
 
 const ImageWrapper = styled.div`
@@ -66,108 +39,82 @@ const ImageWrapper = styled.div`
 `;
 
 const DefaultImage = styled.div`
-  width: 150px;
-  height: 150px;
-  font-size: 48px;
+  display: grid;
+  place-items: center;
+  width: 80px;
+  height: 80px;
   border-radius: 50%;
-  background-color: #658da6;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  margin-bottom: 20px;
+  background: var(--tint);
+  color: var(--accent);
+  font-size: 32px;
+  font-weight: 650;
 `;
 
 const ProfileTextWrapper = styled.div`
-  display: flex;
-  width: 80%;
-  align-items: flex-end;
-  min-height: 35px;
-  overflow: hidden;
-
-  @media (max-width: 500px) {
-    flex-direction: column;
-    align-items: flex-start;
-  }
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+  input { width: 100%; font-family: var(--mono); }
+  p { margin: 0; font-size: var(--text-small); line-height: 1.5; color: var(--muted); }
 `;
 
-const EditTitle = styled.div`
-  color: #1d3240;
-  font-size: 30px;
-  font-weight: 600;
-  margin-bottom: 5px;
-
-  @media (max-width: 500px) {
-    font-size: 24px;
-  }
+const EditTitle = styled.h2`
+  margin: 0;
+  text-align: center;
+  font-size: 22px;
+  line-height: 28px;
+  letter-spacing: -0.02em;
 `;
 
 const ProfileTitle = styled.div`
-  width: 18%;
-  font-size: 18px;
-  margin-right: 5px;
-  flex-shrink: 0;
-  color: #2c4859;
-  line-height: 27px;
-
-  @media (max-width: 500px) {
-    font-size: 16px;
-  }
+  font-size: var(--text-small);
+  font-weight: 600;
+  color: var(--muted);
 `;
 
 const ProfileText = styled.div`
-  font-size: 24px;
-  color: #1d3240;
-  line-height: 30px;
-  font-weight: 600;
-  width: 100%;
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-
-  @media (max-width: 500px) {
-    font-size: 18px;
-    padding-left: 30px;
-  }
+  font-size: var(--text-title);
+  line-height: 24px;
+  font-weight: 500;
+  overflow-wrap: anywhere;
 `;
 
-const EndEdit = styled.div`
-  font-size: 16px;
-  margin: 10px;
-  cursor: pointer;
-  color: #658da6;
+const EndEdit = styled.button`
+  font-size: var(--text-body);
+  color: var(--accent);
   font-weight: 600;
-
-  &:hover {
-    color: #1d3240;
-    text-decoration: underline 2px;
-    opacity: 0.7;
-  }
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  &:hover { text-decoration: underline; }
 `;
 
 const ErrorMessageWrapper = styled.div`
-  border: 1px solid #e74c3c;
+  border: 1px solid var(--error);
   border-radius: 5px;
-  color: #e74c3c;
-  width: 80%;
+  color: var(--error);
+  width: 100%;
   text-align: center;
   font-size: 16px;
   min-height: 40px;
-  line-height: 40px;
-  background-color: #fadbd8;
+  line-height: 20px;
+  padding: 10px;
+  background-color: var(--panel);
   margin-bottom: 5px;
   filter: brightness(110%);
 `;
 
 const MessageWrapper = styled.div`
-  border: 1px solid #196f3d;
+  border: 1px solid var(--accent);
   border-radius: 5px;
-  color: #196f3d;
-  width: 80%;
+  color: var(--accent);
+  width: 100%;
   text-align: center;
   font-size: 16px;
   min-height: 40px;
-  line-height: 40px;
-  background-color: #d5f5e3;
+  line-height: 20px;
+  padding: 10px;
+  background-color: var(--tint);
   margin-bottom: 5px;
   filter: brightness(110%);
 `;
@@ -230,19 +177,19 @@ const Profile = () => {
 
         </ImageWrapper>
         <ProfileTextWrapper>
-          <ProfileTitle>Name:</ProfileTitle>
+          <ProfileTitle>Name</ProfileTitle>
           <ProfileText>{currentUser && currentUser.displayName}</ProfileText>
         </ProfileTextWrapper>
         <ProfileTextWrapper>
-          <ProfileTitle>Member ID:</ProfileTitle>
-          <input aria-label="Member ID" readOnly value={currentUser?.uid || ""} onFocus={event => event.target.select()} />
+          <ProfileTitle>Member ID</ProfileTitle>
+          <TextField aria-label="Member ID" readOnly value={currentUser?.uid || ""} onFocus={event => event.target.select()} />
+          <p>Share your Member ID with a workspace owner to join their workspace.</p>
         </ProfileTextWrapper>
-        <p>Share your Member ID with a workspace owner to join their workspace.</p>
         <ProfileTextWrapper>
-          <ProfileTitle>Email:</ProfileTitle>
+          <ProfileTitle>Email</ProfileTitle>
           <ProfileText>{currentUser && currentUser.email}</ProfileText>
         </ProfileTextWrapper>
-        <SubmitButton
+        <PrimaryButton
           disabled={isLoading}
           onClick={() => {
             setMessage("");
@@ -251,7 +198,7 @@ const Profile = () => {
           }}
         >
           Edit Profile
-        </SubmitButton>
+        </PrimaryButton>
       </>
     );
   };
@@ -266,7 +213,7 @@ const Profile = () => {
           defaultValue={currentUser ? currentUser.displayName : ""}
           ref={nameRef}
         />
-        <SubmitButton>Update Profile</SubmitButton>
+        <PrimaryButton>Update Profile</PrimaryButton>
       </Form>
     );
   };
