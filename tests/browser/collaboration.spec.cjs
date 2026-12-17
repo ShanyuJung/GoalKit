@@ -262,7 +262,7 @@ test("dashboard supports first creation, workspace counts and direct board links
   }
 });
 
-test("card metadata and progress fit narrow boards in all three styles", async ({ page }, testInfo) => {
+async function withLaunchBoard(page, run) {
   const suffix = randomUUID();
   const app = initializeApp({ apiKey: projectId, projectId, appId: "1:123:web:goalkit-browser" }, suffix);
   try {
@@ -305,6 +305,38 @@ test("card metadata and progress fit narrow boards in all three styles", async (
     await updateDoc(board, { lists, tags });
     await page.emulateMedia({ reducedMotion: "reduce", colorScheme: "light" });
     await login(page, owner.email, title, lists[0].cards[0].title);
+    await run({ board, lists, tags });
+  } finally {
+    await deleteApp(app);
+  }
+}
+
+test("last check celebrates after closing the card and respects reduced motion", async ({ page }) => {
+  await withLaunchBoard(page, async ({ board, lists }) => {
+    const last = lists[0].cards[1];
+    await updateDoc(board, { lists: [{ ...lists[0], cards: [last] }] });
+    const progress = page.getByRole("progressbar", { name: "Board completion" });
+    await expect(progress).toHaveAttribute("aria-valuenow", "0");
+    await page.getByText(last.title, { exact: true }).click();
+    const checkbox = page.getByLabel("Complete card", { exact: true });
+    await checkbox.press("Space");
+    await expect(checkbox).toBeChecked();
+    await expect(progress).toHaveAttribute("aria-valuenow", "100");
+    const robot = page.locator("[data-celebrating] picture");
+    await expect(robot).toHaveCount(0);
+    await page.getByRole("button", { name: "Close card" }).click();
+    await expect(page.getByText("All cards done!")).toBeVisible();
+    await expect(robot).toHaveCSS("animation-name", "none");
+    await page.emulateMedia({ reducedMotion: "no-preference" });
+    await expect(robot).not.toHaveCSS("animation-name", "none");
+    await page.reload();
+    await expect(progress).toHaveAttribute("aria-valuenow", "100");
+    await expect(robot).toHaveCount(0);
+  });
+});
+
+test("card metadata and progress fit narrow boards in all three styles", async ({ page }, testInfo) => {
+  await withLaunchBoard(page, async ({ board }) => {
     await expect(page.getByText("Overdue", { exact: true })).toHaveCount(1);
     await expect(page.getByText("Due soon", { exact: true })).toHaveCount(1);
     await expect(page.getByRole("progressbar", { name: "Board completion" })).toHaveAttribute("aria-valuenow", "33");
@@ -341,9 +373,7 @@ test("card metadata and progress fit narrow boards in all three styles", async (
     await expect.poll(async () => (await getDocFromServer(board)).data().lists.map(list => list.id))
       .toEqual(["active", "todo", "done"]);
     await expect(listHandle).toBeFocused();
-  } finally {
-    await deleteApp(app);
-  }
+  });
 });
 
 for (const upgraded of [false, true]) test(`two members can edit and move a card on a ${upgraded ? "validated" : "legacy"} board`, async ({ browser, baseURL }) => {
