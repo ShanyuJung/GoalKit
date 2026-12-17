@@ -1,4 +1,5 @@
 import styled from "styled-components";
+import DoubleArrow from "../../../assets/double-arrow-right-svgrepo-com.svg?react";
 import { SidebarIcon } from "./SidebarIcon";
 
 const Toggle = styled.button<{ $expanded: boolean; $compact?: boolean }>`
@@ -16,7 +17,9 @@ const Toggle = styled.button<{ $expanded: boolean; $compact?: boolean }>`
   background: var(--panel);
   box-shadow: inset -1px 0 var(--line), inset 0 1px var(--line);
   color: var(--accent);
-  svg { flex: none; }
+  svg { flex: none; width: 30px; height: 30px; }
+  svg path { fill: currentColor; }
+  &[aria-expanded="true"] svg { transform: rotate(180deg); }
   cursor: pointer;
   &:hover { color: var(--accent); background: var(--tint); }
   &:focus-visible { outline-offset: -4px; }
@@ -58,7 +61,7 @@ export default function SidebarButton({ compact, isShowSidebar, setIsShowSidebar
     <>
       <Toggle {...props} $expanded={isShowSidebar} $compact={compact} aria-expanded={isShowSidebar}
         title={label} aria-label={label}>
-        <SidebarIcon name={isShowSidebar ? "collapse" : "expand"} />
+        <DoubleArrow aria-hidden="true" />
       </Toggle>
       <DrawerToggle {...props} id="drawer-toggle" aria-label="Toggle sidebar" aria-expanded={!isShowSidebar}>
         <SidebarIcon name={isShowSidebar ? "menu" : "close"} />

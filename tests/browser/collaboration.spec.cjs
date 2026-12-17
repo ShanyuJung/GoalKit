@@ -210,9 +210,17 @@ for (const upgraded of [false, true]) test(`two members can edit and move a card
     async function expectCenteredArrow() {
       const rail = await sidebar.boundingBox();
       const button = await toggle.boundingBox();
-      const glyph = await arrow.locator("path").boundingBox();
-      expect(glyph.x + glyph.width / 2).toBeCloseTo(rail.x + rail.width / 2);
-      expect(glyph.y + glyph.height / 2).toBeCloseTo(button.y + button.height / 2);
+      const chevrons = arrow.locator("path");
+      await expect(chevrons).toHaveCount(2);
+      const [first, second] = await chevrons.evaluateAll(paths => paths.map(path => path.getBoundingClientRect().toJSON()));
+      const left = Math.min(first.left, second.left);
+      const right = Math.max(first.right, second.right);
+      const top = Math.min(first.top, second.top);
+      const bottom = Math.max(first.bottom, second.bottom);
+      expect(first.x < second.x).toBe(await toggle.getAttribute("aria-expanded") === "true");
+      // SVG 圓弧的邊界會有次像素誤差，兩軸允許 0.05 CSS px。
+      expect((left + right) / 2).toBeCloseTo(rail.x + rail.width / 2, 1);
+      expect((top + bottom) / 2).toBeCloseTo(button.y + button.height / 2, 1);
     }
     await expectCenteredArrow();
     const progress = sidebar.getByRole("link", { name: "Progress Chart" });

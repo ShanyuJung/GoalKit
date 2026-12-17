@@ -8,8 +8,6 @@ const paths = {
   progress: "M9 1v4H7v1H6v1H5v2H4v2h1v2h1v1h1v1h2v1h2v-1h2v-1h1v-1h1v-2h4v3h-1v2h-2v2h-2v1H6v-1H4v-2H2v-2H1V6h1V4h2V2h2V1zm2 0h3v1h2v2h2v2h1v3h-4V7h-1V6h-1V5h-2z",
   logout: "M2 1h9v2H4v14h7v2H2zm11 3h2v2h2v2h2v4h-2v2h-2v2h-2v-3h2v-2H7V9h8V7h-2z",
   back: "M8 3h2v3H8v2H6v1h13v2H6v1h2v2h2v3H8v-2H6v-2H4v-2H2V9h2V7h2V5h2z",
-  collapse: "M12 3h3v3h-2v2h-2v4h2v2h2v3h-3v-2h-2v-2H8v-2H5V9h3V7h2V5h2z",
-  expand: "M8 3H5v3h2v2h2v4H7v2H5v3h3v-2h2v-2h2v-2h3V9h-3V7h-2V5H8z",
   menu: "M2 3h16v2H2zm0 6h16v2H2zm0 6h16v2H2z",
   close: "M3 3h3v2h2v2h1v1h2V7h1V5h2V3h3v3h-2v2h-2v1h-1v2h1v1h2v2h2v3h-3v-2h-2v-2h-1v-1H9v1H8v2H6v2H3v-3h2v-2h2v-1h1V9H7V8H5V6H3z",
 };
