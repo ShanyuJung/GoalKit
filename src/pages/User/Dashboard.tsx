@@ -30,7 +30,7 @@ const WorkspaceWrapper = styled.div<{ isShowSidebar: boolean }>`
   min-width: 0;
   flex-grow: 1;
   height: calc(100vh - 70px);
-  padding-left: ${(props) => (props.isShowSidebar ? "260px" : "30px")};
+  padding-left: ${(props) => (props.isShowSidebar ? "260px" : "var(--sidebar-collapsed)")};
   transition: padding 0.3s;
   overflow-y: auto;
 

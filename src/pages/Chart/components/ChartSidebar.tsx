@@ -1,54 +1,17 @@
 import { useParams } from "react-router";
-import ProjectLogo from "../../../assets/board-svgrepo-com.svg?react";
-import GanttLogo from "../../../assets/chart-gantt-svgrepo-com.svg?react";
-import PieChartLogo from "../../../assets/pie-chart-svgrepo-com.svg?react";
+import { Sidebar, type SidebarProps } from "../../../components/layout/sidebar/Sidebar";
 
-import { SidebarWrapper, LinkList, LinkWrapper, LinkText, MobileBackDrop, StyledLink, } from "../../../components/layout/sidebar/SidebarStyles";
-
-interface Props {
-  isShow: boolean;
-  onClose: () => void;
-}
-
-const ChartSidebar: React.FC<Props> = ({ isShow, onClose }) => {
+export default function ChartSidebar(props: SidebarProps) {
   const { workspaceID, projectID, chartType } = useParams();
+  const board = `/workspace/${workspaceID}/project/${projectID}`;
 
   return (
-    <>
-      <SidebarWrapper isShow={isShow}>
-        <LinkList>
-          <LinkWrapper>
-            <StyledLink
-              to={`/workspace/${workspaceID}/project/${projectID}/`}
-              relative="path"
-            >
-              <ProjectLogo />
-              <LinkText>Back to Board</LinkText>
-            </StyledLink>
-          </LinkWrapper>
-          <LinkWrapper $selected={chartType === "gantt"}>
-            <StyledLink
-              to={`/workspace/${workspaceID}/project/${projectID}/chart/gantt`}
-              relative="path"
-            >
-              <GanttLogo />
-              <LinkText>Gantt Chart</LinkText>
-            </StyledLink>
-          </LinkWrapper>
-          <LinkWrapper $selected={chartType === "progress"}>
-            <StyledLink
-              to={`/workspace/${workspaceID}/project/${projectID}/chart/progress`}
-              relative="path"
-            >
-              <PieChartLogo />
-              <LinkText>Progress Chart</LinkText>
-            </StyledLink>
-          </LinkWrapper>
-        </LinkList>
-      </SidebarWrapper>
-      <MobileBackDrop isShow={isShow} onClick={onClose} />
-    </>
+    <Sidebar {...props} heading="Charts"
+      back={{ label: "Back to Board", to: board }}
+      items={[
+        { icon: "gantt", label: "Gantt Chart", to: `${board}/chart/gantt`, current: chartType === "gantt" },
+        { icon: "progress", label: "Progress Chart", to: `${board}/chart/progress`, current: chartType === "progress" },
+      ]}
+    />
   );
-};
-
-export default ChartSidebar;
+}

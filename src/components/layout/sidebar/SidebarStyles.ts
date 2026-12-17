@@ -1,89 +1,110 @@
 import styled from "styled-components";
-import { Link } from "react-router";
 
-interface SidebarState {
-  isShow: boolean;
-}
-
-export const SidebarWrapper = styled.nav<SidebarState>`
+export const Panel = styled.nav<{ $expanded: boolean; $compact: boolean }>`
   position: fixed;
-  top: 70px;
-  bottom: ${p => p.isShow ? "50px" : "0"};
+  inset: 70px auto ${p => p.$expanded ? "50px" : "0"} 0;
   z-index: 15;
-  background: var(--surface);
-  width: ${p => p.isShow ? "260px" : "30px"};
+  width: ${p => !p.$expanded ? "var(--sidebar-collapsed)" : p.$compact ? "80px" : "260px"};
+  background: var(--panel);
   box-shadow: inset -1px 0 var(--line);
   overflow: auto;
-  transition: width 0.3s;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 16px 12px;
+  > * { flex-shrink: 0; }
 
-  > * { display: ${p => p.isShow ? "flex" : "none"}; }
+  @media (min-width: 809px) {
+    ${p => !p.$expanded && "&& > * { display: none; }"}
+    ${p => p.$compact && `
+      h2 { display: none; }
+      a, button { justify-content: center; padding: 0; }
+      span {
+        display: none;
+        position: fixed;
+        left: 88px;
+        padding: 7px 10px;
+        border-radius: 6px;
+        font-size: 13px;
+        white-space: nowrap;
+        color: var(--surface);
+        background: var(--ink);
+        pointer-events: none;
+      }
+      a:is(:hover, :focus-visible) span { display: block; }
+    `}
+  }
   @media (max-width: 808px) {
     bottom: 0;
-    width: ${p => p.isShow ? "0" : "260px"};
-    > * { display: ${p => p.isShow ? "none" : "flex"}; }
+    width: min(280px, calc(100vw - 40px));
+    display: ${p => p.$expanded ? "none" : "flex"};
+    box-shadow: 8px 0 24px #101a2426;
   }
 `;
 
-export const MobileBackDrop = styled.div<SidebarState>`
+export const Shade = styled.div`
   display: none;
   @media (max-width: 808px) {
-    display: ${p => p.isShow ? "none" : "block"};
+    display: block;
     position: fixed;
     inset: 70px 0 0;
     z-index: 14;
-    background: #19213966;
+    background: #101a2466;
   }
 `;
 
-export const WorkspaceTitleWrapper = styled.div`
-  border-bottom: 1px solid var(--line);
-  padding: 12px;
-`;
-
-export const WorkspaceTitle = styled.button`
-  border: 0;
-  background: var(--surface);
-  padding: 12px;
-  font-size: 15px;
-  font-weight: 600;
-  color: var(--accent);
-  cursor: pointer;
-  &::before { content: "←"; margin-right: 12px; }
-  &:hover { text-decoration: underline; }
-`;
-
-export const LinkList = styled.div`
-  flex-direction: column;
-  gap: 4px;
-  padding: 16px 12px;
-`;
-
-export const LinkWrapper = styled.div<{ $selected?: boolean }>`
+export const Group = styled.h2`
+  margin: 10px 14px 8px;
+  font: 600 12px/18px var(--mono);
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  color: var(--muted);
   display: flex;
   align-items: center;
-  min-height: 48px;
-  width: 100%;
+  gap: 10px;
+  &::after {
+    content: "";
+    flex: 1;
+    height: 2px;
+    background: repeating-linear-gradient(to right, var(--line) 0 2px, transparent 2px 6px);
+  }
+`;
+
+export const Item = styled.button`
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 46px;
   padding: 0 16px;
-  border: none;
-  border-radius: 10px;
-  cursor: pointer;
-  color: ${p => p.$selected ? "var(--accent)" : "var(--muted)"};
-  background: ${p => p.$selected ? "var(--tint)" : "var(--surface)"};
-  &:hover { background: var(--panel); color: var(--accent); }
-  svg { width: 20px; height: 20px; margin-right: 12px; }
-  svg :is(path, rect, circle) { fill: currentColor; }
-`;
-
-export const StyledLink = styled(Link)`
+  border: 0;
+  border-radius: 9px;
   text-decoration: none;
-  color: inherit;
-  display: flex;
-  align-items: center;
-  min-height: 48px;
-  width: 100%;
-`;
-
-export const LinkText = styled.span`
+  color: var(--ink);
+  background: transparent;
+  cursor: pointer;
   font-size: 15px;
   font-weight: 600;
+  svg { color: var(--muted); }
+  &:hover { background: var(--surface); }
+  &:hover svg { color: var(--accent); }
+  &[data-icon="back"] {
+    color: var(--muted);
+    font-size: 14px;
+    background: var(--surface);
+    box-shadow: inset 0 0 0 1px var(--line);
+    margin-bottom: 8px;
+    &:hover { color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+  }
+  &[data-icon="logout"] {
+    margin-top: auto;
+    color: var(--muted);
+    &:hover, &:hover svg { color: var(--error); }
+  }
+  &[aria-current], &[aria-pressed="true"] {
+    color: var(--on-accent);
+    background: var(--accent);
+    box-shadow: var(--shadow);
+    svg { color: inherit; }
+    &:hover { background: var(--accent-hover); }
+  }
 `;
