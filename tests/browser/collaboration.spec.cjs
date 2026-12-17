@@ -321,9 +321,8 @@ for (const upgraded of [false, true]) test(`two members can edit and move a card
     await expect.poll(async () => (await getDocFromServer(board)).data().draggingCards).toEqual([
       { cardID: "moving", displayName: "Mover" },
     ]);
-    const cardIndicator = page => page.locator('[data-rbd-draggable-id="moving"] > div')
-      .evaluate(card => getComputedStyle(card, "::before").content);
-    await expect.poll(() => cardIndicator(editorPage)).toBe('"Mover"');
+    const cardIndicator = page => page.locator('[data-rbd-draggable-id="moving"]').getByText("Mover", { exact: true });
+    await expect(cardIndicator(editorPage)).toBeVisible();
 
     await title.fill("Edited while dragging");
     await editorPage.keyboard.press("Tab");
@@ -358,7 +357,7 @@ for (const upgraded of [false, true]) test(`two members can edit and move a card
       const done = page.locator('[data-rbd-droppable-id="done"]');
       await expect(done.getByText("Edited while dragging", { exact: true })).toBeVisible();
       await expect(done.getByText("Existing card", { exact: true })).toBeVisible();
-      expect(await cardIndicator(page)).not.toBe('"Mover"');
+      await expect(cardIndicator(page)).toHaveCount(0);
     }
 
     await editorPage.setViewportSize({ width: 390, height: 844 });
