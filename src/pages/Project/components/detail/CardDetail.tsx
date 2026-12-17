@@ -21,63 +21,54 @@ import {
 } from "../../../../types";
 
 const Container = styled.div`
-  display: flex;
-  flex-direction: column;
-  margin-bottom: 20px;
+  font-size: var(--text-body);
+  line-height: 1.5;
 `;
 
 const Wrapper = styled.div`
-  min-height: 65vh;
   display: flex;
   flex-direction: column;
-  flex-grow: 1;
-  padding-right: 10px;
-  max-width: 400px;
-
-  @media (max-width: 920px) {
-    min-height: auto;
-  }
+  min-width: 0;
+  gap: 24px;
 `;
 
 const TitleWrapper = styled.div`
   display: flex;
   align-items: center;
-  padding: 0px 10px;
-  height: 36px;
-  width: 100%;
-  margin-top: 20px;
+  gap: 8px;
+  padding: 16px 56px 16px 24px;
+  border-bottom: 1px solid var(--line);
+  @media (max-width: 500px) { padding: 12px 44px 12px 16px; }
 `;
 
 const CardLogo = styled(cardIcon)`
-  width: 36px;
-  height: 36px;
+  width: 24px;
+  height: 24px;
   flex-shrink: 0;
-
-  path {
-    fill: var(--muted);
-  }
+  path { fill: var(--muted); }
 `;
 
 const ContainerWrapper = styled.div`
-  display: flex;
-
-  @media (max-width: 808px) {
-    overflow-x: auto;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 248px;
+  gap: 28px;
+  padding: 24px;
+  @media (max-width: 720px) {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 20px;
+    padding: 16px;
   }
 `;
 
 const TitleInput = styled(TextField)`
-  margin: 10px;
-  font-size: 24px;
-  font-weight: 900;
-  border: none;
-  flex-grow: 1;
-  box-sizing: border-box;
-  background-color: transparent;
-
-  &:focus {
-    background-color: var(--surface);
-  }
+  flex: 1;
+  font-size: clamp(18px, 3vw, 22px);
+  line-height: 1.3;
+  font-weight: 650;
+  letter-spacing: -0.02em;
+  border-color: transparent;
+  padding: 6px 8px;
+  &:hover, &:focus { background: var(--canvas); }
 `;
 
 const ErrorText = styled.div`
@@ -90,8 +81,10 @@ const CloseButton = styled(closeIcon)`
   width: 30px;
   height: 30px;
   position: absolute;
-  top: 10px;
-  right: 10px;
+  top: 20px;
+  right: 16px;
+  cursor: pointer;
+  @media (max-width: 500px) { top: 16px; right: 8px; }
 
   path {
     fill: var(--muted);

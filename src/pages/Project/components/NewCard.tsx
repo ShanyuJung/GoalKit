@@ -1,3 +1,4 @@
+import { PrimaryButton as Button } from "../../../components/Controls";
 import React, { useRef, useState } from "react";
 import { useOnClickOutside } from "../../../utils/hooks";
 import styled from "styled-components";
@@ -5,7 +6,7 @@ import { showAlert } from "../../../utils/showAlert";
 import closeIcon from "../../../assets/close-svgrepo-com.svg?react";
 
 const Wrapper = styled.div`
-  width: 250px;
+  width: 100%;
 `;
 
 const TextArea = styled.textarea<{ isFocused: boolean }>`
@@ -15,7 +16,8 @@ const TextArea = styled.textarea<{ isFocused: boolean }>`
   font-family: inherit;
   padding: 8px;
   &::placeholder { color: var(--muted); }
-  font-size: 14px;
+  font-size: var(--text-body);
+  line-height: 20px;
   background-color: ${(props) => (props.isFocused ? "var(--surface)" : "transparent")};
   border-radius: 8px;
   border-color: ${(props) => (props.isFocused ? "var(--ink)" : "transparent")};
@@ -28,24 +30,10 @@ const TextArea = styled.textarea<{ isFocused: boolean }>`
 
 const ButtonWrapper = styled.div<{ isShow: boolean }>`
   display: ${(props) => (props.isShow ? "flex" : "none")};
-  gap: 10px;
+  gap: 8px;
+  margin-top: 8px;
+  align-items: center;
   justify-content: space-between;
-`;
-
-const Button = styled.button`
-  cursor: pointer;
-  color: var(--on-accent);
-  background-color: var(--accent);
-  border: none;
-  font-size: 14px;
-  border-radius: 8px;
-  margin: 0px;
-  padding: 5px;
-  font-weight: 600;
-
-  &:hover {
-    background-color: var(--accent-hover);
-  }
 `;
 
 const CloseButton = styled(closeIcon)`

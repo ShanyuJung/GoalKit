@@ -1,4 +1,4 @@
-import { Checkbox, TextField } from "../../../../components/Controls";
+import { Checkbox, PrimaryButton, TextField } from "../../../../components/Controls";
 import { FormEvent, useRef, useState } from "react";
 import { useParams } from "react-router";
 import { ProjectTag, TagAction, saveProjectTag } from "../../projectTags";
@@ -8,12 +8,10 @@ import { showAlert } from "../../../../utils/showAlert";
 import editIcon from "../../../../assets/edit-svgrepo-com.svg?react";
 
 const TagSelectorList = styled.div`
-  display: flex;
-  flex-direction: column;
-  gap: 5px;
-  padding: 15px 5px 5px 5px;
-  width: 230px;
-  background-color: var(--surface);
+  display: grid;
+  gap: 8px;
+  padding: 12px;
+  grid-template-columns: minmax(0, 1fr);
 `;
 
 const TagSelectorWrapper = styled.div`
@@ -29,17 +27,18 @@ const TagLabelWrapper = styled.div<{ colorCode: string }>`
   align-items: center;
   justify-content: space-between;
   margin: 0px 5px;
-  width: 170px;
+  flex: 1;
+  min-width: 0;
   border-radius: 5px;
   padding: 0px 10px;
 
   &::before {
     position: absolute;
     content: "";
-    width: 170px;
+    width: 100%;
     border-radius: 5px;
     left: 0;
-    height: 25px;
+    height: 28px;
     background-color: ${(props) => props.colorCode};
     z-index: -1;
     opacity: 0.4;
@@ -71,8 +70,8 @@ const TagCheckboxLabel = styled.label`
 `;
 
 const EditIcon = styled(editIcon)`
-  height: 12px;
-  width: 12px;
+  height: 16px;
+  width: 16px;
   cursor: pointer;
 
   path {
@@ -87,125 +86,76 @@ const EditIcon = styled(editIcon)`
 `;
 
 const NewTagInputForm = styled.form`
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  align-items: center;
-  padding: 5px 5px;
-  margin-top: 5px;
-  width: 100%;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+  margin-top: 8px;
+  input + label { margin-top: 4px; }
 `;
 
 const NewTagFormLabel = styled.label`
-  font-size: 14px;
-  padding-left: 2px;
-  width: 100%;
+  font-size: var(--text-small);
+  font-weight: 600;
 `;
 
 const NewTagInput = styled(TextField)`
-  height: 36px;
-  font-size: 16px;
   width: 100%;
-`;
-
-const NewTagButton = styled.button`
-  width: 100%;
-  color: var(--on-accent);
-  background-color: var(--accent);
-  border: none;
-  margin: 10px 0px;
-  font-size: 16px;
-  border-radius: 5px;
-  margin: 5px 0px;
-  padding: 5px;
-  font-weight: 600;
-  cursor: pointer;
-
-  &:hover {
-    background-color: var(--accent-hover);
-  }
 `;
 
 const ColorSelectorWrapper = styled.div`
-  display: flex;
-  flex-direction: column;
-  flex-wrap: wrap;
-  height: 185px;
-  gap: 1px;
-  width: 100%;
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 6px;
+  margin: 0 0 8px;
 `;
 
 const ColorBlock = styled.div<{ colorCode: string; selectColor: string }>`
-  background-color: ${(props) => props.colorCode};
-  outline: ${(props) =>
-    props.selectColor === props.colorCode ? "1px blue solid" : "none"};
-  border: 2px solid var(--surface);
-  height: 30px;
-  border-radius: 5px;
+  background: ${p => p.colorCode};
+  outline: ${p => p.selectColor === p.colorCode ? "2px solid var(--ink)" : "none"};
+  outline-offset: 1px;
+  height: 26px;
+  border-radius: 6px;
   cursor: pointer;
-  opacity: 0.9;
-
-  &:hover {
-    opacity: 1;
-  }
+  &:hover { box-shadow: inset 0 0 0 2px var(--ink); }
 `;
 
 const TagEditBoardWrapper = styled.div`
-  width: 100%;
-  background-color: var(--surface);
+  padding: 12px;
 `;
 
 const TagButtonWrapper = styled.div`
-  display: flex;
-  gap: 5px;
-  width: 100%;
+  display: grid;
+  grid-template-columns: 1fr 1.5fr;
+  gap: 8px;
 `;
 
-const DeleteTagButton = styled.button`
-  width: 100%;
-  color: white;
-  background-color: #b04632;
-  border: none;
-  margin: 10px 0px;
-  font-size: 16px;
-  border-radius: 5px;
-  margin: 5px 0px;
-  padding: 5px;
-  font-weight: 600;
-  cursor: pointer;
-
-  &:hover {
-    background-color: #933b27;
-  }
+const DeleteTagButton = styled(PrimaryButton)`
+  background: var(--surface);
+  color: var(--error);
+  border: 1px solid var(--line);
+  padding-inline: 8px;
+  &:enabled:hover { background: var(--panel); border-color: var(--error); }
 `;
 
 const EditBoardTitleWrapper = styled.div`
   display: flex;
   align-items: center;
-  width: 100%;
-  padding: 0px 10px;
+  gap: 8px;
 `;
 
 const EditBoardCancelButton = styled.button`
   cursor: pointer;
-  padding: 0;
-  margin: 0;
+  padding: 4px;
+  line-height: 20px;
   border: none;
-  width: 10px;
   font-size: 18px;
-  background-color: transparent;
+  background: transparent;
   color: var(--muted);
-
-  &:hover {
-    color: var(--ink);
-  }
 `;
 
 const EditBoardTitle = styled.div`
-  font-size: 18px;
+  font-size: var(--text-body);
   font-weight: 600;
-  flex-grow: 1;
-  text-align: center;
 `;
 
 const TAG_COLOR_LIST = [
@@ -377,7 +327,7 @@ const TagsEditor: React.FC<Props> = ({
           <NewTagInput type="text" required ref={newTagRef} />
           <NewTagFormLabel>Select color:</NewTagFormLabel>
           {colorGroup()}
-          <NewTagButton disabled={isLoading}>add tag</NewTagButton>
+          <PrimaryButton disabled={isLoading}>Add tag</PrimaryButton>
         </NewTagInputForm>
       </TagSelectorList>
     );
@@ -388,7 +338,7 @@ const TagsEditor: React.FC<Props> = ({
       <TagEditBoardWrapper>
         <EditBoardTitleWrapper>
           <EditBoardCancelButton onClick={stopEditHandler}>
-            {"<"}
+            ←
           </EditBoardCancelButton>
           <EditBoardTitle>Edit </EditBoardTitle>
         </EditBoardTitleWrapper>
@@ -408,7 +358,7 @@ const TagsEditor: React.FC<Props> = ({
           <NewTagFormLabel>Select color:</NewTagFormLabel>
           {colorGroup()}
           <TagButtonWrapper>
-            <NewTagButton disabled={isLoading}>Save</NewTagButton>
+            <PrimaryButton disabled={isLoading}>Save</PrimaryButton>
             <DeleteTagButton disabled={isLoading} type="button" onClick={deleteTagHandler}>
               Delete Tag
             </DeleteTagButton>

@@ -1,47 +1,19 @@
+import { SectionTitle } from "./SectionTitle";
 import styled from "styled-components";
 import closeIcon from "../../../../assets/close-svgrepo-com.svg?react";
-import ownerIcon from "../../../../assets/user-svgrepo-com.svg?react";
+import OwnerIcon from "../../../../assets/user-svgrepo-com.svg?react";
 import { MemberInterface } from "../../../../types";
 
-const OwnerContainer = styled.div`
-  margin: 10px;
-  width: 300px;
-`;
-
-const TitleWrapper = styled.div`
-  display: flex;
-  align-items: center;
-`;
-
-const OwnerIcon = styled(ownerIcon)`
-  height: 20px;
-  width: 20px;
-  margin-right: 6px;
-
-  path {
-    fill: var(--ink);
-  }
-
-  circle {
-    fill: var(--ink);
-  }
-`;
-
-const OwnerTitle = styled.div`
-  font-size: 16px;
-  font-weight: 900;
-`;
-
 const OwnerList = styled.div`
-  padding: 5px;
   display: flex;
   flex-wrap: wrap;
-  gap: 5px;
+  gap: 8px;
 `;
 
 const OwnerWrapper = styled.div`
   width: fit-content;
-  min-width: 100px;
+  max-width: 100%;
+  overflow-wrap: anywhere;
   padding: 2px 0px 2px 15px;
   border-radius: 5px;
   background-color: var(--tint);
@@ -72,7 +44,7 @@ const RemoveOwnerButton = styled(closeIcon)`
   cursor: pointer;
 
   path {
-    fill: transparent;
+    fill: var(--muted);
   }
 
   &:hover {
@@ -93,11 +65,11 @@ const Owners: React.FC<Props> = ({ ownerInfo, removeOwnerHandler }) => {
   }
 
   return (
-    <OwnerContainer>
-      <TitleWrapper>
+    <div>
+      <SectionTitle>
         <OwnerIcon />
-        <OwnerTitle>Owner:</OwnerTitle>
-      </TitleWrapper>
+        <span>Owner</span>
+      </SectionTitle>
       <OwnerList>
         {ownerInfo && ownerInfo.length > 0
           ? ownerInfo?.map((owner) => {
@@ -115,7 +87,7 @@ const Owners: React.FC<Props> = ({ ownerInfo, removeOwnerHandler }) => {
             })
           : null}
       </OwnerList>
-    </OwnerContainer>
+    </div>
   );
 };
 

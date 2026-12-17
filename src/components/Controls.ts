@@ -4,12 +4,13 @@ const field = css`
   appearance: none;
   min-width: 0;
   max-width: 100%;
-  padding: 6px 10px;
+  padding: 8px 12px;
   border: 1px solid var(--edge);
   border-radius: 8px;
   background: var(--surface);
   color: var(--ink);
-  font-size: 14px;
+  font-size: var(--text-body);
+  line-height: 20px;
 
   &:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
   &:disabled { cursor: not-allowed; opacity: 0.6; }
@@ -24,11 +25,27 @@ export const ActionButton = styled.button`
   border-radius: 8px;
   background: var(--surface);
   color: var(--accent);
-  font-size: 14px;
+  font-size: var(--text-body);
+  line-height: 20px;
   font-weight: 600;
   cursor: pointer;
 
   &:enabled:hover { background: var(--tint); border-color: var(--accent); }
+  &:disabled { cursor: not-allowed; opacity: 0.6; }
+`;
+
+export const PrimaryButton = styled.button`
+  min-height: 38px;
+  padding: 8px 16px;
+  font-size: var(--text-body);
+  line-height: 20px;
+  font-weight: 600;
+  color: var(--on-accent);
+  background: var(--accent);
+  border: 0;
+  border-radius: 8px;
+  cursor: pointer;
+  &:enabled:hover { background: var(--accent-hover); }
   &:disabled { cursor: not-allowed; opacity: 0.6; }
 `;
 

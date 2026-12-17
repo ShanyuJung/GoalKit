@@ -17,10 +17,10 @@ const Wrapper = styled.button<{ $isToggle: boolean; $keyword: string }>`
   align-items: center;
   justify-content: center;
   cursor: pointer;
-  height: 36px;
+  height: 38px;
   color: var(--ink);
   border: 1px solid var(--line);
-  border-radius: 5px;
+  border-radius: 8px;
   background-color: ${(props) =>
     props.$isToggle || props.$keyword ? "var(--tint)" : "transparent"};
 
@@ -52,8 +52,10 @@ const DropdownChildrenWrapper = styled.div`
   top: calc(100% + 4px);
   z-index: 10;
   max-height: min(320px, 45dvh);
+  padding: 16px;
+  gap: 12px;
   overflow: auto;
-  width: min(244px, 100vw - 40px);
+  width: min(280px, 100vw - 40px);
   display: flex;
   flex-direction: column;
   box-shadow: 0 8px 24px #19213922;
@@ -63,9 +65,10 @@ const DropdownChildrenWrapper = styled.div`
 `;
 
 const DropdownTitle = styled.div`
-  text-align: center;
-  padding: 6px 32px;
-  border-bottom: 1px var(--muted) solid;
+  font-size: var(--text-title);
+  font-weight: 650;
+  line-height: 24px;
+  padding-right: 28px;
 `;
 
 const IconButton = styled.button`
@@ -83,35 +86,35 @@ const IconButton = styled.button`
 
 const CloseButton = styled(IconButton)`
   position: absolute;
-  top: 0;
-  right: 0;
+  top: 12px;
+  right: 12px;
 `;
 
 const ClearKeywordButton = styled(IconButton)`
   position: absolute;
-  bottom: 5px;
-  right: 10px;
+  bottom: 4px;
+  right: 4px;
 `;
 
 const WarningText = styled.div`
-  padding: 5px 10px;
-  font-size: 12px;
-  color: var(--error);
+  font-size: var(--text-small);
+  line-height: 1.5;
+  color: var(--muted);
 `;
 
 const DropdownInputWrapper = styled.div`
   position: relative;
-  padding: 5px 10px;
+  display: grid;
+  gap: 8px;
 `;
 
 const DropdownInputLabel = styled.label`
-  font-size: 14px;
+  font-size: var(--text-small);
+  font-weight: 600;
 `;
 
 const DropdownInput = styled(TextField)`
-  margin: 0;
-  height: 32px;
-  padding-right: 32px;
+  padding-right: 36px;
   width: 100%;
 `;
 
@@ -134,7 +137,7 @@ const CardFilter: React.FC<Props> = ({ keyword, setKeyword }) => {
 
   const dropdownContent = () => {
     return (
-      <DropdownChildrenWrapper>
+      <DropdownChildrenWrapper role="group" aria-label="Filter Criteria">
         <DropdownTitle>Filter Criteria</DropdownTitle>
         <CloseButton aria-label="Close filter" onClick={close}><CloseIcon /></CloseButton>
         <DropdownInputWrapper>
@@ -155,7 +158,7 @@ const CardFilter: React.FC<Props> = ({ keyword, setKeyword }) => {
         </DropdownInputWrapper>
 
         <WarningText>
-          Drag and drop feature will not work while filtering cards
+          Clear the filter to drag cards again.
         </WarningText>
       </DropdownChildrenWrapper>
     );

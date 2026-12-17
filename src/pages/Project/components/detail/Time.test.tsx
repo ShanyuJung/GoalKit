@@ -11,7 +11,7 @@ test("排程可跨月選取閏日、驗證日期與先後順序，並以 UTC 儲
     todo={[]} onSubmit={onSubmit} setIsEdit={vi.fn()} />);
   const start = screen.getByLabelText("Start from (UTC)");
   const end = screen.getByLabelText("Deadline (UTC)");
-  const save = screen.getByRole("button", { name: "save" });
+  const save = screen.getByRole("button", { name: "Save" });
   fireEvent.click(screen.getByLabelText("Choose Start from date"));
   fireEvent.click(screen.getByLabelText("Next month"));
   fireEvent.click(screen.getByLabelText("2028-02-29"));

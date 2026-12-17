@@ -1,25 +1,11 @@
+import { SectionTitle } from "./SectionTitle";
 import styled from "styled-components";
-import tagsIcon from "../../../../assets/tags-svgrepo-com.svg?react";
-
-const TagsContainer = styled.div`
-  margin: 0px 10px;
-`;
-
-const TagTitleWrapper = styled.div`
-  display: flex;
-  align-items: center;
-`;
-
-const TagTitle = styled.div`
-  font-size: 16px;
-  font-weight: 900;
-`;
+import TagsIcon from "../../../../assets/tags-svgrepo-com.svg?react";
 
 const TagList = styled.div`
   display: flex;
   flex-wrap: wrap;
-  gap: 5px;
-  margin: 5px 0px;
+  gap: 8px;
 `;
 
 const TagWrapper = styled.div<{ colorCode: string }>`
@@ -33,8 +19,8 @@ const TagWrapper = styled.div<{ colorCode: string }>`
   max-width: 220px;
   white-space: nowrap;
   text-overflow: ellipsis;
-  height: 20px;
-  padding: 2px 5px;
+  height: 26px;
+  padding: 4px 8px;
   border-radius: 5px;
   cursor: pointer;
 
@@ -44,7 +30,7 @@ const TagWrapper = styled.div<{ colorCode: string }>`
     left: 0px;
     width: 100%;
     border-radius: 5px;
-    height: 20px;
+    height: 26px;
     background-color: ${(props) => props.colorCode};
     z-index: -1;
     opacity: 0.4;
@@ -70,17 +56,7 @@ const Tag = styled.div`
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
-  font-size: 14px;
-`;
-
-const TagsIcon = styled(tagsIcon)`
-  height: 20px;
-  width: 20px;
-  margin: 0px 3px;
-
-  path {
-    fill: var(--ink);
-  }
+  font-size: var(--text-small);
 `;
 
 interface Props {
@@ -89,12 +65,13 @@ interface Props {
 }
 
 const Tags: React.FC<Props> = ({ tagsIDs, tags }) => {
+  if (!tags?.some(tag => tagsIDs?.includes(tag.id))) return null;
   return (
-    <TagsContainer>
-      <TagTitleWrapper>
+    <div>
+      <SectionTitle>
         <TagsIcon />
-        <TagTitle>Tags:</TagTitle>
-      </TagTitleWrapper>
+        <span>Tags</span>
+      </SectionTitle>
       <TagList>
         {tagsIDs &&
           tags &&
@@ -109,7 +86,7 @@ const Tags: React.FC<Props> = ({ tagsIDs, tags }) => {
             }
           })}
       </TagList>
-    </TagsContainer>
+    </div>
   );
 };
 
