@@ -40,9 +40,9 @@ const Container = styled.div<IsDraggingProps>`
   }
 `;
 
-const Wrapper = styled.div`
+const Wrapper = styled.div<{ $dragSource: boolean }>`
   position: relative;
-  z-index: 5;
+  z-index: ${props => props.$dragSource ? 6 : 5};
 
   &::-webkit-scrollbar {
     width: 7px;
@@ -349,7 +349,7 @@ const List = ({
 
   return (
     <Droppable droppableId={id} type="LIST">
-      {(provided) => (
+      {(provided, listSnapshot) => (
         <Container
           {...provided.droppableProps}
           ref={provided.innerRef}
@@ -385,7 +385,7 @@ const List = ({
               </ModalWrapper>
             </LogoWrapper>
           </TitleWrapper>
-          <Wrapper>
+          <Wrapper $dragSource={!!listSnapshot.draggingFromThisWith}>
             {displayCards.map((card, index) => {
               return (
                 <Draggable

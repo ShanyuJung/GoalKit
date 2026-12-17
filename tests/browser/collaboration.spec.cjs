@@ -272,6 +272,10 @@ for (const upgraded of [false, true]) test(`two members can edit and move a card
 
     await moverPage.bringToFront();
     await moverPage.keyboard.press("ArrowRight");
+    // The dragged card must paint above cards in a later sibling list.
+    const cardLayer = id => moverPage.locator(`[data-rbd-droppable-id="${id}"] [data-rbd-draggable-id]`)
+      .first().evaluate(el => Number(getComputedStyle(el.parentElement).zIndex));
+    await expect.poll(async () => (await cardLayer("todo")) > (await cardLayer("done"))).toBe(true);
     await moverPage.keyboard.press("Space");
     if (upgraded) {
       await expect.poll(async () => (await storedCard("moving"))?.listId).toBe("done");
