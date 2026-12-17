@@ -3,7 +3,7 @@ import { ActionButton, PrimaryButton, TextBox } from "../../../../components/Con
 import { FormEvent, useRef, useState } from "react";
 import styled from "styled-components";
 import { showAlert } from "../../../../utils/showAlert";
-import DescriptionIcon from "../../../../assets/text-description-svgrepo-com.svg?react";
+import { CardIcon, IconButton } from "../../../../components/CardIcon";
 
 const Form = styled.form`
   display: flex;
@@ -76,8 +76,12 @@ const Description: React.FC<Props> = ({ text, onSubmit }) => {
     <div>
       <Form onSubmit={submitHandler}>
         <SectionTitle>
-          <DescriptionIcon />
+          <CardIcon name="description" />
           <label htmlFor="description">Description</label>
+          {!isEdit && <IconButton style={{ marginLeft: "auto" }} type="button" aria-label="Edit description"
+            onClick={() => { setIsEdit(true); requestAnimationFrame(() => descriptionRef.current?.focus()); }}>
+            <CardIcon name="edit" />
+          </IconButton>}
         </SectionTitle>
         {text ? (
           <DescriptionText

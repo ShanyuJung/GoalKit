@@ -7,8 +7,8 @@ vi.mock("../../../../utils/showAlert", () => ({ showAlert: vi.fn() }));
 test("排程可跨月選取閏日、驗證日期與先後順序，並以 UTC 儲存", () => {
   const onSubmit = vi.fn();
   render(<Time isEdit curStart={Date.UTC(2028, 0, 31, 9, 30)}
-    curDeadline={Date.UTC(2028, 1, 1)} isComplete={false} onCheck={vi.fn()}
-    todo={[]} onSubmit={onSubmit} setIsEdit={vi.fn()} />);
+    curDeadline={Date.UTC(2028, 1, 1)} isComplete={false}
+    onSubmit={onSubmit} setIsEdit={vi.fn()} />);
   const start = screen.getByLabelText("Start from (UTC)");
   const end = screen.getByLabelText("Deadline (UTC)");
   const save = screen.getByRole("button", { name: "Save" });

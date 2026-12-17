@@ -1,11 +1,12 @@
-import { Checkbox, PrimaryButton, TextField } from "../../../../components/Controls";
+import { PixelCheckbox as Checkbox } from "./PixelCheckbox";
+import { PrimaryButton, TextField } from "../../../../components/Controls";
 import { FormEvent, useRef, useState } from "react";
 import { useParams } from "react-router";
 import { ProjectTag, TagAction, saveProjectTag } from "../../projectTags";
 import styled from "styled-components";
 import { v4 as uuidv4 } from "uuid";
 import { showAlert } from "../../../../utils/showAlert";
-import editIcon from "../../../../assets/edit-svgrepo-com.svg?react";
+import { CardIcon, IconButton } from "../../../../components/CardIcon";
 
 const TagSelectorList = styled.div`
   display: grid;
@@ -67,22 +68,6 @@ const TagCheckboxLabel = styled.label`
   font-size: 14px;
   flex-grow: 1;
   cursor: pointer;
-`;
-
-const EditIcon = styled(editIcon)`
-  height: 16px;
-  width: 16px;
-  cursor: pointer;
-
-  path {
-    fill: var(--muted);
-  }
-
-  &:hover {
-    path {
-      fill: var(--muted);
-    }
-  }
 `;
 
 const NewTagInputForm = styled.form`
@@ -314,11 +299,9 @@ const TagsEditor: React.FC<Props> = ({
                     {tag.title}
                   </TagCheckboxLabel>
                 </TagLabelWrapper>
-                <EditIcon
-                  onClick={() => {
-                    startEditHandler(tag);
-                  }}
-                />
+                <IconButton type="button" aria-label={`Edit ${tag.title}`} onClick={() => startEditHandler(tag)}>
+                  <CardIcon name="edit" />
+                </IconButton>
               </TagSelectorWrapper>
             );
           })}

@@ -1,14 +1,13 @@
-import { SectionTitle } from "./SectionTitle";
 import styled from "styled-components";
-import TagsIcon from "../../../../assets/tags-svgrepo-com.svg?react";
 
-const TagList = styled.div`
+const TagList = styled.span`
   display: flex;
   flex-wrap: wrap;
+  min-width: 0;
   gap: 8px;
 `;
 
-const TagWrapper = styled.div<{ colorCode: string }>`
+const TagWrapper = styled.span<{ colorCode: string }>`
   position: relative;
   z-index: 1;
   display: flex;
@@ -16,7 +15,7 @@ const TagWrapper = styled.div<{ colorCode: string }>`
   align-items: center;
   width: fit-content;
   min-width: 60px;
-  max-width: 220px;
+  max-width: 100%;
   white-space: nowrap;
   text-overflow: ellipsis;
   height: 26px;
@@ -43,7 +42,7 @@ const TagWrapper = styled.div<{ colorCode: string }>`
   }
 `;
 
-const TagPoint = styled.div<{ colorCode: string }>`
+const TagPoint = styled.span<{ colorCode: string }>`
   width: 10px;
   height: 10px;
   border-radius: 50%;
@@ -52,7 +51,7 @@ const TagPoint = styled.div<{ colorCode: string }>`
   flex-shrink: 0;
 `;
 
-const Tag = styled.div`
+const Tag = styled.span`
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
@@ -65,28 +64,17 @@ interface Props {
 }
 
 const Tags: React.FC<Props> = ({ tagsIDs, tags }) => {
-  if (!tags?.some(tag => tagsIDs?.includes(tag.id))) return null;
+  const selected = tags?.filter(tag => tagsIDs?.includes(tag.id));
+  if (!selected?.length) return <>Add tags</>;
   return (
-    <div>
-      <SectionTitle>
-        <TagsIcon />
-        <span>Tags</span>
-      </SectionTitle>
-      <TagList>
-        {tagsIDs &&
-          tags &&
-          tags.map((tag) => {
-            if (tagsIDs?.includes(tag.id)) {
-              return (
-                <TagWrapper key={tag.id} colorCode={tag.colorCode}>
-                  <TagPoint colorCode={tag.colorCode} />
-                  <Tag>{tag.title}</Tag>
-                </TagWrapper>
-              );
-            }
-          })}
-      </TagList>
-    </div>
+    <TagList>
+      {selected.map(tag => (
+        <TagWrapper key={tag.id} colorCode={tag.colorCode}>
+          <TagPoint colorCode={tag.colorCode} />
+          <Tag>{tag.title}</Tag>
+        </TagWrapper>
+      ))}
+    </TagList>
   );
 };
 

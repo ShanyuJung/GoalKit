@@ -1,9 +1,10 @@
 import { SectionTitle } from "./SectionTitle";
-import { Checkbox } from "../../../../components/Controls";
+import { PixelCheckbox as Checkbox } from "./PixelCheckbox";
+import { TextField, PrimaryButton } from "../../../../components/Controls";
+import { useState } from "react";
 import styled from "styled-components";
 import { showAlert } from "../../../../utils/showAlert";
-import ToDoIcon from "../../../../assets/checkbox-svgrepo-com.svg?react";
-import closeIcon from "../../../../assets/close-svgrepo-com.svg?react";
+import { CardIcon, IconButton } from "../../../../components/CardIcon";
 
 const ProgressbarWrapper = styled.div`
   display: flex;
@@ -57,28 +58,38 @@ const TodoLabel = styled.label`
   cursor: pointer;
 `;
 
-const CloseButton = styled(closeIcon)`
-  width: 20px;
-  height: 20px;
+const Add = styled.button`
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: auto;
+  color: var(--accent);
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  font-size: var(--text-small);
+  font-weight: 600;
+  padding: 6px 0;
+  svg { color: inherit; }
+`;
 
-  path {
-    fill: var(--muted);
-  }
-
-  &:hover {
-    path {
-      fill: var(--ink);
-    }
-  }
+const Form = styled.form`
+  display: grid;
+  gap: 8px;
+  margin-bottom: 12px;
+  grid-template-columns: minmax(0, 1fr) auto;
+  label { grid-column: 1 / -1; font-size: var(--text-small); }
 `;
 
 interface Props {
+  onAdd(title: string): void;
   todo: { title: string; isDone: boolean; id: string }[];
   onCheck: (isChecked: boolean, id: string) => void;
   onDelete: (todoID: string) => void;
 }
 
-const Todo: React.FC<Props> = ({ todo, onCheck, onDelete }) => {
+const Todo: React.FC<Props> = ({ todo, onCheck, onDelete, onAdd }) => {
+  const [adding, setAdding] = useState(false);
 
   const onCheckHandler = (
     event: React.ChangeEvent<HTMLInputElement>,
@@ -107,23 +118,36 @@ const Todo: React.FC<Props> = ({ todo, onCheck, onDelete }) => {
     });
   };
 
-  if (todo.length === 0) {
-    return null;
-  }
-  const progress = Math.round(todo.filter(item => item.isDone === true).length / todo.length * 100);
+  const done = todo.filter(item => item.isDone).length;
+  const progress = todo.length ? Math.round(done / todo.length * 100) : 0;
 
   return (
     <div>
       <SectionTitle>
-        <ToDoIcon />
+        <CardIcon name="todo" />
         <span>To Do List</span>
+        <Add aria-label="Add Todo List" aria-expanded={adding} onClick={() => setAdding(!adding)}>
+          <CardIcon name={adding ? "close" : "plus"} />{adding ? "Cancel" : "Add task"}
+        </Add>
       </SectionTitle>
-      <ProgressbarWrapper>
+      {adding && <Form onSubmit={event => {
+        event.preventDefault();
+        const input = event.currentTarget.elements.namedItem("task") as HTMLInputElement;
+        if (!input.value.trim()) return;
+        onAdd(input.value.trim());
+        input.value = "";
+        input.focus();
+      }}>
+        <label htmlFor="toDoInput">Item name</label>
+        <TextField name="task" id="toDoInput" required autoFocus />
+        <PrimaryButton>Add item</PrimaryButton>
+      </Form>}
+      {todo.length > 0 && <ProgressbarWrapper>
         <ProgressbarText>{`${progress}%`}</ProgressbarText>
         <Progressbar>
           <ProgressbarContent progress={`${progress}%`} />
         </Progressbar>
-      </ProgressbarWrapper>
+      </ProgressbarWrapper>}
       <TodoListWrapper>
         {todo.map(({ id, isDone, title }) => {
           return (
@@ -136,11 +160,9 @@ const Todo: React.FC<Props> = ({ todo, onCheck, onDelete }) => {
                 }}
               />
               <TodoLabel htmlFor={`todo-${id}`}>{title}</TodoLabel>
-              <CloseButton
-                onClick={() => {
-                  onDeleteHandler(id);
-                }}
-              />
+              <IconButton aria-label={`Remove ${title}`} onClick={() => onDeleteHandler(id)}>
+                <CardIcon name="close" />
+              </IconButton>
             </TodoWrapper>
           );
         })}

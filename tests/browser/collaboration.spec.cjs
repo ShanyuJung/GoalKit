@@ -217,6 +217,7 @@ for (const upgraded of [false, true]) test(`two members can edit and move a card
     }
     const storedCard = async id => (await getDocFromServer(doc(board, "cards", id))).data();
     await editorPage.getByText("Original card", { exact: true }).click();
+    await editorPage.getByRole("button", { name: "Card actions" }).click();
     await editorPage.getByRole("button", { name: "Delete Card" }).click();
     const deleteDialog = editorPage.getByRole("dialog", { name: "Confirm to delete selected card" });
     await expect(deleteDialog).toBeVisible();
@@ -328,6 +329,7 @@ for (const upgraded of [false, true]) test(`two members can edit and move a card
     await expect(editorPage.getByText("Existing card", { exact: true })).toBeVisible();
 
     await editorPage.getByText("Existing card", { exact: true }).click();
+    await editorPage.getByRole("button", { name: "Card actions" }).click();
     await editorPage.getByRole("button", { name: "Delete Card" }).click();
     await editorPage.getByRole("dialog", { name: "Confirm to delete selected card" })
       .getByRole("button", { name: "Yes, delete it!" }).click();

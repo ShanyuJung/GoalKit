@@ -1,54 +1,32 @@
-import { SectionTitle } from "./SectionTitle";
-import { ActionButton, Checkbox, PrimaryButton } from "../../../../components/Controls";
+import { Property } from "./SectionTitle";
+import { ActionButton, PrimaryButton } from "../../../../components/Controls";
 import { DateTimeField, parseSchedule } from "../../../../components/DateTimeField";
 import { FormEvent, useEffect, useRef } from "react";
 import { useCurrentTime } from "../../../../utils/useCurrentTime";
-import { useParams } from "react-router";
 import styled from "styled-components";
 import { showAlert } from "../../../../utils/showAlert";
-import DateIcon from "../../../../assets/clock-svgrepo-com.svg?react";
+import { CardIcon } from "../../../../components/CardIcon";
 
 const Form = styled.form`
   display: flex;
   flex-direction: column;
 `;
 
-const TimeCheckboxWrapper = styled.div`
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  input { margin: 0; }
-`;
-
-const TimeLogo = styled(DateIcon)`
-  width: 20px;
-  line-height: 20px;
-
-  path {
-    fill: currentColor;
-  }
-`;
-
-const TimeCheckboxLabel = styled.label`
-  padding: 6px 8px;
-  font-size: var(--text-small);
-  cursor: pointer;
-`;
-
 const TimeEditAreaWrapper = styled.div`
   margin-top: 12px;
-  padding: 12px;
+  padding: 8px;
   background: var(--canvas);
   border-radius: 10px;
   form { gap: 16px; }
 `;
 
-const TimeLabelWrapper = styled.div<{ colorCode: string }>`
+const TimeLabelWrapper = styled.span<{ $color: string }>`
   display: flex;
   align-items: center;
   border-radius: 5px;
-  padding-left: 10px;
-  color: ${(props) => props.colorCode};
+  padding: 5px 8px;
+  font-weight: 600;
+  color: ${(props) => props.$color};
   background: color-mix(in srgb, currentColor 10%, var(--surface));
 `;
 
@@ -62,8 +40,6 @@ interface Props {
   curDeadline: number | undefined;
   isComplete: boolean;
   onSubmit(start: number, deadline: number): void;
-  onCheck(isChecked: boolean): void;
-  todo: { title: string; isDone: boolean; id: string }[];
   isEdit: boolean;
   setIsEdit: (value: boolean) => void;
 }
@@ -73,8 +49,6 @@ const Time: React.FC<Props> = ({
   curDeadline,
   onSubmit,
   isComplete,
-  onCheck,
-  todo,
   isEdit,
   setIsEdit,
 }) => {
@@ -86,7 +60,7 @@ const Time: React.FC<Props> = ({
   const timeCheckboxColor = isComplete
     ? "var(--accent)"
     : curDeadline && curDeadline < now ? "var(--error)" : "var(--apricot)";
-  const { cardID } = useParams();
+
 
   const submitHandler = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -105,48 +79,18 @@ const Time: React.FC<Props> = ({
     setIsEdit(false);
   };
 
-  const checkTodoHandler = () => {
-    return todo.find((item) => item.isDone === false);
-  };
-
-  const onCheckHandler = (event: React.ChangeEvent<HTMLInputElement>) => {
-    const isUnDoneTodo = checkTodoHandler();
-    if (event.target.checked && !isUnDoneTodo) {
-      onCheck(true);
-    } else if (event.target.checked && isUnDoneTodo) {
-      showAlert(
-        "You have undone tasks in your todo list!",
-        "Check out all todo before complete task.",
-        "warning"
-      );
-    } else {
-      onCheck(false);
-    }
-  };
-
   return (
     <div>
-      <SectionTitle>
-        <DateIcon />
-        <span>Date</span>
-      </SectionTitle>
-      {curStart !== undefined && curDeadline !== undefined ? (
-        <TimeCheckboxWrapper>
-          <Checkbox
-            id={`time-checkbox-${cardID}`}
-            checked={isComplete}
-            onChange={onCheckHandler}
-          />
-          <TimeLabelWrapper colorCode={timeCheckboxColor}>
-            <TimeLogo />
-            <TimeCheckboxLabel htmlFor={`time-checkbox-${cardID}`}>
-              {`${new Date(curStart).toLocaleDateString()} - ${new Date(
-                curDeadline
-              ).toLocaleDateString()}`}
-            </TimeCheckboxLabel>
+      <Property aria-label="Edit Date" aria-expanded={isEdit} onClick={() => setIsEdit(!isEdit)}>
+        <CardIcon name="date" /> Date <CardIcon name="down" />
+      </Property>
+      <Property onClick={() => setIsEdit(!isEdit)} aria-expanded={isEdit}>
+        {curStart !== undefined && curDeadline !== undefined ? (
+          <TimeLabelWrapper $color={timeCheckboxColor}>
+            {new Date(curStart).toLocaleDateString()} – {new Date(curDeadline).toLocaleDateString()}
           </TimeLabelWrapper>
-        </TimeCheckboxWrapper>
-      ) : null}
+        ) : "Set date"}
+      </Property>
       {isEdit && <TimeEditAreaWrapper>
         <Form ref={formRef} onSubmit={submitHandler}>
           <DateTimeField label="Start from" name="start" initial={curStart} />
