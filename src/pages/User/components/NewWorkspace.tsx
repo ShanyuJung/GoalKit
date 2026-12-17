@@ -1,28 +1,26 @@
 import { PrimaryButton } from "../../../components/Controls";
 import { CreateTile, CreateButton, CreateForm, CreateTitle, NameField } from "../../../components/layout/CollectionStyles";
-import React, { useRef, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { useOnClickOutside } from "../../../utils/hooks";
 import styled from "styled-components";
 import { showAlert } from "../../../utils/showAlert";
-import closeIcon from "../../../assets/close-svgrepo-com.svg?react";
+import { CardIcon, IconButton } from "../../../components/CardIcon";
 
-const CloseButton = styled(closeIcon)`
-  width: 26px;
-  height: 26px;
-  position: absolute;
-  top: 14px;
-  right: 12px;
-  cursor: pointer;
+const Entry = styled(CreateTile)`
+  display: grid;
+  height: auto;
+  min-height: 156px;
+  align-content: center;
+  background: color-mix(in srgb, var(--panel) 52%, transparent);
+  > button { min-height: 154px; }
+`;
 
-  path {
-    fill: var(--muted);
-  }
-
-  &:hover {
-    path {
-      fill: var(--ink);
-    }
-  }
+const Form = styled(CreateForm)`
+  position: relative;
+  top: auto;
+  border: 0;
+  box-shadow: none;
+  > button:first-of-type { position: absolute; right: 8px; top: 10px; }
 `;
 
 interface Props {
@@ -32,12 +30,18 @@ interface Props {
 const NewWorkspace = ({ onSubmit }: Props) => {
   const textRef = useRef<HTMLTextAreaElement>(null);
   const ref = useRef(null);
+  const buttonRef = useRef<HTMLButtonElement>(null);
   const [isEdit, setIsEdit] = useState<boolean>(false);
 
   useOnClickOutside(ref, () => setIsEdit(false));
 
-  const editHandler = () => {
-    setIsEdit((prevEdit) => !prevEdit);
+  useEffect(() => {
+    if (isEdit) textRef.current?.focus();
+  }, [isEdit]);
+
+  const cancel = () => {
+    setIsEdit(false);
+    requestAnimationFrame(() => buttonRef.current?.focus());
   };
 
   const onSubmitHandler = (event: React.FormEvent) => {
@@ -64,17 +68,22 @@ const NewWorkspace = ({ onSubmit }: Props) => {
   };
 
   return (
-    <CreateTile ref={ref} $isEdit={isEdit}>
-      <CreateButton onClick={editHandler}>Create New Workspace</CreateButton>
-      {isEdit && (
-        <CreateForm onSubmit={onSubmitHandler}>
+    <Entry ref={ref} $isEdit={isEdit}>
+      {isEdit ? (
+        <Form onSubmit={onSubmitHandler} onKeyDown={event => {
+          if (event.key === "Escape") cancel();
+        }}>
           <CreateTitle htmlFor="new-workspace">New workspace</CreateTitle>
-          <CloseButton onClick={() => setIsEdit(false)} />
+          <IconButton type="button" aria-label="Cancel creation" onClick={cancel}>
+            <CardIcon name="close" />
+          </IconButton>
           <NameField id="new-workspace" placeholder="Type workspace name ..." ref={textRef} />
           <PrimaryButton>Add new workspace</PrimaryButton>
-        </CreateForm>
+        </Form>
+      ) : (
+        <CreateButton ref={buttonRef} onClick={() => setIsEdit(true)}>Create New Workspace</CreateButton>
       )}
-    </CreateTile>
+    </Entry>
   );
 };
 
