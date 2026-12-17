@@ -1,4 +1,5 @@
 import { WorkspaceBanner, Grid, Tile, TileTitle, SectionTitle } from "../../components/layout/CollectionStyles";
+import Landscape from "../../components/layout/Landscape";
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router";
 import { firestoreErrorMessage } from "../../utils/firestoreErrorMessage";
@@ -173,7 +174,7 @@ const DashboardContent = ({ currentUser }: { currentUser: MemberInterface }) => 
         />
         <WorkspaceWrapper isShowSidebar={isShowSidebar}>
           {currentUser && (
-            <WorkspaceBanner>{`Welcome back, ${currentUser.displayName}!`}</WorkspaceBanner>
+            <WorkspaceBanner>{`Welcome back, ${currentUser.displayName}!`}<Landscape /></WorkspaceBanner>
           )}
           {contentType === "workspace" && renderWorkspaceList()}
           {contentType === "profile" && <Profile />}

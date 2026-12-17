@@ -13,9 +13,9 @@ export const Card = styled.section`
   width: min(100%, 440px);
   padding: clamp(24px, 5vw, 40px);
   border: 1px solid var(--line);
-  border-radius: 20px;
+  border-radius: var(--panel-radius);
   background: var(--surface);
-  box-shadow: 0 16px 48px #2522540d;
+  box-shadow: var(--shadow);
   font-size: 14px;
   text-align: center;
   color: var(--muted);
@@ -49,7 +49,7 @@ export const StyledInput = styled.input<{ $isValid?: boolean }>`
   padding: 0 12px;
   height: 48px;
   color: var(--ink);
-  border-radius: 10px;
+  border-radius: var(--control-radius);
   border: 1px solid ${p => p.$isValid === false ? "var(--error)" : "var(--edge)"};
 `;
 
@@ -58,7 +58,7 @@ export const SubmitButton = styled.button`
   font-size: 16px;
   height: 48px;
   border: none;
-  border-radius: 10px;
+  border-radius: var(--control-radius);
   background: var(--accent);
   color: var(--on-accent);
   font-weight: 600;

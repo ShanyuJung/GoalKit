@@ -56,6 +56,8 @@
 [data-style="soft"] {
   --canvas: light-dark(#faf8ff, #1e1b30);
   --panel: light-dark(#efeafd, #2e2947);
+  --lane-warm: light-dark(#f8eae5, #422f3d);
+  --lane-cool: light-dark(#e1f3ee, #233c40);
   --surface: light-dark(#fff, #3c3555);
   --ink: light-dark(#292640, #f9f6ff);
   --muted: light-dark(#605974, #d0cbe6);

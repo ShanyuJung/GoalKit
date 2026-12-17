@@ -1,6 +1,7 @@
 import { Link } from "react-router";
 import styled, { keyframes } from "styled-components";
 import { useAuth } from "../../contexts/AuthContext";
+import Landscape from "../../components/layout/Landscape";
 
 const revealLine = keyframes`
   from { opacity: 0; transform: translateY(0.25em); }
@@ -58,7 +59,8 @@ const Hero = styled.main`
     display: inline-flex;
     gap: 12px;
     padding: 16px 24px;
-    border-radius: 12px;
+    border-radius: var(--card-radius);
+    html[data-style="pixel"] & { box-shadow: var(--shadow); }
     color: var(--on-accent);
     background: var(--accent);
     font-weight: 600;
@@ -105,8 +107,25 @@ const Example = styled.figure`
   background: radial-gradient(var(--edge) 1px, transparent 1px) 0 0 / 18px 18px, var(--tint);
   text-align: left;
   container-type: inline-size;
+  position: relative;
+  html:is([data-style="pixel"], [data-style="soft"]) & {
+    padding: 22% 5% 6%;
+    background: var(--tint);
+    border-radius: var(--panel-radius);
+    overflow: hidden;
+    section, small {
+      box-shadow: var(--shadow);
+      border: 1px solid var(--line);
+      border-radius: min(var(--card-radius), 2.5cqw);
+    }
+    div { border-radius: min(var(--panel-radius), 3cqw); }
+  }
+  html[data-style="pixel"] & section { font-family: var(--mono); }
+  html[data-style="soft"] & div:first-child { background: var(--lane-warm); }
+  html[data-style="soft"] & div:last-child { background: var(--lane-cool); }
 
   section {
+    position: relative;
     background: var(--surface);
     box-shadow: 0 18px 38px #10293529;
     border-radius: 3cqw;
@@ -174,6 +193,7 @@ export default function Home() {
         </Link>
       </div>
       <Example aria-label="Example project board">
+        <Landscape />
         <section>
           Website launch
           <article>
