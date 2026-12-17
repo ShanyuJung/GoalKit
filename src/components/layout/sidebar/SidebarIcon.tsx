@@ -21,3 +21,14 @@ export function SidebarIcon({ name }: { name: SidebarGlyph }) {
     </svg>
   );
 }
+
+const chevron = "M1 3h3v2h2v2h2v2h2v2H8v2H6v2H4v2H1v-2h2v-2h2v-2h2V9H5V7H3V5H1z";
+
+export function SidebarArrows() {
+  return (
+    <svg aria-hidden="true" width="20" height="20" viewBox="0 0 20 20" fill="currentColor" shapeRendering="crispEdges">
+      <path d={chevron} />
+      <path d={chevron} transform="translate(9 0)" />
+    </svg>
+  );
+}

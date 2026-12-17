@@ -217,10 +217,11 @@ for (const upgraded of [false, true]) test(`two members can edit and move a card
       const right = Math.max(first.right, second.right);
       const top = Math.min(first.top, second.top);
       const bottom = Math.max(first.bottom, second.bottom);
-      expect(first.x < second.x).toBe(await toggle.getAttribute("aria-expanded") === "true");
-      // SVG 圓弧的邊界會有次像素誤差，兩軸允許 0.05 CSS px。
-      expect((left + right) / 2).toBeCloseTo(rail.x + rail.width / 2, 1);
-      expect((top + bottom) / 2).toBeCloseTo(button.y + button.height / 2, 1);
+      expect(first.x > second.x).toBe(await toggle.getAttribute("aria-expanded") === "true");
+      expect(right - left).toBe(18);
+      expect(bottom - top).toBe(14);
+      expect((left + right) / 2).toBe(rail.x + rail.width / 2);
+      expect((top + bottom) / 2).toBe(button.y + button.height / 2);
     }
     await expectCenteredArrow();
     const progress = sidebar.getByRole("link", { name: "Progress Chart" });
