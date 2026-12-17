@@ -346,7 +346,14 @@ for (const upgraded of [false, true]) test(`two members can edit and move a card
       await route.continue();
     });
     const done = moverPage.locator('[data-rbd-droppable-id="done"]');
-    await done.getByPlaceholder("+ Add new card").fill("Generated ID card");
+    const cardInput = done.getByPlaceholder("+ Add new card");
+    await cardInput.fill("Generated ID card");
+    const inputBox = await cardInput.boundingBox();
+    await moverPage.mouse.move(inputBox.x + 4, inputBox.y + 14);
+    await moverPage.mouse.down();
+    await moverPage.mouse.move(inputBox.x + inputBox.width - 6, inputBox.y + 14, { steps: 8 });
+    await moverPage.mouse.up();
+    expect(await cardInput.evaluate(el => el.value.slice(el.selectionStart, el.selectionEnd))).toBe("Generated ID card");
     await done.getByRole("button", { name: "Add New card" }).click();
     await expect(done.getByText("Generated ID card", { exact: true })).toBeVisible();
     await expect.poll(async () => {
@@ -364,6 +371,12 @@ for (const upgraded of [false, true]) test(`two members can edit and move a card
     const startX = mouseCard.x + mouseCard.width / 2;
     const startY = mouseCard.y + mouseCard.height / 2;
     await moverPage.mouse.move(startX, startY);
+    // Start a second gesture while the first drop is still being saved.
+    const save = Promise.withResolvers();
+    await moverPage.route("**/documents:commit*", async route => {
+      await save.promise;
+      await route.continue();
+    }, { times: 1 });
     holdSnapshots = true;
     await moverPage.mouse.down();
     await moverPage.mouse.move(startX - 12, startY, { steps: 3 });
@@ -371,12 +384,24 @@ for (const upgraded of [false, true]) test(`two members can edit and move a card
     try {
       await expect.poll(() => requestHeld).toBe(true);
       await moverPage.mouse.up();
+      await expect(toDo.getByText("Generated ID card", { exact: true })).toBeVisible();
+      await expect(handle).toHaveCount(0);
+      const other = await done.getByText("Edited while dragging", { exact: true }).boundingBox();
+      await moverPage.mouse.move(other.x + 3, other.y + other.height / 2);
+      await moverPage.mouse.down();
+      await moverPage.mouse.move(other.x + 110, other.y + other.height / 2, { steps: 8 });
+      const selected = await moverPage.evaluate(() => window.getSelection().toString());
+      await moverPage.mouse.move(targetList.x, targetList.y);
+      await moverPage.mouse.up();
+      expect(selected).toBe("");
+      save.resolve();
       await expect(editorPage.locator('[data-rbd-droppable-id="todo"]')
         .getByText("Generated ID card", { exact: true })).toBeVisible();
       // The other card becomes draggable again when the save has finished.
       await expect(handle).toBeVisible();
       expect(await toDo.getByText("Generated ID card", { exact: true }).isVisible()).toBe(true);
     } finally {
+      save.resolve();
       holdSnapshots = false;
       snapshots.resolve();
     }
