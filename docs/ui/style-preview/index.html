@@ -1,0 +1,329 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>GoalKit · 介面風格設計稿</title>
+<style>
+* { box-sizing:border-box }
+body { margin:0; background:#edf0f4; color:#223335; font:14px/1.45 "Segoe UI",system-ui,sans-serif }
+button,select { font:inherit; color:inherit; cursor:pointer; background:none; border:0; padding:0 }
+:focus-visible { outline:3px solid #338add; outline-offset:3px }
+nav,fieldset,.row,header,.brand,.group,.line,.person,.primary,.text { display:flex; align-items:center; gap:10px }
+nav { padding:14px 2.6%; background:white; border-bottom:1px solid #dadfe3; flex-wrap:wrap; gap:12px 22px }
+nav strong { font-size:16px; margin-right:auto }
+fieldset { background:#eef1f3; border:0; gap:2px; border-radius:10px; margin:0; padding:4px }
+nav button,select { padding:7px 11px; border-radius:7px; font-weight:600 }
+select { border:1px solid #d2dbde; background:white }
+nav button[aria-pressed=true] { background:#23373a; color:white }
+nav button:hover { box-shadow:inset 0 0 0 1px #a3afba }
+main { display:grid; gap:20px; margin:20px auto; width:95%; max-width:1420px }
+.compare { max-width:2300px; grid-template-columns:repeat(3,minmax(0,1fr)) }
+figure { min-width:0; margin:0 }
+figcaption { margin:0 0 10px; color:#4e6067; font-size:13px }
+figcaption button { font-size:16px; color:#182c32; font-weight:700; margin-right:12px }
+.screen { background:#fff; overflow:hidden; box-shadow:0 5px 26px #21333312; border:1px solid #ccd4d9; border-radius:13px }
+.mobile figure { width:min(100%,390px); margin:auto }
+footer { text-align:center; color:#52606e; padding:0 14px 18px }
+@media(max-width:1040px) { .compare { grid-template-columns:1fr } }
+@media(max-width:650px) {
+  nav { gap:8px; justify-content:space-between; font-size:13px }
+  nav strong { width:100% }
+  nav button,select { padding:6px 8px }
+  main { margin:12px auto }
+}
+.app {
+  color-scheme:light dark;
+  --bg:light-dark(#f8faf9,#16222a); --well:light-dark(#e9efed,#202f39);
+  --paper:light-dark(white,#2c3d48); --fg:light-dark(#192f36,#f3f7fa);
+  --sub:light-dark(#50646b,#b7ccd4); --edge:light-dark(#d6e0de,#405460);
+  --accent:light-dark(#08745e,#89e8c4); --on:light-dark(white,#10262e);
+  --wash:light-dark(#d8f0e7,#214e47); --round:12px; --shadow:0 2px 4px #10252f0c;
+  --alert:light-dark(#b42336,#ffacb2);
+  width:1200px; min-height:748px; color:var(--fg); background:var(--bg);
+  font:15px/1.4 "Segoe UI",system-ui,sans-serif; accent-color:var(--accent)
+}
+.pixel {
+  --bg:light-dark(#f8f6e8,#181a32); --well:light-dark(#e5e9d7,#272947);
+  --paper:light-dark(#fffef5,#363957); --fg:light-dark(#202c3f,#faf6e8);
+  --sub:light-dark(#4f5c60,#ced1eb); --edge:light-dark(#30403e,#9399c2);
+  --accent:light-dark(#076752,#7effba); --wash:light-dark(#b2f2c7,#235848);
+  --round:1px; --shadow:4px 4px 0 light-dark(#273838,#101122);
+  background-image:radial-gradient(light-dark(#35493720,#cec0ff1c) 1px, transparent 1px);
+  background-size:14px 14px
+}
+.soft {
+  --bg:light-dark(#faf8ff,#1e1b30); --well:light-dark(#efeafd,#2e2947);
+  --paper:light-dark(#fff,#3c3555); --fg:light-dark(#292640,#f9f6ff);
+  --sub:light-dark(#645f7a,#c9c5e2); --edge:light-dark(#e4dcf2,#554d70);
+  --accent:light-dark(#6944c0,#c6adff); --wash:light-dark(#ebe1ff,#463861);
+  --round:22px; --shadow:0 6px 18px #36266e0c;
+  background-image:radial-gradient(ellipse 65% 44% at 85% 0%,light-dark(#fadceb,#492945),transparent),
+                   radial-gradient(ellipse 55% 50% at 10% 10%,var(--wash),transparent)
+}
+[data-mode=light] .app { color-scheme:light }
+[data-mode=dark] .app { color-scheme:dark }
+header { background:color-mix(in srgb,var(--paper) 83%,transparent); border-bottom:1px solid var(--edge); padding:0 38px; height:70px; gap:22px }
+.brand { font-size:24px; font-weight:750; letter-spacing:-1px }
+.brand svg { width:29px; fill:var(--accent) }
+.crumb { border-left:1px solid var(--edge); padding-left:22px; color:var(--sub) }
+.push { margin-left:auto }
+.primary,.text { font-weight:600; color:var(--accent); justify-content:center }
+.primary { background:var(--accent); color:var(--on); border-radius:var(--round); padding:12px 20px }
+.pixel .primary { box-shadow:var(--shadow) }
+.pixel :is(h1,h2,h3,.brand,.badge,.summary) { font-family:Consolas,monospace }
+:is(.text,.brand):hover { text-decoration:underline }
+.primary:hover { filter:brightness(1.1) }
+.person { justify-content:center; background:var(--wash); color:var(--accent); width:34px; height:34px; border-radius:50%; font-size:13px; font-weight:700 }
+.person.B { background:#f9dcc4; color:#843b1c }
+.person.C { background:#e1dcff; color:#483b87 }
+.pixel .person { border-radius:2px }
+.group { gap:0; padding-left:7px }
+.group .person { margin-left:-7px; border:2px solid var(--paper) }
+.content { padding:35px 42px }
+h1,h2,h3,p { margin:0 }
+h1 { font-size:36px; letter-spacing:-1.4px; line-height:1.16 }
+h2 { font-size:21px; letter-spacing:-.45px }
+h3 { font-size:17px; letter-spacing:-.25px }
+small,.note,.line { font-size:14px; color:var(--sub) }
+.note { margin:8px 0 0 }
+.summary { width:215px; font-size:14px }
+.summary strong { color:var(--accent); font-size:20px }
+.meter { height:9px; margin-top:6px; background:var(--edge); border-radius:6px; overflow:hidden }
+.meter b { display:block; background:var(--accent); height:100% }
+.app:not(.soft) .meter { mask:repeating-linear-gradient(90deg,black 0 8px,transparent 8px 11px); border-radius:0 }
+.bot { width:54px; image-rendering:pixelated }
+.tools { margin:26px 0 18px }
+.tools button { padding:8px 14px; border-radius:var(--round); color:var(--sub); font-weight:600 }
+.tools button[aria-pressed=true] { background:var(--wash); color:var(--accent) }
+.grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:20px }
+.lane { min-height:452px; border-radius:calc(var(--round) * 1.25); background:var(--well); padding:14px }
+.soft .lane:first-child { background:light-dark(#f8eae5,#422f3d) }
+.soft .lane:last-child { background:light-dark(#e1f3ee,#233c40) }
+.lane h3 { margin:2px 4px 18px; gap:9px }
+.dot { height:11px; width:11px; background:#e69855; border-radius:50% }
+.lane:nth-child(2) .dot { background:#9482e4 }
+.lane:last-child .dot { background:#28ab88 }
+.count { border-radius:20px; background:var(--paper); color:var(--sub); padding:1px 8px; font-size:13px }
+.card,.workspace,.demo { background:var(--paper); border:1px solid var(--edge); box-shadow:var(--shadow); border-radius:var(--round); padding:17px }
+.pixel :is(.card,.workspace,.demo,.lane) { border:2px solid var(--edge) }
+.pixel :is(.count,.dot,.badge) { border-radius:0 }
+.card + .card { margin-top:14px }
+.card .line { margin-top:18px; gap:6px; font-size:13px }
+.line svg { width:16px; height:16px; fill:none; stroke:currentColor; stroke-width:1.7 }
+.badge { display:inline-block; background:#d6f2eb; color:#105f51; font-size:12px; font-weight:650; padding:3px 9px; border-radius:8px }
+.Design { background:#eae2ff; color:#5d3e9f }
+.Copy { background:#ffe6cf; color:#863f1c }
+.card label { font-weight:600; display:flex; gap:9px; margin-top:12px; font-size:17px; letter-spacing:-.25px; cursor:pointer }
+input { width:17px; height:17px; margin:4px 0 0; flex:none; cursor:pointer }
+label:has(:checked) { text-decoration:line-through; color:var(--sub) }
+.late { color:var(--alert); font-weight:600 }
+.line .person { width:28px; height:28px; font-size:11px }
+.line .todo { margin-left:9px }
+.hero { display:grid; grid-template-columns:43% 57%; align-items:center; padding:80px 65px; min-height:650px }
+.hero h1 { font-size:65px; letter-spacing:-3.6px; line-height:1.06 }
+.hero h1 span { color:var(--accent) }
+.hero p { font-size:19px; line-height:1.6; color:var(--sub); margin:26px 0 32px; max-width:370px }
+.hero .primary { font-size:17px; padding:15px 25px }
+.scenery { position:relative; background:var(--wash); border-radius:calc(2 * var(--round)); overflow:hidden; padding:134px 30px 40px }
+.land { position:absolute; width:100%; height:auto; top:0; left:0 }
+.demo { position:relative; padding:22px; background:var(--bg) }
+.demo .grid { gap:10px; margin-top:18px }
+.demo .lane { padding:8px; min-height:190px }
+.demo .card { padding:10px; margin:0 }
+.demo .card label,.demo h3 { font-size:14px; gap:5px }
+.demo input { width:14px; height:14px; margin-top:3px }
+.demo .group,.demo .count,.demo .todo { display:none }
+.demo .line { font-size:11px }
+.welcome { background:var(--wash); padding:44px 34px; border-radius:var(--round); margin-bottom:36px; overflow:hidden; position:relative }
+.welcome .land { width:50%; left:auto; right:0; top:auto; bottom:0 }
+.welcome .bot { position:absolute; right:13%; bottom:12%; width:76px }
+.welcome h1,.welcome p { position:relative }
+.workspace { text-align:left; padding:23px }
+.workspace h2 { margin:20px 0 5px }
+.workspace .row { margin-top:22px }
+.workspace .tile { display:inline-block; font-size:22px; background:var(--wash); color:var(--accent); font-weight:700; padding:10px 13px; border-radius:var(--round) }
+.work { margin:18px 0 36px }
+.phone { width:390px; min-height:770px }
+.phone header { padding:0 18px; height:60px; gap:12px }
+.phone .brand { font-size:21px }
+.phone .crumb { display:none }
+.phone .content { padding:24px 18px }
+.phone h1 { font-size:27px }
+.phone .heading { flex-wrap:wrap; gap:17px }
+.phone .heading>.row { width:100%; margin:0 }
+.phone .summary { flex:1 }
+.phone .tools { margin:20px 0 12px }
+.phone .grid { display:flex; overflow-x:auto; padding:0 4px 10px 0; gap:12px; scroll-snap-type:x proximity }
+.phone .lane { min-width:310px; scroll-snap-align:start }
+.phone .hero { display:block; padding:40px 18px }
+.phone .hero h1 { font-size:46px; letter-spacing:-2px }
+.phone .hero p { font-size:16px; margin:18px 0 }
+.phone .scenery { padding:78px 12px 12px; margin-top:32px }
+.phone .demo { padding:12px }
+.phone .demo .lane { min-width:222px }
+.phone .welcome { padding:24px 16px 102px; margin-bottom:24px }
+.phone .welcome .land { width:100% }
+.phone .welcome .bot { width:48px }
+.phone .work { display:grid; grid-template-columns:1fr }
+.phone .workspace { padding:18px }
+.phone .workspace h2,.phone .workspace .row { margin-top:10px }
+</style>
+<body>
+<nav aria-label="設計稿控制列">
+  <strong>GoalKit　設計預覽</strong>
+  <fieldset aria-label="預覽頁面" id="page"></fieldset>
+  <fieldset aria-label="視覺風格" id="style"></fieldset>
+  <select aria-label="明暗" id="mode"><option value="auto">跟隨系統</option><option value="light">淺色</option><option value="dark">深色</option></select>
+  <select aria-label="尺寸" id="size"><option value="auto">自動尺寸</option><option value="desk">桌機</option><option value="mobile">手機</option></select>
+</nav>
+<main></main>
+<footer>本機設計稿 · 可切換頁面、篩選並勾選範例任務。重新整理即重設，不連線至 Firebase。</footer>
+<script>
+const $ = id => document.getElementById(id);
+const root = document.querySelector('main');
+const compact = matchMedia('(max-width: 850px)');
+const styles = {
+  classic:['經典','細框、霧白底與分格進度'],
+  pixel:['像素','點陣背景、方角與短投影'],
+  soft:['柔和','漸層、圓角與低彩度分欄']
+};
+const pages = {home:'首頁',dashboard:'工作區',board:'看板'};
+let page = 'board', style = 'classic', mine = false;
+const tasks = [
+  ['Design','Review mobile checkout screens','Overdue','AB','2/5'],
+  ['Copy','Write the launch email','Dec 20','C','1/3'],
+  ['Design','Design the pricing page','Dec 18','AC','3/5'],
+  ['Dev','Check keyboard navigation','Dec 21','B','2/4'],
+  ['Dev','Connect the preview site','Dec 12','B','3/3'],
+  ['Copy','Approve homepage copy','Dec 14','A','4/4']
+];
+const done = new Set([4,5]);
+const logo = '<svg viewBox="0 0 12 12" aria-hidden="true" shape-rendering="crispEdges"><path fill-rule="evenodd" d="M2 0h6v1H2zM1 1h1v1H1zM0 2h1v8H0zM1 10h1v1H1zM2 11h8v1H2zM10 10h1v1h-1zM11 4h1v6h-1zM3 3h4v1H3zM2 4h1v4H2zM3 8h5v1H3zM8 6h1v2H8zM5 5h2v2H5zM6 4h2v1H6zM7 3h2v1H7zM8 2h2v1H8zM9 1h1V0h2v3h-2V2H9z"/></svg>';
+// 內嵌 src/assets/assistant.svg，方便單獨開啟設計稿。
+const bot = `<svg class="bot" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 17" shape-rendering="crispEdges">
+  <path fill="#405866" d="M13 1h1v2h-1zM1 6h18v4H1zm4 5h10v1H5zM2 13h16v3H2z"/>
+  <path fill="#8ba6ad" d="M4 2h12v1h1v1h1v6h-1v1H3v-1H2V4h1V3h1zM4 12h12v1h1v2H3v-2h1z"/>
+  <path fill="#d3e0e2" d="M4 3h12v1h1v6H3V4h1zM5 12h10v3H5zM3 13h1v2H3zm13 0h1v2h-1z"/>
+  <path fill="#182b37" d="M5 4h10v1h1v4H4V5h1zm0 12h3v1H5zm7 0h3v1h-3z"/>
+  <path fill="#79f1c7" d="M13 0h2v1h-2zM7 6h2v2H7zm4 0h2v2h-2z"/>
+  <path fill="#228a78" d="M6 13h3v1H6z"/>
+</svg>`;
+const calendar = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 2v6m8-6v6"/></svg>';
+const people = ids => '<div class="group push">'+[...ids].map(id => '<span class="person '+id+'">'+id+'</span>').join('')+'</div>';
+function landscape(s) {
+  const pixel = s==='pixel';
+  const classic = s==='classic';
+  return `<svg class="land" viewBox="0 0 600 168" aria-hidden="true">
+    <circle cx="425" cy="68" r="39" fill="#ffca70"/>
+    <path fill="#fff" opacity=".8" d="M60 64v-9h24V43h38v12h22v9zm230-28v-9h21v-9h24v9h18v9zm186 40V64h18V51h44v13h20v12z"/>
+    <path fill="var(--accent)" opacity=".35" d="${pixel?'M0 168v-30h45v-20h36V94h41V72h52v24h39v21h61V94h40V74h48v21h41v14h80V90h43V71h44V55h30V168Z':
+      classic?'M0 168 154 65 232 121 315 71 405 139 562 47 600 62V168Z':
+      'M0 168Q130 20 232 103T430 97Q540 12 600 80V168Z'}"/>
+    <path fill="var(--accent)" opacity=".62" d="${pixel?'M0 168v-13h135v-22h83v-20h54V93h56v22h43v23h100v-19h41V99h52v23h36v46Z':
+      classic?'M0 168 100 125 167 153 270 89 373 153 542 94 600 123V168Z':
+      'M0 168Q44 131 130 144C230 149 229 57 371 127S501 51 600 99V168Z'}"/>
+  </svg>`;
+}
+function card(i) {
+  const [tag,name,date,owners,steps]=tasks[i];
+  const late = i===0 && !done.has(i);
+  const total=steps.split('/')[1];
+  const tally=done.has(i)?total+'/'+total:steps;
+  return `<article class="card"><span class="badge ${tag}">${tag}</span>
+    <label><input type="checkbox" data-task="${i}" ${done.has(i)?'checked':''}>${name}</label>
+    <div class="line"><span class="row ${late?'late':''}">${calendar}${i===0&&!late?'Dec 15':date}</span>
+    <span class="todo">☑ ${tally}</span>${people(owners)}</div></article>`;
+}
+function lanes(demo=false) {
+  return '<div class="grid">'+['To do','In progress','Done'].map((name,j)=>{
+    const ids = demo ? [2*j] : [2*j,2*j+1].filter(i=>!mine||tasks[i][3].includes('A'));
+    return `<section class="lane"><h3 class="row"><span class="dot"></span>${name}<span class="count">${ids.length}</span></h3>${ids.map(card).join('')}</section>`;
+  }).join('')+'</div>';
+}
+function board() {
+  const pct = Math.round(done.size/tasks.length*100);
+  return `<div class="content">
+    <div class="row heading"><div><h1>Website launch</h1><p class="note">Design studio　/　December 2026</p></div>
+    <div class="row push">${bot}<div class="summary"><div class="row">${done.size} of 6 complete<strong class="push">${pct}%</strong></div>
+      <div class="meter"><b style="width:${pct}%"></b></div></div></div></div>
+    <div class="row tools"><button data-mine="all" aria-pressed="${!mine}">All tasks</button>
+    <button data-mine="mine" aria-pressed="${mine}">My tasks</button>${people('ABC')}</div>
+    ${lanes()}</div>`;
+}
+function home(s) {
+  return `<div class="hero"><div><h1>One board.<br><span>One team.</span></h1>
+    <p>Assign tasks, move work forward and see what’s done on one shared board.</p>
+    <button class="primary" data-page="board">Try the board　→</button></div>
+    <div class="scenery">${landscape(s)}<div class="demo">
+    <div class="row"><h2>Website launch</h2><span class="push">${bot}</span></div>${lanes(true)}</div></div></div>`;
+}
+function dashboard(s) {
+  const spaces = [['DS','Design studio','3 projects','ABC'],['MK','Marketing','2 projects','AC'],['PL','Personal lab','1 project','A']];
+  return `<div class="content"><section class="welcome">${landscape(s)}${bot}
+    <h1>Welcome back, Alex!</h1><p class="note">Pick a workspace to get started.</p></section>
+    <h2>My workspaces</h2><div class="grid work">${spaces.map(([id,name,count,ids])=>
+    `<article class="workspace"><span class="tile">${id}</span><h2>${name}</h2><small>${count}</small>
+    <div class="row">${id==='DS'?'<button class="text" data-page="board">Website launch →</button>':''}${people(ids)}</div></article>`).join('')}</div>
+    <h2>Guest workspaces</h2><p class="note">No guest workspaces yet.</p></div>`;
+}
+function screen(s,phone) {
+  const [title,description]=styles[s];
+  return `<figure data-skin="${s}"><figcaption><button data-style="${s}" title="單獨預覽">${title} ↗</button>${description}</figcaption>
+    <div class="screen"><div lang="en" class="app ${s} ${phone?'phone':''}">
+    <header><button class="brand" data-page="home">${logo}GoalKit</button>
+    ${page==='board'?'<span class="crumb">Design studio　 /　 Website launch</span>':''}
+    <button class="push text" data-page="dashboard">Workspaces</button><span class="person">A</span></header>
+    ${page==='board'?board():page==='home'?home(s):dashboard(s)}</div></div></figure>`;
+}
+function choices(id,labels) {
+  $(id).innerHTML = Object.entries(labels).map(([key,label])=>`<button data-${id}="${key}">${label}</button>`).join('');
+}
+choices('page',pages);
+choices('style',{classic:'經典',pixel:'像素',soft:'柔和',all:'並排比較'});
+function fit() {
+  for (const app of root.querySelectorAll('.app')) {
+    app.style.zoom=app.parentElement.clientWidth/(app.classList.contains('phone')?390:1200);
+  }
+}
+const observer = new ResizeObserver(fit);
+function render(keep=false) {
+  const phone=$('size').value==='mobile'||($('size').value==='auto'&&compact.matches);
+  const offsets=Array.from(root.querySelectorAll('.grid'),el=>el.scrollLeft);
+  const active=document.activeElement;
+  const index=active.closest('figure')?.dataset.skin;
+  const focus=active.dataset.task!==undefined?'[data-task="'+active.dataset.task+'"]':
+    active.dataset.mine?'[data-mine="'+active.dataset.mine+'"]':null;
+  root.className=(style==='all'?'compare ':'')+(phone?'mobile':'');
+  root.dataset.mode=$('mode').value;
+  observer.disconnect();
+  root.innerHTML=(style==='all'?Object.keys(styles):[style]).map(s=>screen(s,phone)).join('');
+  for(const item of root.querySelectorAll('.screen')) observer.observe(item);
+  fit();
+  document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.page===page||b.dataset.style===style)));
+  if(keep) {
+    root.querySelectorAll('.grid').forEach((el,i)=>el.scrollLeft=offsets[i]||0);
+    if(index&&focus) root.querySelector('[data-skin="'+index+'"] '+focus)?.focus({preventScroll:true});
+  }
+}
+document.addEventListener('click',e=>{
+  const button=e.target.closest('button');
+  if(!button) return;
+  const d=button.dataset;
+  if(d.page) page=d.page;
+  if(d.style) style=d.style;
+  if(d.mine) mine=d.mine==='mine';
+  render(Boolean(d.mine||d.style));
+});
+document.addEventListener('change',e=>{
+  if(e.target.matches('[data-task]')) {
+    const id=Number(e.target.dataset.task);
+    if(e.target.checked) done.add(id); else done.delete(id);
+    render(true);
+  } else if(e.target.id==='mode') root.dataset.mode=e.target.value;
+  else render();
+});
+compact.addEventListener('change',()=>render());
+render();
+</script>
+</body>
+</html>
