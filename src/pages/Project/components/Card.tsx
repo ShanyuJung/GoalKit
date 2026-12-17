@@ -1,6 +1,6 @@
 import { useNavigate, useParams } from "react-router";
 import styled from "styled-components";
-import { CardIcon } from "./CardIcon";
+import { CardIcon } from "../../../components/CardIcon";
 import { CardInterface, MemberInterface } from "../../../types";
 import { useCurrentTime } from "../../../utils/useCurrentTime";
 

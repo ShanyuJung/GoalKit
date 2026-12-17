@@ -1,3 +1,4 @@
+import { CardIcon } from "./CardIcon";
 import { useId, useRef, useState } from "react";
 import styled from "styled-components";
 import { ActionButton, TextField } from "./Controls";
@@ -60,17 +61,14 @@ export function DateTimeField({ label, name, initial }: {
           const parsed = parseSchedule(value);
           setMonth(month ? null : new Date(Number.isFinite(parsed) ? parsed : Date.now()));
         }}>
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
-          <rect x="3" y="5" width="18" height="16" rx="3" />
-          <path d="M7 2v6m10-6v6M3 11h18" />
-        </svg>
+        <CardIcon name="date" />
       </ActionButton>
       {month && <Calendar role="group" aria-label={`${label} calendar`}>
         <ActionButton type="button" aria-label="Previous month"
-          onClick={() => setMonth(new Date(Date.UTC(year, index - 1, 1)))}>‹</ActionButton>
+          onClick={() => setMonth(new Date(Date.UTC(year, index - 1, 1)))}><span style={{ display: "grid", transform: "rotate(90deg)" }}><CardIcon name="down" /></span></ActionButton>
         <strong aria-live="polite">{month.toISOString().slice(0, 7)}</strong>
         <ActionButton type="button" aria-label="Next month"
-          onClick={() => setMonth(new Date(Date.UTC(year, index + 1, 1)))}>›</ActionButton>
+          onClick={() => setMonth(new Date(Date.UTC(year, index + 1, 1)))}><span style={{ display: "grid", transform: "rotate(-90deg)" }}><CardIcon name="down" /></span></ActionButton>
         {["Su", "Mo", "Tu", "We", "Th", "Fr", "Sa"].map(day => <span key={day}>{day}</span>)}
         {Array.from({ length: days }, (_, offset) => {
           const day = offset + 1;

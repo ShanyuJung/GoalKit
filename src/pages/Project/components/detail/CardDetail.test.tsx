@@ -9,7 +9,7 @@ vi.mock("firebase/firestore", () => ({
   updateDoc: vi.fn().mockResolvedValue(undefined),
   runTransaction: vi.fn().mockResolvedValue(undefined),
 }));
-vi.mock("./CardDetailSidebar", () => ({ default: () => null }));
+
 
 const card = (title: string) => (
   <MemoryRouter initialEntries={["/projects/p/cards/c"]}>
@@ -40,4 +40,18 @@ test("an explicit title edit starts one transaction", async () => {
   await act(async () => { fireEvent.blur(title); });
   expect(runTransaction).toHaveBeenCalledTimes(1);
   expect(updateDoc).not.toHaveBeenCalled();
+});
+
+test("未排程卡片可以從標題列完成，切換編輯區不會寫入", async () => {
+  render(card("Launch"));
+  const button = (name: string) => screen.getByRole("button", { name });
+  fireEvent.click(button("Card actions"));
+  expect(button("Delete Card")).toBeVisible();
+  fireEvent.click(button("Add Todo List"));
+  expect(screen.getByLabelText("Item name")).toBeVisible();
+  fireEvent.click(button("Edit Date"));
+  expect(screen.getByLabelText("Start from (UTC)")).toBeVisible();
+  expect(runTransaction).not.toHaveBeenCalled();
+  await act(async () => fireEvent.click(screen.getByLabelText("Complete card")));
+  expect(runTransaction).toHaveBeenCalledTimes(1);
 });

@@ -1,21 +1,19 @@
 import { TextField } from "../../../../components/Controls";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useParams } from "react-router";
 import { CardEdit, updateCard } from "../../updateCard";
 import { CardFieldError } from "../../cardFields";
 import Description from "./Description";
 import Time from "./Time";
-import Tags from "./Tags";
-import Owners from "./Owners";
+import { useOnClickOutside } from "../../../../utils/hooks";
+import { CardIcon, IconButton } from "../../../../components/CardIcon";
+import { PixelCheckbox } from "./PixelCheckbox";
 import CardDetailSideBar from "./CardDetailSidebar";
 import Todo from "./Todo";
 import styled from "styled-components";
 import { v4 as uuidv4 } from "uuid";
 import { showAlert } from "../../../../utils/showAlert";
-import cardIcon from "../../../../assets/details-svgrepo-com.svg?react";
-import closeIcon from "../../../../assets/close-svgrepo-com.svg?react";
 import {
-  CardInterface,
   ListInterface,
   MemberInterface,
 } from "../../../../types";
@@ -30,38 +28,60 @@ const Wrapper = styled.div`
   flex-direction: column;
   min-width: 0;
   gap: 24px;
+  padding: 20px 26px 26px;
+  @media (max-width: 720px) { padding: 16px; }
 `;
 
-const TitleWrapper = styled.div`
+const Header = styled.div`
+  padding: 14px 20px 14px 26px;
+  border-bottom: 1px solid var(--line);
+  @media (max-width: 720px) { padding: 10px 12px 10px 16px; }
+`;
+
+const Row = styled.div`
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--muted);
+  font-size: var(--text-small);
+  overflow-wrap: anywhere;
+`;
+
+const Menu = styled.div`
+  position: relative;
+  margin-left: auto;
+`;
+
+const Delete = styled.button`
+  position: absolute;
+  z-index: 2;
+  top: 100%;
+  right: 0;
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 16px 56px 16px 24px;
-  border-bottom: 1px solid var(--line);
-  @media (max-width: 500px) { padding: 12px 44px 12px 16px; }
-`;
-
-const CardLogo = styled(cardIcon)`
-  width: 24px;
-  height: 24px;
-  flex-shrink: 0;
-  path { fill: var(--muted); }
+  white-space: nowrap;
+  font-size: var(--text-body);
+  border-radius: 8px;
+  padding: 10px 14px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  box-shadow: var(--shadow);
+  color: var(--error);
+  cursor: pointer;
+  &:hover { background: var(--canvas); }
 `;
 
 const ContainerWrapper = styled.div`
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 248px;
-  gap: 28px;
-  padding: 24px;
-  @media (max-width: 720px) {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 20px;
-    padding: 16px;
-  }
+  grid-template-columns: minmax(0, 1fr) 276px;
+  @media (max-width: 720px) { grid-template-columns: minmax(0, 1fr); }
 `;
 
 const TitleInput = styled(TextField)`
   flex: 1;
+  min-width: 0;
+  color: var(--ink);
   font-size: clamp(18px, 3vw, 22px);
   line-height: 1.3;
   font-weight: 650;
@@ -77,26 +97,6 @@ const ErrorText = styled.div`
   font-size: 20px;
 `;
 
-const CloseButton = styled(closeIcon)`
-  width: 30px;
-  height: 30px;
-  position: absolute;
-  top: 20px;
-  right: 16px;
-  cursor: pointer;
-  @media (max-width: 500px) { top: 16px; right: 8px; }
-
-  path {
-    fill: var(--muted);
-  }
-
-  &:hover {
-    path {
-      fill: var(--ink);
-    }
-  }
-`;
-
 interface Props {
   listsArray: ListInterface[];
   tags?: { id: string; colorCode: string; title: string }[];
@@ -106,11 +106,6 @@ interface Props {
   draggingLists?: { listID: string; displayName: string }[] | undefined;
   draggingCards?: { cardID: string; displayName: string }[] | undefined;
 }
-
-const initialState: CardInterface = {
-  title: "",
-  id: "",
-};
 
 const CardDetail: React.FC<Props> = ({
   listsArray,
@@ -123,9 +118,11 @@ const CardDetail: React.FC<Props> = ({
   const [isEditDate, setIsEditDate] = useState(false);
   const [titleDraft, setTitleDraft] = useState<{ cardID: string; value: string }>();
   const { projectID, cardID } = useParams();
-  const card = listsArray.flatMap(list => list.cards).find(item => item.id === cardID);
-  const state = card ?? initialState;
-  const ownerInfo = members?.filter(member => card?.owner?.includes(member.uid)) ?? [];
+  const [actions, setActions] = useState(false);
+  const menuRef = useRef<HTMLDivElement>(null);
+  useOnClickOutside(menuRef, () => setActions(false));
+  const list = listsArray.find(list => list.cards.some(item => item.id === cardID));
+  const card = list?.cards.find(item => item.id === cardID);
 
   const saveCard = async (edit: CardEdit) => {
     if (!projectID || !card) return;
@@ -153,7 +150,7 @@ const CardDetail: React.FC<Props> = ({
         "Card name must not contain over 50 characters.",
         "warning"
       );
-    } else if (newTitle !== state.title) {
+    } else if (newTitle !== card.title) {
       await saveCard(() => ({ title: newTitle }));
     }
     setTitleDraft(draft => draft === titleDraft ? undefined : draft);
@@ -182,6 +179,10 @@ const CardDetail: React.FC<Props> = ({
 
   const completeTaskHandler = (isChecked: boolean) => {
     if (!card) return;
+    if (isChecked && card.todo?.some(item => !item.isDone)) {
+      showAlert("Unfinished tasks", "Finish all tasks before completing the card.", "warning");
+      return;
+    }
     void saveCard(() => ({ complete: isChecked }));
   };
 
@@ -226,84 +227,77 @@ const CardDetail: React.FC<Props> = ({
     const isDeleteValid = checkIsDraggingHandler();
     if (isDeleteValid) return;
 
-    if (await onDelete(targetCardID)) {
+    setActions(false);
+    const result = await showAlert({
+      titleText: "Confirm to delete selected card",
+      text: "You won't be able to revert this!",
+      icon: "warning",
+      showCancelButton: true,
+      confirmButtonText: "Yes, delete it!",
+    });
+    if (result.isConfirmed && await onDelete(targetCardID)) {
+      onClose(false);
       showAlert("Deleted!", "Selected card has been deleted.", "success");
     }
   };
 
-  const renderCardInfo = () => {
-    if (state.id === "") return null;
+  const close = <IconButton aria-label="Close card" onClick={() => onClose(false)}>
+    <CardIcon name="close" />
+  </IconButton>;
 
-    return (
-      <Wrapper>
-        <Description
-          onSubmit={updateDescriptionHandler}
-          text={state.description || ""}
-        />
-        <Time
-          curStart={state.time?.start}
-          curDeadline={state.time?.deadline}
-          isComplete={state.complete || false}
-          onSubmit={updateTimeHandler}
-          onCheck={completeTaskHandler}
-          todo={state.todo || []}
-          isEdit={isEditDate}
-          setIsEdit={setIsEditDate}
-        />
-        <Todo
-          todo={state.todo || []}
-          onCheck={completeTodoHandler}
-          onDelete={deleteTodoHandler}
-        />
-        <Tags tagsIDs={state.tagsIDs} tags={tags} />
-        <Owners
-          ownerInfo={ownerInfo || []}
-          removeOwnerHandler={removeOwnerHandler}
-        />
-      </Wrapper>
-    );
-  };
-
-  if (!card) {
-    return (
-      <Container>
-        <ErrorText>Card is deleted or not exist.</ErrorText>
-        <CloseButton
-          onClick={() => {
-            onClose(false);
-          }}
-        />
-      </Container>
-    );
-  }
+  if (!card) return <Row><ErrorText>Card is deleted or not exist.</ErrorText>{close}</Row>;
 
   return (
     <Container>
-      <CloseButton
-        onClick={() => {
-          onClose(false);
-        }}
-      />
-      <TitleWrapper>
-        <CardLogo />
-        <TitleInput
-          type="text"
-          value={titleDraft?.cardID === card.id ? titleDraft.value : state.title}
-          onChange={event => setTitleDraft({ cardID: card.id, value: event.target.value })}
-          onBlur={updateTitleHandler}
-        />
-      </TitleWrapper>
+      <Header>
+        <Row>
+          <span style={{ color: "var(--apricot)" }}>■</span>{list?.title}
+          <Menu ref={menuRef} onKeyDown={event => {
+            if (event.key === "Escape" && actions) {
+              event.stopPropagation();
+              setActions(false);
+              menuRef.current?.querySelector("button")?.focus();
+            }
+          }}>
+            <IconButton aria-label="Card actions" aria-expanded={actions} onClick={() => setActions(!actions)}>
+              <CardIcon name="more" />
+            </IconButton>
+            {actions && <Delete onClick={() => deleteCardHandler(card.id)}>
+              <CardIcon name="trash" /> Delete Card
+            </Delete>}
+          </Menu>
+          {close}
+        </Row>
+        <Row>
+          <PixelCheckbox aria-label="Complete card" checked={!!card.complete}
+            onChange={event => completeTaskHandler(event.target.checked)} />
+          <TitleInput
+            aria-label="Card title"
+            type="text"
+            value={titleDraft?.cardID === card.id ? titleDraft.value : card.title}
+            onChange={event => setTitleDraft({ cardID: card.id, value: event.target.value })}
+            onBlur={updateTitleHandler}
+          />
+        </Row>
+      </Header>
       <ContainerWrapper>
-        {renderCardInfo()}
+        <Wrapper>
+          <Description onSubmit={updateDescriptionHandler} text={card.description ?? ""} />
+          <Todo todo={card.todo ?? []} onAdd={addNewTodoHandler}
+            onCheck={completeTodoHandler} onDelete={deleteTodoHandler} />
+        </Wrapper>
         <CardDetailSideBar
-          onDelete={deleteCardHandler}
-          todoHandler={addNewTodoHandler}
-          setIsEditDate={setIsEditDate}
-          members={members || []}
+          owners={card.owner ?? []}
+          members={members ?? []}
           addOwnerHandler={addOwnerHandler}
-          tagsIDs={state.tagsIDs}
+          removeOwnerHandler={removeOwnerHandler}
+          tagsIDs={card.tagsIDs}
           tags={tags}
-        />
+        >
+          <Time curStart={card.time?.start} curDeadline={card.time?.deadline}
+            isComplete={!!card.complete} onSubmit={updateTimeHandler}
+            isEdit={isEditDate} setIsEdit={setIsEditDate} />
+        </CardDetailSideBar>
       </ContainerWrapper>
     </Container>
   );
