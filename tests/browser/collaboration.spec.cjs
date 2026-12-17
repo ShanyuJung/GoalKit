@@ -552,12 +552,16 @@ test("visual styles work with keyboard, narrow screens and independent light pre
   const trigger = page.getByRole("button", { name: "Visual style" });
   const style = name => page.getByRole("radio", { name, exact: true });
   const root = page.locator("html");
+  const example = page.getByRole("figure", { name: "Example project board" });
   await trigger.click();
   await expect(style("Classic")).toBeChecked();
+  await expect(example.locator("svg")).toBeHidden();
   await page.keyboard.press("Tab");
   await expect(style("Classic")).toBeFocused();
   await page.keyboard.press("ArrowRight");
   await expect(root).toHaveAttribute("data-style", "pixel");
+  await expect(example.locator("svg")).toBeVisible();
+  await expect(example).toHaveCSS("border-radius", "2px");
   await expect(root).toHaveCSS("background-color", "rgb(24, 26, 50)");
   await page.keyboard.press("Escape");
   await expect(trigger).toBeFocused();
@@ -573,6 +577,7 @@ test("visual styles work with keyboard, narrow screens and independent light pre
   await trigger.click();
   await expect(style("Pixel")).toBeChecked();
   await style("Soft").check();
+  await expect(example).toHaveCSS("border-radius", "24px");
   await expect(root).toHaveCSS("background-color", "rgb(30, 27, 48)");
   expect(await root.evaluate(el => el.scrollWidth)).toBe(320);
   await page.getByText(/Plan projects, assign tasks/).click();

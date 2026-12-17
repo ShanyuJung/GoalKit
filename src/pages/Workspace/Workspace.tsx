@@ -1,5 +1,6 @@
 import { ActionButton, PrimaryButton, TextField } from "../../components/Controls";
 import { WorkspaceBanner, Grid, Tile, TileTitle } from "../../components/layout/CollectionStyles";
+import Landscape from "../../components/layout/Landscape";
 import { useEffect, useMemo, useState, useRef, FormEvent } from "react";
 import {
   useLoaderData,
@@ -648,7 +649,7 @@ const Workspace = () => {
           setIsShowSidebar={setIsShowSidebar}
         />
         <ProjectsWrapper isShowSidebar={isShowSidebar}>
-          {isPermission && <WorkspaceBanner>{title}</WorkspaceBanner>}
+          {isPermission && <WorkspaceBanner>{title}<Landscape /></WorkspaceBanner>}
           {contentType === "project" && renderProjectList()}
           {contentType === "member" && renderMemberList()}
         </ProjectsWrapper>

@@ -18,9 +18,11 @@ interface IsDraggingProps {
 
 const Container = styled.div<IsDraggingProps>`
   position: relative;
-  border-radius: 12px;
+  border-radius: var(--panel-radius);
   margin: 0 8px;
   background: var(--panel);
+  html[data-style="soft"] [data-rbd-draggable-id]:nth-child(3n+1) & { background: var(--lane-warm); }
+  html[data-style="soft"] [data-rbd-draggable-id]:nth-child(3n) & { background: var(--lane-cool); }
   padding: 12px;
   outline: ${(props) => (props.$isDragging ? "2px solid blue" : "none")};
   width: clamp(300px, 24vw, 400px);
@@ -76,6 +78,7 @@ const TitleWrapper = styled.div`
 `;
 
 const Title = styled.div`
+  html[data-style="pixel"] & { font-family: var(--mono); }
   margin: 4px 8px;
   line-height: 22px;
   &::before {
@@ -100,7 +103,7 @@ const Count = styled.span`
   line-height: 20px;
   font-size: 13px;
   font-weight: 600;
-  border-radius: 12px;
+  border-radius: var(--card-radius);
   padding: 1px 8px;
   color: var(--muted);
   font-family: var(--mono);

@@ -27,7 +27,7 @@ const Wrapper = styled.div`
 const ChartWrapper = styled.div`
   border: 1px solid var(--line);
   box-shadow: var(--shadow);
-  border-radius: 10px;
+  border-radius: var(--card-radius);
   width: min(462px, 100%);
   overflow-x: auto;
   display: flex;
