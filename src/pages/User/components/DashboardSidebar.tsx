@@ -1,16 +1,10 @@
 import { useAuth } from "../../../contexts/AuthContext";
 import { showAlert } from "../../../utils/showAlert";
-import ProjectIcon from "../../../assets/board-svgrepo-com.svg?react";
-import UserIcon from "../../../assets/user-svgrepo-com.svg?react";
-import LogoutIcon from "../../../assets/logout-svgrepo-com.svg?react";
+import { Sidebar, type SidebarProps } from "../../../components/layout/sidebar/Sidebar";
 
-import { SidebarWrapper, LinkList, LinkWrapper, LinkText, MobileBackDrop, } from "../../../components/layout/sidebar/SidebarStyles";
-
-interface Props {
-  isShow: boolean;
+interface Props extends SidebarProps {
   contentType: string;
   setContentType: (value: string) => void;
-  onClose: () => void;
 }
 
 const DashboardSidebar: React.FC<Props> = ({
@@ -37,35 +31,11 @@ const DashboardSidebar: React.FC<Props> = ({
   };
 
   return (
-    <>
-      <SidebarWrapper isShow={isShow}>
-        <LinkList>
-          <LinkWrapper as="button"
-            $selected={contentType === "workspace"}
-            onClick={() => {
-              setContentType("workspace");
-            }}
-          >
-            <ProjectIcon />
-            <LinkText>Workspace</LinkText>
-          </LinkWrapper>
-          <LinkWrapper as="button"
-            $selected={contentType === "profile"}
-            onClick={() => {
-              setContentType("profile");
-            }}
-          >
-            <UserIcon />
-            <LinkText>Profile</LinkText>
-          </LinkWrapper>
-          <LinkWrapper as="button" onClick={logoutHandler}>
-            <LogoutIcon />
-            <LinkText>Logout</LinkText>
-          </LinkWrapper>
-        </LinkList>
-      </SidebarWrapper>
-      <MobileBackDrop isShow={isShow} onClick={onClose} />
-    </>
+    <Sidebar isShow={isShow} onClose={onClose} heading="Dashboard" items={[
+      { icon: "workspace", label: "Workspace", current: contentType === "workspace", action: () => setContentType("workspace") },
+      { icon: "profile", label: "Profile", current: contentType === "profile", action: () => setContentType("profile") },
+      { icon: "logout", label: "Logout", action: logoutHandler },
+    ]} />
   );
 };
 

@@ -29,7 +29,7 @@ const ChartArea = styled.div<{ isShowSidebar: boolean }>`
   width: 100%;
   display: flex;
   flex-direction: column;
-  padding-left: ${(props) => (props.isShowSidebar ? "260px" : "30px")};
+  padding-left: ${(props) => (props.isShowSidebar ? "260px" : "var(--sidebar-collapsed)")};
   transition: padding 0.3s;
 
   @media (max-width: 808px) {
@@ -39,7 +39,7 @@ const ChartArea = styled.div<{ isShowSidebar: boolean }>`
 
 const SubNavbar = styled.div<{ isShowSidebar: boolean }>`
   width: ${(props) =>
-    props.isShowSidebar ? "calc(100vw - 260px)" : "calc(100% - 30px)"};
+    props.isShowSidebar ? "calc(100vw - 260px)" : "calc(100% - var(--sidebar-collapsed))"};
   height: 40px;
   padding: 0 20px;
   border-bottom: 1px solid var(--line);

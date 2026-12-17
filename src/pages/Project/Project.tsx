@@ -56,7 +56,7 @@ const BorderWrapper = styled.div<{ isShowSidebar: boolean }>`
   min-width: 0;
   height: calc(100dvh - 70px);
   flex-grow: 1;
-  margin-left: ${(props) => (props.isShowSidebar ? "80px" : "30px")};
+  margin-left: ${(props) => (props.isShowSidebar ? "80px" : "var(--sidebar-collapsed)")};
   transition: margin 0.3s;
   overflow: hidden;
 

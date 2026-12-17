@@ -1,5 +1,6 @@
 :root {
   color-scheme: light dark;
+  --sidebar-collapsed: 48px;
   --canvas: light-dark(#f5f6f2, #202a32);
   --panel: light-dark(#e9eeec, #26323b);
   --surface: light-dark(#fff, #303e49);
