@@ -18,7 +18,7 @@ interface IsDraggingProps {
 
 const Container = styled.div<IsDraggingProps>`
   position: relative;
-  border-radius: 6px;
+  border-radius: 12px;
   margin: 0 8px;
   background: var(--panel);
   padding: 12px;
@@ -77,9 +77,7 @@ const TitleWrapper = styled.div`
 
 const Title = styled.div`
   margin: 4px 8px;
-  font-family: var(--mono);
-  text-transform: uppercase;
-  letter-spacing: .04em;
+  line-height: 22px;
   &::before {
     content: "";
     display: inline-block;
@@ -93,12 +91,13 @@ const Title = styled.div`
   font-weight: 600;
   font-size: 16px;
   overflow: hidden;
-  word-break: break-all;
-  white-space: wrap;
+  overflow-wrap: anywhere;
 `;
 
 const Count = styled.span`
-  margin: 3px auto 0 0;
+  margin: 4px auto 0 0;
+  background: var(--surface);
+  line-height: 20px;
   font-size: 13px;
   font-weight: 600;
   border-radius: 12px;
@@ -139,10 +138,11 @@ const MoreModal = styled.div<{ isShow: boolean }>`
   display: ${(props) => (props.isShow ? "block" : "none")};
   background-color: var(--panel);
   position: relative;
-  width: 150px;
-  padding: 5px;
+  width: 180px;
+  padding: 8px;
+  border-radius: 10px;
   top: -5px;
-  right: 107px;
+  right: 137px;
   box-shadow: 3px 3px 10px rgba(0, 0, 0, 0.35);
   z-index: 20;
 `;
@@ -157,7 +157,7 @@ const ModalListItem = styled.div`
   padding: 5px 10px;
   width: 100%;
   cursor: pointer;
-  font-size: 12px;
+  font-size: var(--text-small);
   font-weight: 600;
   color: var(--muted);
   display: flex;
@@ -180,8 +180,7 @@ const TrashIcon = styled(trashIcon)`
 `;
 
 const NewCardWrapper = styled.div`
-  margin: 10px;
-  width: 230px;
+  margin: 8px 0;
 `;
 
 const MoveIcon = styled(moveIcon)`
@@ -198,7 +197,7 @@ const MoveAllWrapper = styled.div`
 `;
 
 const MoveAllTitle = styled.div`
-  font-size: 12px;
+  font-size: var(--text-small);
   text-align: center;
   width: 90%;
   font-weight: 600;
@@ -209,7 +208,7 @@ const MoveAllTitle = styled.div`
 
 const MoveAllButton = styled.button`
   width: 100%;
-  font-size: 12px;
+  font-size: var(--text-small);
   font-weight: 600;
   padding: 5px 10px;
   border: none;
@@ -376,7 +375,7 @@ const List = ({
                     <DropdownButton
                       logo={<MoveIcon />}
                       text={"Move all cards"}
-                      fontSize={12}
+                      fontSize={13}
                       isDisabled={cards.length > 0 ? false : true}
                     >
                       {listGroup()}

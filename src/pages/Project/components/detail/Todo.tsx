@@ -1,42 +1,20 @@
+import { SectionTitle } from "./SectionTitle";
 import { Checkbox } from "../../../../components/Controls";
 import styled from "styled-components";
 import { showAlert } from "../../../../utils/showAlert";
-import toDoIcon from "../../../../assets/checkbox-svgrepo-com.svg?react";
+import ToDoIcon from "../../../../assets/checkbox-svgrepo-com.svg?react";
 import closeIcon from "../../../../assets/close-svgrepo-com.svg?react";
 
-const Wrapper = styled.div`
-  margin: 10px;
-`;
-
-const TitleWrapper = styled.div`
-  display: flex;
-  align-items: center;
-`;
-
-const ToDoIcon = styled(toDoIcon)`
-  height: 16px;
-  width: 16px;
-  margin: 0px 5px;
-
-  path {
-    fill: var(--ink);
-  }
-`;
-
-const Title = styled.div`
-  font-size: 16px;
-  font-weight: 900;
-`;
-
 const ProgressbarWrapper = styled.div`
-  width: 100%;
   display: flex;
   align-items: center;
-  padding: 0px 3px;
+  gap: 12px;
+  margin-bottom: 8px;
 `;
 
 const ProgressbarText = styled.div`
-  font-size: 10px;
+  font: 600 var(--text-small)/20px var(--mono);
+  color: var(--accent);
 `;
 
 const Progressbar = styled.div`
@@ -51,7 +29,7 @@ const Progressbar = styled.div`
 const ProgressbarContent = styled.div<{ progress: string }>`
   height: 6px;
   width: ${(props) => props.progress};
-  background-color: #61bd4f;
+  background-color: var(--accent);
   border-radius: 3px;
   transition: width 0.3s;
 `;
@@ -63,20 +41,20 @@ const TodoListWrapper = styled.div`
 
 const TodoWrapper = styled.div`
   display: flex;
+  gap: 10px;
   align-items: center;
-  padding: 0px 10px;
-  &:hover {
-    background-color: var(--panel);
-  }
+  min-height: 36px;
+  input { margin: 0; }
+  input:checked + label { color: var(--muted); text-decoration: line-through; }
+  &:hover { background: var(--canvas); }
 `;
 
 const TodoLabel = styled.label`
-  padding-left: 10px;
-  font-size: 16px;
-  flex-grow: 1;
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
+  padding-block: 6px;
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  cursor: pointer;
 `;
 
 const CloseButton = styled(closeIcon)`
@@ -135,11 +113,11 @@ const Todo: React.FC<Props> = ({ todo, onCheck, onDelete }) => {
   const progress = Math.round(todo.filter(item => item.isDone === true).length / todo.length * 100);
 
   return (
-    <Wrapper>
-      <TitleWrapper>
+    <div>
+      <SectionTitle>
         <ToDoIcon />
-        <Title>To Do List: </Title>
-      </TitleWrapper>
+        <span>To Do List</span>
+      </SectionTitle>
       <ProgressbarWrapper>
         <ProgressbarText>{`${progress}%`}</ProgressbarText>
         <Progressbar>
@@ -167,7 +145,7 @@ const Todo: React.FC<Props> = ({ todo, onCheck, onDelete }) => {
           );
         })}
       </TodoListWrapper>
-    </Wrapper>
+    </div>
   );
 };
 

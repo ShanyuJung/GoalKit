@@ -1,49 +1,26 @@
-import { ActionButton, Checkbox } from "../../../../components/Controls";
+import { SectionTitle } from "./SectionTitle";
+import { ActionButton, Checkbox, PrimaryButton } from "../../../../components/Controls";
 import { DateTimeField, parseSchedule } from "../../../../components/DateTimeField";
-import { FormEvent } from "react";
+import { FormEvent, useEffect, useRef } from "react";
 import { useCurrentTime } from "../../../../utils/useCurrentTime";
 import { useParams } from "react-router";
 import styled from "styled-components";
 import { showAlert } from "../../../../utils/showAlert";
-import dateIcon from "../../../../assets/clock-svgrepo-com.svg?react";
+import DateIcon from "../../../../assets/clock-svgrepo-com.svg?react";
 
 const Form = styled.form`
   display: flex;
   flex-direction: column;
 `;
 
-const TimeWrapper = styled.div`
-  margin: 10px;
-`;
-
-const TimeTitleWrapper = styled.div`
-  display: flex;
-  align-items: center;
-`;
-
-const TimeTitle = styled.div`
-  font-size: 16px;
-  font-weight: 900;
-`;
-
-const DateIcon = styled(dateIcon)`
-  height: 20px;
-  width: 20px;
-  margin-right: 6px;
-
-  path {
-    fill: var(--ink);
-  }
-`;
-
 const TimeCheckboxWrapper = styled.div`
-  margin: 5px;
   display: flex;
   align-items: center;
-  width: fit-content;
+  gap: 8px;
+  input { margin: 0; }
 `;
 
-const TimeLogo = styled(dateIcon)`
+const TimeLogo = styled(DateIcon)`
   width: 20px;
   line-height: 20px;
 
@@ -53,15 +30,17 @@ const TimeLogo = styled(dateIcon)`
 `;
 
 const TimeCheckboxLabel = styled.label`
-  padding: 5px 10px;
-  font-size: 14px;
+  padding: 6px 8px;
+  font-size: var(--text-small);
+  cursor: pointer;
 `;
 
 const TimeEditAreaWrapper = styled.div`
+  margin-top: 12px;
   padding: 12px;
-  background-color: var(--panel);
-  border-radius: 8px;
-  form { gap: 12px; }
+  background: var(--canvas);
+  border-radius: 10px;
+  form { gap: 16px; }
 `;
 
 const TimeLabelWrapper = styled.div<{ colorCode: string }>`
@@ -76,22 +55,6 @@ const TimeLabelWrapper = styled.div<{ colorCode: string }>`
 const ButtonWrapper = styled.div`
   display: flex;
   gap: 8px;
-`;
-
-const TimeButton = styled.button`
-  width: 80px;
-  color: var(--on-accent);
-  background-color: var(--accent);
-  border: none;
-  font-size: 14px;
-  border-radius: 8px;
-  padding: 8px 12px;
-  font-weight: 600;
-  cursor: pointer;
-
-  &:hover {
-    background-color: var(--accent-hover);
-  }
 `;
 
 interface Props {
@@ -116,6 +79,10 @@ const Time: React.FC<Props> = ({
   setIsEdit,
 }) => {
   const now = useCurrentTime();
+  const formRef = useRef<HTMLFormElement>(null);
+  useEffect(() => {
+    if (isEdit) formRef.current?.scrollIntoView?.({ block: "nearest" });
+  }, [isEdit]);
   const timeCheckboxColor = isComplete
     ? "var(--accent)"
     : curDeadline && curDeadline < now ? "var(--error)" : "var(--apricot)";
@@ -158,11 +125,11 @@ const Time: React.FC<Props> = ({
   };
 
   return (
-    <TimeWrapper>
-      <TimeTitleWrapper>
+    <div>
+      <SectionTitle>
         <DateIcon />
-        <TimeTitle>Date:</TimeTitle>
-      </TimeTitleWrapper>
+        <span>Date</span>
+      </SectionTitle>
       {curStart !== undefined && curDeadline !== undefined ? (
         <TimeCheckboxWrapper>
           <Checkbox
@@ -181,23 +148,23 @@ const Time: React.FC<Props> = ({
         </TimeCheckboxWrapper>
       ) : null}
       {isEdit && <TimeEditAreaWrapper>
-        <Form onSubmit={submitHandler}>
+        <Form ref={formRef} onSubmit={submitHandler}>
           <DateTimeField label="Start from" name="start" initial={curStart} />
           <DateTimeField label="Deadline" name="deadline" initial={curDeadline} />
           <ButtonWrapper>
-            <TimeButton>save</TimeButton>
+            <PrimaryButton>Save</PrimaryButton>
             <ActionButton
               type="button"
               onClick={() => {
                 setIsEdit(false);
               }}
             >
-              cancel
+              Cancel
             </ActionButton>
           </ButtonWrapper>
         </Form>
       </TimeEditAreaWrapper>}
-    </TimeWrapper>
+    </div>
   );
 };
 

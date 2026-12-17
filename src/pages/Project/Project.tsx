@@ -69,7 +69,7 @@ const Overview = styled.div`
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 32px;
+  padding: 20px 24px;
   gap: 16px;
   border-bottom: 1px solid var(--line);
   @media (max-width: 808px) { padding: 16px; }
@@ -93,17 +93,7 @@ const SubNavbar = styled.div`
   position: relative;
   z-index: 10;
 
-  > button {
-    border: 1px solid var(--line);
-    border-radius: 8px;
-    background: var(--surface);
-    color: var(--accent);
-    padding: 8px 12px;
-    font-size: 13px;
-    font-weight: 600;
-    cursor: pointer;
-    &:hover { background: var(--tint); }
-  }
+  > button { font-size: var(--text-small); }
 
   @media (max-width: 808px) {
     padding: 12px 16px;
@@ -116,7 +106,8 @@ const SubNavbar = styled.div`
 `;
 
 const TitleWrapper = styled.h1`
-  font-size: clamp(32px, 4vw, 62px);
+  font-size: var(--page-title);
+  line-height: 1.25;
   max-height: 20dvh;
   overflow: auto;
   margin: 0;

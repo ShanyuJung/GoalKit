@@ -5,9 +5,9 @@ import { ActionButton, TextField } from "./Controls";
 const Field = styled.div`
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
-  gap: 6px;
+  gap: 8px;
   label { grid-column: 1 / -1; font-size: 14px; font-weight: 600; }
-  input { font-family: var(--mono); padding: 6px; }
+  input { font-family: var(--mono); padding: 8px; }
   button { padding: 6px 8px; }
 `;
 
@@ -18,14 +18,14 @@ const Calendar = styled.div`
   border: 1px solid var(--line);
   border-radius: 8px;
   display: grid;
-  grid-template-columns: repeat(7, 1fr);
+  grid-template-columns: repeat(7, minmax(0, 1fr));
   text-align: center;
   font-size: 13px;
   gap: 2px;
   align-items: center;
   strong { grid-column: span 5; }
-  button { padding: 6px 0; border-color: transparent; color: var(--ink); }
-  button[aria-pressed="true"] { background: var(--accent); color: var(--on-accent); }
+  && button { min-width: 0; padding: 6px 0; border-color: transparent; color: var(--ink); }
+  && button[aria-pressed="true"] { background: var(--accent); color: var(--on-accent); }
 `;
 
 export function parseSchedule(value: string) {

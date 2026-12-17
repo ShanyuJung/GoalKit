@@ -1,4 +1,4 @@
-import { ActionButton } from "../../components/Controls";
+import { ActionButton, PrimaryButton, TextField } from "../../components/Controls";
 import { WorkspaceBanner, Grid, Tile, TileTitle } from "../../components/layout/CollectionStyles";
 import { useEffect, useMemo, useState, useRef, FormEvent } from "react";
 import {
@@ -68,10 +68,10 @@ const ErrorText = styled.div`
 const ChatRoomWrapper = styled.div`
   position: absolute;
   z-index: 20;
-  right: 20px;
+  right: 12px;
   bottom: 0;
   width: min(340px, calc(100vw - 24px));
-  height: 450px;
+  height: min(480px, calc(100dvh - 80px));
   border-top-left-radius: 10px;
   border-top-right-radius: 10px;
   display: flex;
@@ -82,42 +82,46 @@ const ChatRoomWrapper = styled.div`
 `;
 
 const ChatRoomHeader = styled.div`
-  min-height: 40px;
-  background-color: var(--accent);
-  font-size: 20px;
-  line-height: 40px;
-  padding: 0px 10px;
+  min-height: 48px;
+  background: var(--accent);
+  font-size: var(--text-title);
+  font-weight: 600;
+  line-height: 48px;
+  padding: 0 48px 0 16px;
   color: var(--on-accent);
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
-  cursor: default;
 `;
 
 const MessageArea = styled.div`
   overflow-y: auto;
-  flex-grow: 1;
-  padding: 5px 10px;
+  flex: 1;
+  padding: 12px 16px;
+  > button { display: block; margin: 0 auto 16px; font-size: var(--text-small); }
 `;
 
 const MessageInputForm = styled.form`
-  width: 100%;
-  position: relative;
-  top: 0px;
-  background-color: var(--panel);
+  padding: 12px;
+  border-top: 1px solid var(--line);
 `;
 
 const MessageInputWrapper = styled.div`
-  height: 30px;
   display: flex;
-  height: 40px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  &:focus-within { outline: 2px solid var(--accent); }
 `;
 
 const MessageInput = styled.input`
-  padding: 0px 10px;
-  flex-grow: 1;
+  padding: 0 12px;
+  min-width: 0;
+  flex: 1;
+  font-size: var(--text-body);
   border: none;
-  background-color: transparent;
+  background: transparent;
+  &:focus-visible { outline: none; }
 `;
 
 const MessageButton = styled.button`
@@ -138,8 +142,8 @@ const CloseButton = styled(closeIcon)`
   width: 26px;
   height: 26px;
   position: absolute;
-  top: 5px;
-  right: 5px;
+  top: 11px;
+  right: 12px;
   cursor: pointer;
 
   path {
@@ -152,119 +156,59 @@ const CloseButton = styled(closeIcon)`
 `;
 
 const MemberContainer = styled.div`
-  display: flex;
-  flex-direction: column;
-  width: 100%;
-  padding: 20px 50px;
-  align-items: center;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  padding: 0 clamp(20px, 4vw, 60px) 32px;
+  width: min(100%, 960px);
 `;
 
 const MemberForm = styled.form`
   display: flex;
-  gap: 10px;
-  margin: 15px;
-  width: 80%;
-
-  @media (max-width: 900px) {
-    width: 100%;
-  }
-
-  @media (max-width: 600px) {
-    flex-direction: column;
-    align-items: center;
-  }
+  gap: 12px;
+  margin-bottom: 16px;
+  @media (max-width: 600px) { flex-direction: column; }
 `;
 
-const MemberInput = styled.input`
-  margin: 0;
-  font-size: 20px;
-  line-height: 40px;
-  height: 40px;
-  border-radius: 20px;
-  padding: 0px 20px;
-  border: 1px solid var(--line);
-  flex-grow: 1;
-
-  @media (max-width: 900px) {
-    width: 100%;
-  }
-`;
-
-const MemberButton = styled.button`
-  color: var(--on-accent);
-  background-color: var(--accent);
-  border: none;
-  margin: 10px;
-  font-size: 16px;
-  width: 120px;
-  border-radius: 5px;
-  margin: 0;
-  padding: 5px;
-  font-weight: 600;
-  flex-shrink: 0;
-  cursor: pointer;
-
-  &:hover {
-    filter: brightness(110%);
-  }
-
-  @media (max-width: 600px) {
-    width: 100%;
-  }
+const MemberInput = styled(TextField)`
+  flex: 1;
+  min-height: 40px;
 `;
 
 const MemberWrapper = styled.div`
-  display: flex;
+  display: grid;
   align-items: center;
-  width: 80%;
-  gap: 10px;
-  padding: 20px;
-  border-bottom: 1px var(--accent) solid;
-
-  &:hover {
-    background-color: var(--panel);
-  }
-
-  @media (max-width: 900px) {
-    width: 100%;
-  }
-
-  @media (max-width: 600px) {
-    flex-wrap: wrap;
-    gap: 0px;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr) 76px 20px;
+  gap: 12px;
+  padding: 16px 0;
+  border-bottom: 1px solid var(--line);
+  @media (max-width: 960px) {
+    grid-template-columns: minmax(0, 1fr) auto 20px;
+    gap: 8px;
   }
 `;
 
 const MemberName = styled.div`
-  font-size: 22px;
+  font-size: 15px;
   line-height: 22px;
-  width: 150px;
-  color: var(--ink);
-
-  @media (max-width: 600px) {
-    width: 100%;
-  }
+  font-weight: 600;
+  overflow-wrap: anywhere;
 `;
 
-const MemberEmail = styled.div`
-  flex-grow: 1;
-  font-size: 16px;
-  line-height: 22px;
-  color: var(--accent);
-
-  @media (max-width: 600px) {
-    width: 100%;
-  }
+const MemberID = styled.div`
+  font: var(--text-small)/1.5 var(--mono);
+  color: var(--muted);
+  overflow-wrap: anywhere;
+  @media (max-width: 960px) { grid-area: 2 / 1 / 3 / -1; }
 `;
 
 const MemberType = styled.div`
-  font-size: 16px;
-  line-height: 22px;
-  color: var(--ink);
-
-  @media (max-width: 600px) {
-    width: 100%;
-  }
+  font-size: var(--text-small);
+  font-weight: 600;
+  color: var(--accent);
+  background: var(--tint);
+  border-radius: 8px;
+  text-align: center;
+  padding: 4px 8px;
 `;
 
 const DeleteIcon = styled(deleteIcon)`
@@ -598,13 +542,13 @@ const Workspace = () => {
                   required
                   ref={memberRef}
                 />
-                <MemberButton>Add member</MemberButton>
+                <PrimaryButton>Add member</PrimaryButton>
               </MemberForm>}
               {displayMember.map((member, index) => {
                 return (
                   <MemberWrapper key={`member-${index + 1}`}>
                     <MemberName>{member?.displayName}</MemberName>
-                    <MemberEmail>{member?.uid}</MemberEmail>
+                    <MemberID>{member?.uid}</MemberID>
                     <MemberType>
                       {member?.uid === ownerID ? "Owner" : "Member"}
                     </MemberType>
