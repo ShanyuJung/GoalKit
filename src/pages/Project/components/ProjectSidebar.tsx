@@ -10,8 +10,8 @@ export default function ProjectSidebar(props: SidebarProps) {
       back={{ label: "Back to Workspace", to: `/workspace/${workspaceID}` }}
       items={[
         { icon: "board", label: "Board", to: board, current: true },
-        { icon: "gantt", label: "Gantt Chart", shortLabel: "Gantt", to: `${board}/chart/gantt` },
-        { icon: "progress", label: "Progress Chart", shortLabel: "Progress", to: `${board}/chart/progress` },
+        { icon: "gantt", label: "Gantt Chart", to: `${board}/chart/gantt` },
+        { icon: "progress", label: "Progress Chart", to: `${board}/chart/progress` },
       ]}
     />
   );
