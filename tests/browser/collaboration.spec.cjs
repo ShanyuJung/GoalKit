@@ -29,7 +29,7 @@ test("the example card bounces three times with decreasing height and respects r
   watchBrowser(page, problems);
   await page.emulateMedia({ reducedMotion: "no-preference" });
   await page.goto("/");
-  const card = page.getByText("Design the pricing page", { exact: true });
+  const card = page.getByRole("group", { name: "Design the pricing page", exact: true });
   await expect(card).toBeVisible();
   await expect(card).not.toHaveCSS("animation-name", "none");
   await expect(card).toHaveCSS("animation-iteration-count", "1");
@@ -51,8 +51,8 @@ test("the example card bounces three times with decreasing height and respects r
   expect(peaks[2]).toBeGreaterThan(0);
   await card.evaluate(el => Promise.all(el.getAnimations().map(animation => animation.finished)));
   await expect(card).toHaveCSS("transform", "none");
-  const heading = page.getByRole("heading", { name: /One board.*One team/ });
-  const secondLine = heading.getByText("One team.");
+  const heading = page.getByRole("heading", { name: /Assign tasks.*See progress/ });
+  const secondLine = heading.getByText("See progress.");
   await expect(secondLine).not.toHaveCSS("animation-name", "none");
   await heading.hover();
   await expect.poll(() => secondLine.evaluate(el => getComputedStyle(el, "::after").transform)).toBe("matrix(1, 0, 0, 1, 0, 0)");
@@ -63,6 +63,51 @@ test("the example card bounces three times with decreasing height and respects r
   await expect(card).toHaveCSS("transform", "none");
   await expect(card).toHaveCSS("animation-name", "none");
   await expect(card).toHaveCSS("opacity", "1");
+  expect(problems).toEqual([]);
+});
+
+test("homepage demo separates moving from completing, restores focus and resets locally", async ({ page }, testInfo) => {
+  const problems = [];
+  watchBrowser(page, problems);
+  await page.emulateMedia({ reducedMotion: "reduce", colorScheme: "light" });
+  await page.goto("/");
+  const demo = page.getByRole("figure", { name: "Example project board" });
+  const title = demo.getByText("Design the pricing page", { exact: true });
+  const move = demo.getByRole("combobox", { name: "Move Design the pricing page to" });
+  const progress = demo.getByRole("progressbar", { name: "Example progress" });
+  await expect(progress).toHaveJSProperty("value", 1);
+  await title.dragTo(demo.getByRole("heading", { name: /Done/ }));
+  await expect(move).toHaveValue("2");
+  await expect(progress).toHaveJSProperty("value", 1);
+  await move.press("ArrowUp");
+  await expect(move).toHaveValue("1");
+  await expect(move).toBeFocused();
+  await demo.getByRole("checkbox", { name: "Complete Design the pricing page" }).press("Space");
+  await expect(progress).toHaveJSProperty("value", 2);
+  await demo.getByRole("button", { name: "Reset" }).click();
+  await expect(progress).toHaveJSProperty("value", 1);
+  await expect(move).toHaveValue("1");
+  for (const style of ["Classic", "Pixel", "Soft"]) {
+    await page.getByRole("button", { name: "Visual style" }).click();
+    await page.getByRole("radio", { name: style }).check();
+    await page.keyboard.press("Escape");
+    for (const width of [1440, 940, 320]) {
+      await page.setViewportSize({ width, height: width === 320 ? 568 : 900 });
+      await page.emulateMedia({ colorScheme: width === 320 ? "dark" : "light" });
+      await expect(page.getByRole("link", { name: /Get Started/ })).toBeInViewport({ ratio: 1 });
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
+      const first = await demo.getByRole("group", { name: "To do", exact: true }).boundingBox();
+      const last = await demo.getByRole("group", { name: "Done", exact: true }).boundingBox();
+      if (width === 320) expect(last.y).toBeGreaterThan(first.y + first.height);
+      else expect(last.x).toBeGreaterThan(first.x + first.width);
+      await expect(title.locator("..").locator("..")).toHaveCSS("cursor", "grab");
+      await page.screenshot({ path: testInfo.outputPath(`Home-${style}-${width}.png`), fullPage: true });
+    }
+  }
+  await move.selectOption("0");
+  await expect(move).toHaveValue("0");
+  await page.reload();
+  await expect(move).toHaveValue("1");
   expect(problems).toEqual([]);
 });
 
@@ -115,7 +160,7 @@ test("the production build serves lazy public routes within the JavaScript size 
     });
     const origin = `http://127.0.0.1:${server.httpServer.address().port}`;
     await page.goto(origin);
-    await expect(page.getByRole("heading", { name: /One board.*One team/ })).toBeVisible();
+    await expect(page.getByRole("heading", { name: /Assign tasks.*See progress/ })).toBeVisible();
     expect(loadedScripts.filter(file => /\/(?:Project|Chart|Login|Signup)-/.test(file))).toEqual([]);
     await page.goto(`${origin}/login`);
     await expect(page.getByRole("button", { name: "Login", exact: true })).toBeVisible();
