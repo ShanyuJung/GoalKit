@@ -72,7 +72,7 @@ const ProgressChart: React.FC<Props> = ({ lists, tags, members }) => {
         </ChartWrapper>
         <ChartWrapper>
           <ChartTitle>Project Duration</ChartTitle>
-          <DurationChart width={width} lists={lists} />
+          <DurationChart lists={lists} />
         </ChartWrapper>
         <ChartWrapper>
           <ChartTitle>Task Distribution</ChartTitle>

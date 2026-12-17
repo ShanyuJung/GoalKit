@@ -722,7 +722,7 @@ for (const upgraded of [false, true]) test(`two members can edit and move a card
           return box.width > 0 && box.left >= 0 && box.right <= window.innerWidth;
         })
       )).toBe(true);
-      const duration = moverPage.getByText(/add planning time to generate chart/i).first();
+      const duration = moverPage.getByText(/choose Set date/);
       await expect(duration).toBeInViewport({ ratio: 0.99 });
       await expect(moverPage.getByText("2 Card", { exact: true })).toBeVisible();
     }
