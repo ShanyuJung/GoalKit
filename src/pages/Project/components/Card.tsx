@@ -1,4 +1,3 @@
-import { useNavigate, useParams } from "react-router";
 import styled from "styled-components";
 import { CardIcon } from "../../../components/CardIcon";
 import { CardInterface, MemberInterface } from "../../../types";
@@ -18,7 +17,7 @@ const Container = styled.div<{ $complete: boolean }>`
   line-height: 1.45;
   box-shadow: var(--shadow);
   border: 1px solid var(--line);
-  cursor: pointer;
+  cursor: inherit;
   &:hover { border-color: var(--accent); }
   [data-is-dragging="true"] > & {
     cursor: grabbing;
@@ -133,7 +132,7 @@ const Summary = styled(Row)`
 `;
 
 const Track = styled.span`
-  background: var(--line);
+  background: color-mix(in srgb, var(--ink) 18%, var(--surface));
   border-radius: var(--control-radius);
   overflow: hidden;
   width: 50px;
@@ -170,8 +169,6 @@ const Card: React.FC<Props> = ({ cardInfo, tags, members, draggingCards }) => {
   const owners = cardInfo.owner?.flatMap(id => members.find(member => member.uid === id) ?? []) ?? [];
   const done = todo.filter(item => item.isDone).length;
   const dragging = draggingCards?.find(card => card.cardID === cardInfo.id);
-  const navigate = useNavigate();
-  const { workspaceID, projectID } = useParams();
 
   const date = (value: number) => {
     const day = new Date(value);
@@ -183,8 +180,7 @@ const Card: React.FC<Props> = ({ cardInfo, tags, members, draggingCards }) => {
   const soon = !complete && !late && deadline !== undefined && deadline - now <= 24 * 60 * 60 * 1000;
 
   return (
-    <Container $complete={!!complete}
-      onClick={() => navigate(`/workspace/${workspaceID}/project/${projectID}/card/${cardInfo.id}`)}>
+    <Container $complete={!!complete}>
       <Tags>
         {selected.map(tag => (
           <Tag key={tag.id} style={{ "--tag": tag.colorCode } as React.CSSProperties} title={tag.title}>
