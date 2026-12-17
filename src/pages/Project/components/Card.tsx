@@ -18,7 +18,7 @@ const Container = styled.div<IsDraggingProps>`
   gap: 8px;
   margin: 12px 0;
   background-color: var(--surface);
-  border-radius: 10px;
+  border-radius: var(--card-radius);
   padding: 16px;
   @media (max-height: 500px) and (orientation: landscape) {
     min-height: 0;

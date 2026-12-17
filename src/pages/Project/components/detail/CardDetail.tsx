@@ -1,4 +1,5 @@
 import { TextField } from "../../../../components/Controls";
+import StyleSelect from "../../../../components/layout/navbar/StyleSelect";
 import { useRef, useState } from "react";
 import { useParams } from "react-router";
 import { CardEdit, updateCard } from "../../updateCard";
@@ -49,7 +50,7 @@ const Row = styled.div`
 
 const Menu = styled.div`
   position: relative;
-  margin-left: auto;
+  flex: none;
 `;
 
 const Delete = styled.button`
@@ -252,6 +253,7 @@ const CardDetail: React.FC<Props> = ({
       <Header>
         <Row>
           <span style={{ color: "var(--apricot)" }}>■</span>{list?.title}
+          <StyleSelect compact />
           <Menu ref={menuRef} onKeyDown={event => {
             if (event.key === "Escape" && actions) {
               event.stopPropagation();

@@ -23,7 +23,7 @@ const TextArea = styled.textarea<{ isFocused: boolean }>`
   line-height: 20px;
   height: ${(props) => (props.isFocused ? "" : "44px")};
   background-color: ${(props) => (props.isFocused ? "var(--surface)" : "var(--panel)")};
-  border-radius: 8px;
+  border-radius: var(--control-radius);
   border-color: ${(props) => (props.isFocused ? "var(--ink)" : "transparent")};
   overflow: hidden;
 
