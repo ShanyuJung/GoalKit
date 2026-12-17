@@ -17,19 +17,21 @@ export const Panel = styled.nav<{ $expanded: boolean; $compact: boolean }>`
   @media (min-width: 809px) {
     ${p => !p.$expanded && "&& > * { display: none; }"}
     ${p => p.$compact && `
-      padding-inline: 6px;
       h2 { display: none; }
-      && > a, && > button {
-        flex-direction: column;
-        justify-content: center;
-        gap: 6px;
-        padding: 0;
-        min-height: 62px;
-        font-size: 12px;
-        line-height: 16px;
+      a, button { justify-content: center; padding: 0; }
+      span {
+        display: none;
+        position: fixed;
+        left: 88px;
+        padding: 7px 10px;
+        border-radius: 6px;
+        font-size: 13px;
+        white-space: nowrap;
+        color: var(--surface);
+        background: var(--ink);
+        pointer-events: none;
       }
-      span { display: none; }
-      && > a::after { content: attr(data-short); }
+      a:is(:hover, :focus-visible) span { display: block; }
     `}
   }
   @media (max-width: 808px) {

@@ -203,17 +203,41 @@ for (const upgraded of [false, true]) test(`two members can edit and move a card
     }
     await editorPage.setViewportSize({ width: 1440, height: 900 });
     const toggle = editorPage.getByRole("button", { name: /^(Collapse|Expand|Toggle) sidebar$/ });
-    const sidebar = editorPage.locator("nav").filter({ has: editorPage.getByTitle("Back to Workspace") });
+    const sidebar = editorPage.getByRole("navigation", { name: "Project" });
     const sidebarBottom = () => sidebar.evaluate(el => el.getBoundingClientRect().bottom);
     await expect(toggle).toHaveAccessibleName("Collapse sidebar");
     const arrow = toggle.locator("svg");
-    const expandedPosition = await arrow.boundingBox();
+    async function expectCenteredArrow() {
+      const rail = await sidebar.boundingBox();
+      const button = await toggle.boundingBox();
+      const chevrons = arrow.locator("path");
+      await expect(chevrons).toHaveCount(2);
+      const [first, second] = await chevrons.evaluateAll(paths => paths.map(path => path.getBoundingClientRect().toJSON()));
+      const left = Math.min(first.left, second.left);
+      const right = Math.max(first.right, second.right);
+      const top = Math.min(first.top, second.top);
+      const bottom = Math.max(first.bottom, second.bottom);
+      expect(first.x > second.x).toBe(await toggle.getAttribute("aria-expanded") === "true");
+      expect(right - left).toBe(18);
+      expect(bottom - top).toBe(14);
+      expect((left + right) / 2).toBe(rail.x + rail.width / 2);
+      expect((top + bottom) / 2).toBe(button.y + button.height / 2);
+    }
+    await expectCenteredArrow();
     const progress = sidebar.getByRole("link", { name: "Progress Chart" });
-    expect(await progress.evaluate(el => getComputedStyle(el, "::after").content)).toContain("Progress");
+    const hint = progress.getByText("Progress Chart");
+    await expect(hint).toBeHidden();
+    await progress.hover();
+    await expect(hint).toBeInViewport({ ratio: 1 });
+    await editorPage.mouse.move(300, 35);
+    await expect(hint).toBeHidden();
+    await sidebar.getByRole("link", { name: "Gantt Chart" }).focus();
+    await editorPage.keyboard.press("Tab");
+    await expect(hint).toBeVisible();
     await arrow.click();
     await expect(toggle).toHaveAccessibleName("Expand sidebar");
     await expect(arrow).toBeInViewport({ ratio: 1 });
-    expect(await arrow.boundingBox()).toEqual(expandedPosition);
+    await expectCenteredArrow();
     await expect(sidebar).toHaveCSS("width", "48px");
     await expect(sidebar.locator("a:visible, button:visible")).toHaveCount(0);
     expect(await sidebarBottom()).toBe(editorPage.viewportSize().height);
@@ -221,6 +245,7 @@ for (const upgraded of [false, true]) test(`two members can edit and move a card
     await expect(toggle).toHaveAccessibleName("Collapse sidebar");
     await expect(sidebar).toHaveCSS("width", "80px");
     await expect(progress).toBeVisible();
+    await expectCenteredArrow();
     expect(await sidebarBottom()).toBe((await toggle.boundingBox()).y);
     const robot = editorPage.locator("picture img").filter({ visible: true });
     for (const [reducedMotion, source] of [
