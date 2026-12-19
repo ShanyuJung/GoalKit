@@ -77,6 +77,12 @@ const Hero = styled.section`
     h1 span { margin-inline: auto; }
     p { margin: 16px auto 24px; font-size: 16px; }
   }
+  @media (max-width: 920px) and (max-height: 500px) and (orientation: landscape) {
+    padding-block: 16px;
+    h1 { font-size: clamp(32px, 5vw, 44px); }
+    p { margin: 12px auto 16px; line-height: 1.45; }
+    a { padding-block: 12px; }
+  }
 `;
 
 const Guide = styled.section`
