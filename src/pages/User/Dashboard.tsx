@@ -20,6 +20,7 @@ import styled from "styled-components";
 import { showAlert } from "../../utils/showAlert";
 import ReactLoading from "react-loading";
 import { MemberInterface, WorkspaceInterface } from "../../types";
+import { clearVisits, recentLinks, type RecentLink } from "../../utils/recentVisits";
 
 const Wrapper = styled.div`
   display: flex;
@@ -51,12 +52,18 @@ const Notice = styled.div`
 
 const DashboardContent = ({ currentUser }: { currentUser: MemberInterface }) => {
   const [workspaces, setWorkspaces] = useState<WorkspaceInterface[]>();
+  const [recent, setRecent] = useState<RecentLink[]>([]);
   const [error, setError] = useState<string>();
   const [attempt, setAttempt] = useState(0);
   const [contentType, setContentType] = useState<string>("workspace");
   const [creating, setCreating] = useState(false);
   const [isShowSidebar, setIsShowSidebar] = useState<boolean>(true);
   const userID = currentUser.uid;
+
+  const clearRecent = () => {
+    if (clearVisits(userID)) setRecent([]);
+    else showAlert("Could not clear recently viewed", "Check your browser storage settings and try again.", "warning");
+  };
 
   const newWorkspaceHandler = async (newWorkspaceTitle: string) => {
     if (creating) return;
@@ -87,9 +94,15 @@ const DashboardContent = ({ currentUser }: { currentUser: MemberInterface }) => 
     const stop = onSnapshot(accessible, { includeMetadataChanges: true }, snapshot => {
       if (!active) return;
       // Cached membership may predate a removal. Wait for the server before rendering links.
-      setWorkspaces(snapshot.metadata.fromCache ? undefined : snapshot.docs.map(item => ({
+      if (snapshot.metadata.fromCache) {
+        setWorkspaces(undefined);
+        return;
+      }
+      const rooms = snapshot.docs.map(item => ({
         ...item.data(), id: item.id,
-      } as WorkspaceInterface)));
+      } as WorkspaceInterface));
+      setWorkspaces(rooms);
+      setRecent(recentLinks(userID, rooms));
     }, cause => {
       if (!active) return;
       setWorkspaces(undefined);
@@ -126,7 +139,8 @@ const DashboardContent = ({ currentUser }: { currentUser: MemberInterface }) => 
             <Loading type="spinningBubbles" color="var(--accent)" />
           ) : (
             <WorkspaceOverview name={currentUser.displayName} owned={workspaces.filter(room => room.owner === userID)}
-              guest={workspaces.filter(room => room.owner !== userID)} onCreate={newWorkspaceHandler} />
+              guest={workspaces.filter(room => room.owner !== userID)} onCreate={newWorkspaceHandler}
+              recent={recent} onClearRecent={clearRecent} />
           )}
         </WorkspaceWrapper>
     </Wrapper>
