@@ -69,3 +69,32 @@ test("account forms support Enter, field errors, retry and password reset", asyn
   await confirm.press("Enter");
   await page.waitForURL("**/dashboard");
 });
+
+async function login(page, account) {
+  await page.goto("/login");
+  await page.getByLabel("Email", { exact: true }).fill(account.email);
+  await page.getByLabel("Password", { exact: true }).fill(account.password);
+  await page.getByRole("button", { name: "Login", exact: true }).click();
+  await page.waitForURL("**/dashboard");
+}
+
+test("profile supports editing and copying a member ID", async ({ page }, testInfo) => {
+  const owner = await localAccount("Alex Chen");
+  await deleteApp(owner.app);
+  await login(page, owner);
+  await page.getByRole("button", { name: "Profile", exact: true }).click();
+  await inspectPage(page, testInfo, "profile");
+  await page.evaluate(() => Object.defineProperty(navigator, "clipboard", {
+    value: { writeText: async text => { window.copiedID = text; } },
+  }));
+  await page.getByRole("button", { name: "Copy ID" }).click();
+  await expect(page.getByText("Member ID copied.")).toBeVisible();
+  expect(await page.evaluate(() => window.copiedID)).toBe(owner.uid);
+  await page.getByRole("button", { name: "Edit Profile" }).click();
+  const field = page.getByLabel("Name", { exact: true });
+  await expect(field).toBeFocused();
+  await field.fill("Alex Lin");
+  await field.press("Enter");
+  await expect(page.getByRole("heading", { name: "Alex Lin" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Edit Profile" })).toBeFocused();
+});
