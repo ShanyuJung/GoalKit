@@ -916,3 +916,53 @@ test("theme follows the system or persists an explicit choice across reloads", a
   await option("Auto").check();
   await expect.poll(background).toBe(dark);
 });
+
+test.describe("touch menus and failed card moves", () => {
+  test.use({ hasTouch: true });
+  for (const upgraded of [false, true]) test(`restore the synced order on a ${upgraded ? "validated" : "legacy"} board`, async ({ page }) => {
+    await withLaunchBoard(page, async ({ board, lists }) => {
+      if (upgraded) {
+        await page.getByRole("button", { name: "Board actions" }).tap();
+        await page.getByRole("button", { name: "Upgrade card storage" }).tap();
+        await expect(page.getByRole("button", { name: "Board actions" })).toHaveCount(0);
+      }
+      await page.setViewportSize({ width: 390, height: 740 });
+      const menu = page.getByRole("button", { name: "List actions: To do", exact: true });
+      await menu.tap();
+      await expect(page.getByRole("button", { name: "Delete list", exact: true })).toBeInViewport();
+      await page.keyboard.press("Escape");
+      await expect(menu).toBeFocused();
+      await page.setViewportSize({ width: 1440, height: 900 });
+      await expect(page.locator('[data-rbd-droppable-id="done"]')).toBeInViewport({ ratio: 1 });
+      const card = page.locator('[data-rbd-drag-handle-draggable-id="landing"]');
+      await card.press("Space");
+      await expect.poll(async () => (await getDocFromServer(board)).data().draggingCards?.length).toBe(1);
+      await page.keyboard.press("ArrowRight");
+      await expect(page.locator('[data-rbd-droppable-id="active"]')).toHaveCSS("outline-style", "dashed");
+      // Reject only the transaction commit. Marker cleanup must still reach the emulator.
+      await page.route("http://127.0.0.1:8088/**/documents:commit*", route => route.fulfill({
+        status: 403, headers: {
+          "access-control-allow-origin": new URL(page.url()).origin,
+          "access-control-allow-credentials": "true",
+        },
+        json: { error: { code: 403, status: "PERMISSION_DENIED", message: "Test rejected move" } },
+      }), { times: 1 });
+      await page.keyboard.press("Space");
+      const alert = page.getByRole("dialog", { name: "Could not save the move" });
+      await expect(alert).toContainText("The last synced order has been restored.");
+      await alert.getByRole("button", { name: "OK" }).click();
+      const checkOrder = async () => {
+        for (const list of lists) {
+          const cards = page.locator(`[data-rbd-droppable-id="${list.id}"] [data-rbd-draggable-id]`);
+          await expect.poll(() => cards.evaluateAll(nodes => nodes.map(n => n.dataset.rbdDraggableId)))
+            .toEqual(list.cards.map(({ id }) => id));
+        }
+      };
+      await checkOrder();
+      await expect.poll(async () => (await getDocFromServer(board)).data().draggingCards).toEqual([]);
+      await expect(card).toBeFocused();
+      await page.reload();
+      await checkOrder();
+    });
+  });
+});
