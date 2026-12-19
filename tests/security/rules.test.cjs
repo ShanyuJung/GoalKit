@@ -2,7 +2,7 @@ const {readFileSync} = require('node:fs');
 const {test, before, beforeEach, after} = require('node:test');
 const {deepStrictEqual} = require('node:assert/strict');
 const {initializeTestEnvironment, assertSucceeds, assertFails: assertPermissionDenied} = require('@firebase/rules-unit-testing');
-const {doc, collection, setDoc, getDoc, getDocs, updateDoc, deleteDoc, query, where, orderBy, limit, startAfter, arrayUnion, arrayRemove, serverTimestamp, runTransaction, writeBatch} = require('firebase/firestore');
+const {doc, collection, setDoc, getDoc, getDocs, updateDoc, deleteDoc, query, or, where, orderBy, limit, startAfter, arrayUnion, arrayRemove, serverTimestamp, runTransaction, writeBatch} = require('firebase/firestore');
 let env;
 let expectedDenials = 0;
 
@@ -123,6 +123,33 @@ test('unauthenticated users cannot read or write project data', async () => {
   const db=env.unauthenticatedContext().firestore();
   await assertFails(getDoc(doc(db,'workspaces/a')));
   await assertFails(updateDoc(doc(db,'projects/pa'),{lists:[]}));
+});
+test('personal task query reads matching assignments and stops working after removal', async () => {
+  const owner = dbFor('owner');
+  const board = doc(owner, 'projects/assigned');
+  await setDoc(board, {id:'assigned', workspaceID:'a', title:'Board', lists:[], boardLists:[], cardIds:[]});
+  const batch = writeBatch(owner);
+  batch.update(board, {boardLists:['work:Work'], cardIds:['mine','other']});
+  batch.set(doc(board, 'cards/mine'), {id:'mine', listId:'work', title:'Mine', position:0, owner:['owner','member']});
+  batch.set(doc(board, 'cards/other'), {id:'other', listId:'work', title:'Other', position:1, owner:['owner']});
+  await batch.commit();
+  const mine = query(collection(dbFor('member'), 'projects/assigned/cards'), where('owner','array-contains','member'));
+  const result = await assertSucceeds(getDocs(mine));
+  deepStrictEqual(result.docs.map(item => item.id), ['mine']);
+  await updateDoc(doc(owner,'workspaces/a'), {members:['owner']});
+  await assertFails(getDocs(mine));
+});
+test('Dashboard only returns owned or shared workspaces and excludes revoked membership', async () => {
+  const rooms = async uid => {
+    const snapshot = await assertSucceeds(getDocs(query(collection(dbFor(uid),'workspaces'),
+      or(where('owner','==',uid), where('members','array-contains',uid)))));
+    return snapshot.docs.map(item => item.id);
+  };
+  deepStrictEqual(await rooms('owner'), ['a']);
+  deepStrictEqual(await rooms('member'), ['a']);
+  deepStrictEqual(await rooms('outsider'), ['b']);
+  await updateDoc(doc(dbFor('owner'),'workspaces/a'), {members: ['owner']});
+  deepStrictEqual(await rooms('member'), []);
 });
 test('both original dashboard queries work; unfiltered workspace scans fail', async () => {
   const db=dbFor('owner');

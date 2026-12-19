@@ -1,14 +1,6 @@
 import { TextBox } from "../Controls";
 import styled from "styled-components";
 
-export const WorkspaceBanner = styled.h1`
-  margin: 0;
-  padding: 36px clamp(20px, 4vw, 60px);
-  font-size: var(--page-title);
-  letter-spacing: -0.04em;
-  overflow-wrap: anywhere;
-`;
-
 export const SectionTitle = styled.h2`
   font-size: 18px;
   margin: 0 clamp(20px, 4vw, 60px) 16px;
@@ -30,7 +22,7 @@ export const Tile = styled.button`
   height: 132px;
   background: var(--surface);
   border: 1px solid var(--line);
-  border-radius: 16px;
+  border-radius: var(--panel-radius);
   color: var(--ink);
   box-shadow: var(--shadow);
   text-align: left;
@@ -40,7 +32,7 @@ export const Tile = styled.button`
     content: "";
     width: 36px;
     height: 36px;
-    border-radius: 10px;
+    border-radius: var(--control-radius);
     background: linear-gradient(var(--on-accent), var(--on-accent)) 9px 9px / 7px 18px no-repeat,
       linear-gradient(var(--on-accent), var(--on-accent)) 20px 9px / 7px 12px no-repeat, var(--accent);
   }
@@ -60,7 +52,7 @@ export const CreateTile = styled.div<{ $isEdit: boolean }>`
   position: relative;
   z-index: 5;
   height: 132px;
-  border-radius: 16px;
+  border-radius: var(--panel-radius);
   border: 1px dashed var(--edge);
   background: ${p => p.$isEdit ? "var(--tint)" : "var(--panel)"};
   &:hover { background: var(--tint); }
@@ -87,7 +79,7 @@ export const CreateForm = styled.form`
   padding: 16px;
   background: var(--surface);
   border: 1px solid var(--line);
-  border-radius: 12px;
+  border-radius: var(--card-radius);
   box-shadow: 0 8px 24px #142a331a;
 `;
 
