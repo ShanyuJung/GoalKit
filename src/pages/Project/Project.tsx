@@ -215,6 +215,14 @@ const ProjectBoard = ({ currentUser, response, isShowSidebar, setIsShowSidebar }
     }
   };
 
+  const findHandle = useCallback((id: string, column: string) => {
+    const handles = boardRootRef.current?.querySelectorAll<HTMLElement>("[data-rbd-drag-handle-draggable-id]");
+    return Array.from(handles ?? []).find(handle =>
+      handle.dataset.rbdDragHandleDraggableId === id &&
+      handle.closest("[data-rbd-draggable-id]")?.closest<HTMLElement>("[data-rbd-droppable-id]")?.dataset.rbdDroppableId === column
+    );
+  }, []);
+
   const onDragEndHandler = async (result: DropResult) => {
     const drag = activeDragRef.current;
     if (!drag || drag.ending || drag.id !== result.draggableId) return;
@@ -236,12 +244,17 @@ const ProjectBoard = ({ currentUser, response, isShowSidebar, setIsShowSidebar }
         latestListsRef.current = dropBuffer.saved(before, move, latestListsRef.current);
       }
     } catch (error) {
-      if (keyboardDropRef.current?.id === drag.id) {
-        keyboardDropRef.current = { id: drag.id, destination: result.source.droppableId };
-      }
+      if (activeDragRef.current !== drag) return;
+      keyboardDropRef.current = undefined;
       const title = move ? "Could not save the move" : "Could not clear the drag indicator";
       const message = firestoreErrorMessage(error, "The board may have changed. Please try again.");
-      showAlert(title, move ? `The last synced order has been restored. ${message}` : message, "warning");
+      showAlert({
+        titleText: title,
+        text: move ? `The last synced order has been restored. ${message}` : message,
+        icon: "warning",
+        // The optimistic handle is gone. Wait for the alert to release focus.
+        didClose: result.mode === "SNAP" ? () => findHandle(drag.id, result.source.droppableId)?.focus() : undefined,
+      });
     } finally {
       if (activeDragRef.current === drag) {
         activeDragRef.current = undefined;
@@ -280,11 +293,7 @@ const ProjectBoard = ({ currentUser, response, isShowSidebar, setIsShowSidebar }
 
     // Moving between lists can replace the handle after the library restores focus.
     const request = requestAnimationFrame(() => {
-      const handles = boardRootRef.current?.querySelectorAll<HTMLElement>("[data-rbd-drag-handle-draggable-id]");
-      const movedHandle = Array.from(handles ?? []).find(handle =>
-        handle.dataset.rbdDragHandleDraggableId === dropped.id &&
-        handle.closest("[data-rbd-draggable-id]")?.closest<HTMLElement>("[data-rbd-droppable-id]")?.dataset.rbdDroppableId === dropped.destination
-      );
+      const movedHandle = findHandle(dropped.id, dropped.destination);
       if (!movedHandle) return;
       const activeElement = document.activeElement;
       if (!activeElement || activeElement === document.body || activeElement === document.documentElement) {
@@ -293,7 +302,7 @@ const ProjectBoard = ({ currentUser, response, isShowSidebar, setIsShowSidebar }
       if (!activeDragID) keyboardDropRef.current = undefined;
     });
     return () => cancelAnimationFrame(request);
-  }, [lists, activeDragID]);
+  }, [lists, activeDragID, findHandle]);
 
   useEffect(() => {
     if (!response || !canAccess) return;
