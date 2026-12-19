@@ -265,6 +265,8 @@ test("recent visits link to verified boards and disappear when membership is rev
     await page.goto("/dashboard");
     await expect(recent.getByRole("link")).toHaveCount(1);
     await updateDoc(space, { members: [owner.uid] });
+    // A cache-only snapshot also hides links. Wait for the confirmed empty workspace list.
+    await expect(page.getByText("Create your first workspace to start a project with your team.")).toBeVisible();
     await expect(recent).toHaveCount(0);
     await expect(page.getByText("Design studio", { exact: true })).toHaveCount(0);
     expect(await page.evaluate(uid => localStorage.getItem("goalkit.recent." + uid), member.uid)).toBeNull();
