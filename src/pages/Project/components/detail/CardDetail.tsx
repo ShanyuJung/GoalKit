@@ -1,4 +1,5 @@
 import { TextField } from "../../../../components/Controls";
+import StyleSelect from "../../../../components/layout/navbar/StyleSelect";
 import { useRef, useState } from "react";
 import { useParams } from "react-router";
 import { CardEdit, updateCard } from "../../updateCard";
@@ -9,6 +10,7 @@ import { useOnClickOutside } from "../../../../utils/hooks";
 import { CardIcon, IconButton } from "../../../../components/CardIcon";
 import { PixelCheckbox } from "./PixelCheckbox";
 import CardDetailSideBar from "./CardDetailSidebar";
+import { PrioritySelect } from "../Priority";
 import Todo from "./Todo";
 import styled from "styled-components";
 import { v4 as uuidv4 } from "uuid";
@@ -49,7 +51,7 @@ const Row = styled.div`
 
 const Menu = styled.div`
   position: relative;
-  margin-left: auto;
+  flex: none;
 `;
 
 const Delete = styled.button`
@@ -252,6 +254,7 @@ const CardDetail: React.FC<Props> = ({
       <Header>
         <Row>
           <span style={{ color: "var(--apricot)" }}>■</span>{list?.title}
+          <StyleSelect compact />
           <Menu ref={menuRef} onKeyDown={event => {
             if (event.key === "Escape" && actions) {
               event.stopPropagation();
@@ -294,6 +297,7 @@ const CardDetail: React.FC<Props> = ({
           tagsIDs={card.tagsIDs}
           tags={tags}
         >
+          <PrioritySelect value={card.priority} onChange={priority => void saveCard(() => ({ priority }))} />
           <Time curStart={card.time?.start} curDeadline={card.time?.deadline}
             isComplete={!!card.complete} onSubmit={updateTimeHandler}
             isEdit={isEditDate} setIsEdit={setIsEditDate} />

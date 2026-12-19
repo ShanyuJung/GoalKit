@@ -7,12 +7,19 @@ test.each([
   [{ time: { start: 100, deadline: 100 } }],
   [{ time: { start: NaN, deadline: 200 } }],
   [{ complete: "false" }],
+  [{ priority: "urgent" }],
+  [{ priority: 3 }],
+  [{ priority: null }],
   [{ owner: ["valid", 42] }],
   [{ tagsIDs: [""] }],
   [{ todo: [{ id: "todo", title: "Read", isDone: "yes" }] }],
   [{ id: "another-card" }],
 ])("rejects invalid card changes (%j)", patch => {
   expect(() => validateCardChanges(patch)).toThrow(CardFieldError);
+});
+
+test.each(["none", "low", "medium", "high"])("接受卡片優先級 %s", priority => {
+  expect(() => validateCardChanges({ priority })).not.toThrow();
 });
 
 test("accepts title and description boundaries, valid dates and optional empty lists", () => {

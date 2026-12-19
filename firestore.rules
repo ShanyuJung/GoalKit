@@ -41,7 +41,7 @@ service cloud.firestore {
     function validBoardCard(card, cardId) {
       return card.keys().hasOnly([
           'id', 'title', 'listId', 'position', 'description',
-          'complete', 'time', 'owner', 'tagsIDs', 'todo'
+          'complete', 'time', 'owner', 'tagsIDs', 'todo', 'priority'
         ])
         && card.id == cardId
         && card.title is string && card.title.size() <= 50 && card.title.trim().size() > 0
@@ -49,6 +49,7 @@ service cloud.firestore {
         && card.position is int && card.position >= 0 && card.position < 400
         && card.get('description', '') is string && card.get('description', '').size() <= 500
         && card.get('complete', false) is bool
+        && card.get('priority', 'none') in ['none', 'low', 'medium', 'high']
         && (!('time' in card) || validCardTime(card.time))
         && validIds(card.get('owner', []), 100)
         && validIds(card.get('tagsIDs', []), 100)

@@ -10,11 +10,11 @@ const modes = [
 ];
 
 const Switch = styled.div`
-  margin: 0 16px 0 auto;
+  margin: 0 16px 0 10px;
   display: flex;
   padding: 3px;
   gap: 2px;
-  border-radius: 10px;
+  border-radius: var(--card-radius);
   border: 1px solid var(--line);
   background: var(--panel);
 
@@ -35,7 +35,7 @@ const Switch = styled.div`
     justify-content: center;
     height: 34px;
     padding: 0 12px;
-    border-radius: 7px;
+    border-radius: var(--control-radius);
     color: var(--muted);
     font-size: 14px;
     font-weight: 500;
@@ -51,7 +51,7 @@ const Switch = styled.div`
     span { transition: color 150ms, background-color 150ms; }
   }
   @media (max-width: 620px) {
-    margin-right: 8px;
+    margin-inline: 5px 8px;
     span { width: 38px; height: 38px; padding: 0; }
     b { display: none; }
   }
