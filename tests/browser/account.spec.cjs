@@ -1,4 +1,5 @@
 const { test, expect } = require("@playwright/test");
+const { connectFirestoreEmulator, doc, getFirestore, setDoc } = require("firebase/firestore");
 const { randomUUID } = require("node:crypto");
 const { initializeApp, deleteApp } = require("firebase/app");
 const { connectAuthEmulator, createUserWithEmailAndPassword, getAuth, updateProfile } = require("firebase/auth");
@@ -97,4 +98,47 @@ test("profile supports editing and copying a member ID", async ({ page }, testIn
   await field.press("Enter");
   await expect(page.getByRole("heading", { name: "Alex Lin" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Edit Profile" })).toBeFocused();
+});
+
+function localDB(app) {
+  const db = getFirestore(app);
+  connectFirestoreEmulator(db, "127.0.0.1", 8088);
+  return db;
+}
+
+test("workspace owner can invite, retry and remove, members cannot manage access", async ({ page, browser, baseURL }, testInfo) => {
+  const owner = await localAccount("Alex Chen");
+  const member = await localAccount("Casey Lin");
+  const guest = await browser.newPage({ baseURL });
+  try {
+    const id = randomUUID();
+    const workspace = doc(localDB(owner.app), "workspaces", id);
+    await setDoc(workspace, { id, title: "Design studio", owner: owner.uid, members: [owner.uid], projects: [] });
+    await Promise.all([login(page, owner), login(guest, member)]);
+    await page.goto(`/workspace/${id}`);
+    await page.getByRole("button", { name: "Members" }).click();
+    const field = page.getByLabel("Member ID", { exact: true });
+    await expect(field).toBeEditable();
+    await field.fill(owner.uid);
+    await field.press("Enter");
+    await expect(field).toHaveAccessibleDescription(/already a member/);
+    await field.fill(member.uid);
+    await field.press("Enter");
+    const remove = page.getByRole("button", { name: "Remove Casey Lin" });
+    await expect(remove).toBeVisible();
+    await expect(field).toBeFocused();
+    await inspectPage(page, testInfo, "members");
+    await guest.goto(`/workspace/${id}`);
+    await guest.getByRole("button", { name: "Members" }).click();
+    await expect(guest.getByText(owner.uid)).toBeVisible();
+    await expect(guest.getByRole("button", { name: /Add member|Remove Casey/ })).toHaveCount(0);
+    await expect(guest.getByText(owner.email)).toHaveCount(0);
+    await remove.press("Enter");
+    await page.getByRole("button", { name: "Remove member", exact: true }).click();
+    await expect(page.getByText("Casey Lin was removed.")).toBeVisible();
+    await expect(field).toBeEditable();
+    await expect(remove).toHaveCount(0);
+  } finally {
+    await Promise.all([guest.close(), deleteApp(owner.app), deleteApp(member.app)]);
+  }
 });
