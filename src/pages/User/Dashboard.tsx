@@ -6,7 +6,8 @@ import {
   collection,
   query,
   where,
-  getDocs,
+  onSnapshot,
+  or,
   setDoc,
   doc,
 } from "firebase/firestore";
@@ -41,28 +42,26 @@ const Loading = styled(ReactLoading)`
   margin: 60px auto;
 `;
 
-async function readWorkspaces(userID: string, owned: boolean) {
-  const workspaceRef = collection(db, "workspaces");
-  const filter = owned ? where("owner", "==", userID) : where("members", "array-contains-any", [userID]);
-  const snapshot = await getDocs(query(workspaceRef, filter));
-  const workspaces = snapshot.docs.map(item => item.data() as WorkspaceInterface);
-  return owned ? workspaces : workspaces.filter(workspace => workspace.owner !== userID);
-}
+const Notice = styled.div`
+  padding: 32px;
+  text-align: center;
+  button { padding: 10px 18px; border-radius: var(--control-radius); border: 1px solid var(--line);
+    color: var(--on-accent); background: var(--accent); cursor: pointer; }
+`;
 
 const DashboardContent = ({ currentUser }: { currentUser: MemberInterface }) => {
-  const [workspaces, setWorkspaces] = useState<WorkspaceInterface[]>([]);
-  const [guestWorkspaces, setGuestWorkspaces] = useState<WorkspaceInterface[]>(
-    []
-  );
+  const [workspaces, setWorkspaces] = useState<WorkspaceInterface[]>();
+  const [error, setError] = useState<string>();
+  const [attempt, setAttempt] = useState(0);
   const [contentType, setContentType] = useState<string>("workspace");
-  const [isLoading, setIsLoading] = useState(true);
+  const [creating, setCreating] = useState(false);
   const [isShowSidebar, setIsShowSidebar] = useState<boolean>(true);
   const userID = currentUser.uid;
 
   const newWorkspaceHandler = async (newWorkspaceTitle: string) => {
-    if (isLoading) return;
+    if (creating) return;
     try {
-      setIsLoading(true);
+      setCreating(true);
       const setRef = doc(collection(db, "workspaces"));
       const newWorkspace = {
         id: setRef.id,
@@ -74,33 +73,30 @@ const DashboardContent = ({ currentUser }: { currentUser: MemberInterface }) => 
       await setDoc(setRef, newWorkspace);
       const roomRef = doc(db, "chatRooms", setRef.id);
       await setDoc(roomRef, { message: "create room succeed." });
-      setWorkspaces(await readWorkspaces(userID, true));
     } catch (e) {
       showAlert("Could not finish creating the workspace", firestoreErrorMessage(e), "warning");
     }
-    setIsLoading(false);
+    setCreating(false);
   };
 
   useEffect(() => {
     let active = true;
-    const getDataHandler = async () => {
-      setIsLoading(true);
-      try {
-        const owned = await readWorkspaces(userID, true);
-        if (!active) return;
-        setWorkspaces(owned);
-        const guest = await readWorkspaces(userID, false);
-        if (active) setGuestWorkspaces(guest);
-      } catch (error) {
-        if (active) showAlert("Could not load workspaces", firestoreErrorMessage(error), "warning");
-      } finally {
-        if (active) setIsLoading(false);
-      }
-    };
-
-    getDataHandler();
-    return () => { active = false; };
-  }, [userID]);
+    const accessible = query(collection(db, "workspaces"), or(
+      where("owner", "==", userID), where("members", "array-contains", userID)
+    ));
+    const stop = onSnapshot(accessible, { includeMetadataChanges: true }, snapshot => {
+      if (!active) return;
+      // Cached membership may predate a removal. Wait for the server before rendering links.
+      setWorkspaces(snapshot.metadata.fromCache ? undefined : snapshot.docs.map(item => ({
+        ...item.data(), id: item.id,
+      } as WorkspaceInterface)));
+    }, cause => {
+      if (!active) return;
+      setWorkspaces(undefined);
+      setError(firestoreErrorMessage(cause, "Could not load workspaces."));
+    });
+    return () => { active = false; stop(); };
+  }, [userID, attempt]);
 
   return (
     <Wrapper>
@@ -119,11 +115,18 @@ const DashboardContent = ({ currentUser }: { currentUser: MemberInterface }) => 
         <WorkspaceWrapper isShowSidebar={isShowSidebar}>
           {contentType === "profile" ? (
             <Profile />
-          ) : isLoading ? (
+          ) : error ? (
+            <Notice>
+              <p role="alert">{error}</p>
+              <button onClick={() => { setError(undefined); setAttempt(n => n + 1); }}>Retry</button>
+            </Notice>
+          ) : !workspaces ? (
+            <Notice role="status">Waiting for a connection to verify workspace access…</Notice>
+          ) : creating ? (
             <Loading type="spinningBubbles" color="var(--accent)" />
           ) : (
-            <WorkspaceOverview name={currentUser.displayName} owned={workspaces}
-              guest={guestWorkspaces} onCreate={newWorkspaceHandler} />
+            <WorkspaceOverview name={currentUser.displayName} owned={workspaces.filter(room => room.owner === userID)}
+              guest={workspaces.filter(room => room.owner !== userID)} onCreate={newWorkspaceHandler} />
           )}
         </WorkspaceWrapper>
     </Wrapper>
