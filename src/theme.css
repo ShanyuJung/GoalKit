@@ -103,10 +103,3 @@ body .swal2-popup {
   background: var(--surface);
   color: var(--ink);
 }
-
-
-.recharts-radial-bar-background-sector { fill: var(--panel); }
-.recharts-default-tooltip {
-  background: var(--surface) !important;
-  border-color: var(--line) !important;
-}

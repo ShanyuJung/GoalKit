@@ -1,46 +1,80 @@
-import { useLayoutEffect, useRef, useState } from "react";
-import ProgressPieChart from "./ProgressPieChart";
-import TaskDistribution from "./TaskDistributionChart";
+import { useMemo } from "react";
+import styled from "styled-components";
+import type { ListInterface, MemberInterface } from "../../../../types";
+import { boardProgress } from "../../../../utils/boardProgress";
+import { useCurrentTime } from "../../../../utils/useCurrentTime";
+import { CardIcon } from "../../../../components/CardIcon";
+import assistant from "../../../../assets/assistant.svg";
+import TaskDistribution, { taskDistribution } from "./TaskDistributionChart";
 import OwnerDistribution from "./OwnerDistributionChart";
 import TagsDistribution from "./TagDistributionChart";
 import DurationChart from "./DurationChart";
-import styled from "styled-components";
-import { ListInterface, MemberInterface } from "../../../../types";
 
-const Container = styled.div`
-  overflow: auto;
+const Container = styled.main`
+  overflow-y: auto;
   height: calc(100dvh - 70px);
+  color: var(--ink);
 `;
 
 const Wrapper = styled.div`
-  max-width: 1540px;
+  --gap: clamp(14px, 1.5vw, 24px);
+  max-width: 1360px;
   margin: auto;
-  @media (max-width: 520px) { padding-inline: 12px; }
-  padding: 20px;
-  padding-top: 60px;
-  display: flex;
-  gap: 20px;
-  flex-wrap: wrap;
-  justify-content: center;
+  padding: calc(40px + var(--gap)) var(--gap) 32px;
+  display: grid;
+  gap: var(--gap);
+  grid-template-columns: minmax(286px, 1fr) minmax(0, 1.7fr);
+  @media (min-width: 809px) and (max-width: 1010px), (max-width: 700px) {
+    grid-template-columns: minmax(0, 1fr);
+  }
 `;
 
-const ChartWrapper = styled.div`
+const Panel = styled.section`
+  min-width: 0;
+  padding: clamp(16px, 1.6vw, 24px);
+  background: var(--surface);
   border: 1px solid var(--line);
+  border-radius: var(--panel-radius);
   box-shadow: var(--shadow);
-  border-radius: var(--card-radius);
-  width: min(462px, 100%);
-  overflow-x: auto;
-  display: flex;
-  flex-direction: column;
-  flex-shrink: 0;
-  background-color: var(--surface);
+  h2 {
+    font-size: 17px;
+    font-weight: 650;
+    line-height: 1.35;
+    letter-spacing: -0.02em;
+    margin: 0 0 16px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  h2 svg { color: var(--accent); flex: none; }
+  p { color: var(--muted); font-size: var(--text-small); margin: 0; }
 `;
 
-const ChartTitle = styled.div`
-  padding: 10px 20px;
-  font-size: 18px;
-  font-weight: 600;
-  text-align: center;
+const Metrics = styled.div`
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: 1fr 0.9fr 1.25fr;
+  gap: var(--gap);
+  h2 { margin-bottom: 10px; font-size: 15px; }
+  section:first-child { background: var(--tint); }
+  section:first-child p { color: var(--ink); }
+  section:first-child b { color: var(--accent); }
+  b { display: block; font: bold clamp(30px, 3.2vw, 44px)/1.12 var(--mono); margin-bottom: 8px; }
+  img { float: right; width: 54px; image-rendering: pixelated; }
+  @media (min-width: 809px) and (max-width: 1010px), (max-width: 700px) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    section:last-child { grid-column: 1 / -1; }
+  }
+  @media (max-width: 510px) {
+    gap: 10px;
+    section { padding: 14px 12px; }
+    h2 { font-size: 14px; gap: 6px; }
+    img { display: none; }
+  }
+`;
+
+const Status = styled(Panel)`
+  grid-row: span 2;
 `;
 
 interface Props {
@@ -49,46 +83,45 @@ interface Props {
   members: MemberInterface[];
 }
 
-const ProgressChart: React.FC<Props> = ({ lists, tags, members }) => {
-  const firstChartRef = useRef<HTMLDivElement>(null);
-  const [width, setWidth] = useState(460);
-
-  useLayoutEffect(() => {
-    const tile = firstChartRef.current;
-    if (!tile) return;
-    const observer = new ResizeObserver(([entry]) => {
-      if (entry.contentRect.width > 0) setWidth(Math.floor(entry.contentRect.width));
-    });
-    observer.observe(tile);
-    return () => observer.disconnect();
-  }, []);
+export default function ProgressChart({ lists, tags, members }: Props) {
+  const now = useCurrentTime();
+  const { total, value, percent } = useMemo(() => boardProgress(lists), [lists]);
+  const breakdown = useMemo(() => taskDistribution(lists, now), [lists, now]);
+  const overdue = breakdown.overdue.value;
 
   return (
-    <Container>
+    <Container aria-label="Project progress">
       <Wrapper>
-        <ChartWrapper ref={firstChartRef}>
-          <ChartTitle>Current Progress</ChartTitle>
-          <ProgressPieChart width={width} lists={lists} />
-        </ChartWrapper>
-        <ChartWrapper>
-          <ChartTitle>Project Duration</ChartTitle>
-          <DurationChart lists={lists} />
-        </ChartWrapper>
-        <ChartWrapper>
-          <ChartTitle>Task Distribution</ChartTitle>
-          <TaskDistribution width={width} lists={lists} />
-        </ChartWrapper>
-        <ChartWrapper>
-          <ChartTitle>Task Owner Distribution</ChartTitle>
-          <OwnerDistribution width={width} lists={lists} members={members} />
-        </ChartWrapper>
-        <ChartWrapper>
-          <ChartTitle>Tags Distribution</ChartTitle>
-          <TagsDistribution width={width} lists={lists} tags={tags} />
-        </ChartWrapper>
+        <Metrics>
+          <Panel>
+            <h2><CardIcon name="check" />Completion</h2>
+            <img src={assistant} alt="" />
+            <b>{percent}%</b>
+            <p>{value} of {total} complete</p>
+          </Panel>
+          <Panel>
+            <h2><CardIcon name="todo" />Remaining</h2>
+            <b>{total - value}</b>
+            <p>{overdue ? `${overdue} overdue` : "No overdue cards"}</p>
+          </Panel>
+          <Panel>
+            <h2><CardIcon name="date" />Project schedule</h2>
+            <DurationChart lists={lists} />
+          </Panel>
+        </Metrics>
+        <Status>
+          <h2>Task Distribution</h2>
+          <TaskDistribution data={breakdown} total={total} />
+        </Status>
+        <Panel>
+          <h2><CardIcon name="owner" />Cards by member</h2>
+          <OwnerDistribution lists={lists} members={members} />
+        </Panel>
+        <Panel>
+          <h2><CardIcon name="tag" />Cards by tag</h2>
+          <TagsDistribution lists={lists} tags={tags} />
+        </Panel>
       </Wrapper>
     </Container>
   );
-};
-
-export default ProgressChart;
+}

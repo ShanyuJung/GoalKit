@@ -305,7 +305,7 @@ async function withLaunchBoard(page, run) {
     await updateDoc(board, { lists, tags });
     await page.emulateMedia({ reducedMotion: "reduce", colorScheme: "light" });
     await login(page, owner.email, title, lists[0].cards[0].title);
-    await run({ board, lists, tags });
+    await run({ board, lists, tags, workspace, owner });
   } finally {
     await deleteApp(app);
   }
@@ -332,6 +332,62 @@ test("last check celebrates after closing the card and respects reduced motion",
     await page.reload();
     await expect(progress).toHaveAttribute("aria-valuenow", "100");
     await expect(robot).toHaveCount(0);
+  });
+});
+
+test("progress summary and long labels fit all styles without page overflow", async ({ page }, testInfo) => {
+  await withLaunchBoard(page, async ({ board, lists, tags, workspace, owner }) => {
+    const longTag = "Accessibility and keyboard navigation";
+    const extra = ["Jamie", "Riley", "Taylor", "Blair", "Sam", "Morgan"];
+    await updateDoc(workspace, { members: [owner.uid, ...extra] });
+    lists[0].cards[0].owner = ["Jamie", "Riley"];
+    lists[0].cards[1].owner = ["Taylor"];
+    await updateDoc(board, { lists, tags: [...tags, { ...tags[0], id: "a11y", title: longTag }] });
+    await page.getByRole("link", { name: "Progress Chart" }).click();
+    const summary = page.getByRole("main", { name: "Project progress" });
+    await expect(summary.getByText("2 of 6 complete")).toBeVisible();
+    await expect(summary.getByText("1 overdue")).toBeVisible();
+    await expect(summary.getByText("44% elapsed")).toBeVisible();
+    const members = page.getByRole("region", { name: "Member card counts" });
+    const tagCounts = page.getByRole("region", { name: "Tag card counts" });
+    await expect(members.getByRole("listitem")).toHaveCount(7);
+    const label = tagCounts.getByText(longTag);
+    await expect(label).toBeVisible();
+    for (const style of ["Classic", "Pixel", "Soft"]) {
+      await page.getByRole("button", { name: "Visual style" }).click();
+      await page.getByRole("radio", { name: style }).check();
+      await page.keyboard.press("Escape");
+      for (const [width, height] of [[1440, 940], [320, 740], [844, 390]]) {
+        await page.setViewportSize({ width, height });
+        const sidebar = page.locator("#sidebar");
+        if (width > 808) {
+          const sidebarBox = await sidebar.boundingBox();
+          expect((await summary.boundingBox()).x).toBeGreaterThanOrEqual(sidebarBox.x + sidebarBox.width);
+        }
+        await expect.poll(() => summary.evaluate(el =>
+          el.scrollWidth === el.clientWidth && document.documentElement.scrollWidth === innerWidth
+        )).toBe(true);
+        await expect.poll(() => members.evaluate(el => {
+          const column = Math.max(88, el.clientWidth / 5);
+          return Math.abs(el.scrollWidth - column * 7) <= 2;
+        })).toBe(true);
+        await expect.poll(() => label.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
+        for (const colorScheme of ["light", "dark"]) {
+          await page.emulateMedia({ colorScheme });
+          await page.screenshot({ path: testInfo.outputPath(`Progress-${style}-${width}-${colorScheme}.png`) });
+        }
+      }
+    }
+    await page.setViewportSize({ width: 320, height: 740 });
+    await members.focus();
+    await page.keyboard.press("ArrowRight");
+    await expect.poll(() => members.evaluate(el => el.scrollLeft)).toBeGreaterThan(0);
+    await label.scrollIntoViewIfNeeded();
+    await expect(label).toBeInViewport({ ratio: 0.99 });
+    const tagChart = tagCounts.locator("svg.recharts-surface");
+    await tagChart.hover({ position: { x: 308, y: 60 } });
+    await expect(page.getByRole("tooltip")).toContainText(longTag);
+    await expect(page.getByRole("tooltip")).toBeInViewport({ ratio: 0.99 });
   });
 });
 
@@ -707,24 +763,22 @@ for (const upgraded of [false, true]) test(`two members can edit and move a card
     await expect(moverPage.locator('nav [aria-current="page"]')).toHaveText("Progress Chart");
     await expect(moverPage.getByText("Task Distribution", { exact: true })).toBeVisible();
     const taskChart = moverPage.locator("svg.recharts-surface").filter({ has: moverPage.locator(".recharts-pie") });
-    await expect(taskChart.locator('.recharts-pie-sector path[fill="#999"]').first()).toBeVisible();
-    await expect(async () => {
-      // The unplanned tasks fill a ring centered at (230, 150) with radii of 60 and 100.
-      await taskChart.hover({ position: { x: 230, y: 70 } });
-      await expect(moverPage.getByText("Without Plan", { exact: true })).toBeVisible({ timeout: 500 });
-    }).toPass({ timeout: 5000 });
-    await expect(moverPage.getByText("2 Card", { exact: true })).toBeVisible();
+    await expect(taskChart.locator(".recharts-pie-sector path").first()).toBeVisible();
+    await taskChart.hover({ position: { x: 110, y: 18 } });
+    await expect(moverPage.getByRole("tooltip")).toContainText("Without plan");
+    await expect(moverPage.getByRole("tooltip")).toContainText("2 cards");
     for (const width of [390, 320]) {
       await moverPage.setViewportSize({ width, height: 844 });
       await expect.poll(() => moverPage.locator("svg.recharts-surface").evaluateAll(svgs =>
-        svgs.length >= 3 && svgs.every(svg => {
+        svgs.length >= 2 && svgs.every(svg => {
           const box = svg.getBoundingClientRect();
           return box.width > 0 && box.left >= 0 && box.right <= window.innerWidth;
         })
       )).toBe(true);
       const duration = moverPage.getByText(/choose Set date/);
       await expect(duration).toBeInViewport({ ratio: 0.99 });
-      await expect(moverPage.getByText("2 Card", { exact: true })).toBeVisible();
+      const status = moverPage.getByRole("list", { name: "Card status" });
+      await expect(status.getByText("Without plan").locator("b")).toHaveText("2");
     }
     await moverPage.setViewportSize({ width: 1440, height: 900 });
     await moverPage.getByRole("link", { name: "Gantt Chart" }).click();
