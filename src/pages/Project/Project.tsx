@@ -1,4 +1,4 @@
-import { ActionButton } from "../../components/Controls";
+import BoardActions from "./components/BoardActions";
 import BoardProgress from "./components/BoardProgress";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type Dispatch, type SetStateAction } from "react";
 import {
@@ -57,7 +57,9 @@ const BorderWrapper = styled.div<{ isShowSidebar: boolean }>`
   height: calc(100dvh - 70px);
   flex-grow: 1;
   margin-left: ${(props) => (props.isShowSidebar ? "80px" : "var(--sidebar-collapsed)")};
-  transition: margin 0.3s;
+  @media (min-width: 809px) and (prefers-reduced-motion: no-preference) {
+    transition: margin 0.3s;
+  }
   overflow: hidden;
 
   @media (max-width: 808px) {
@@ -69,11 +71,10 @@ const Overview = styled.div`
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 20px 24px;
+  padding: 22px 28px 12px;
   gap: 16px;
-  border-bottom: 1px solid var(--line);
-  @media (max-width: 808px) { padding: 16px; }
-  @media (max-width: 620px) { flex-wrap: wrap; gap: 8px; }
+  @media (max-width: 808px) { padding: 12px 16px 6px; }
+  @media (max-width: 620px) { flex-wrap: wrap; gap: 4px; }
   @media (max-height: 500px) and (orientation: landscape) {
     padding: 4px 16px;
     flex-wrap: nowrap;
@@ -83,22 +84,18 @@ const Overview = styled.div`
 
 const SubNavbar = styled.div`
   flex: none;
-  padding: 12px 24px;
+  padding: 6px 28px 14px;
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  background: var(--canvas);
   border-bottom: 1px solid var(--line);
-  gap: 8px 16px;
+  gap: 8px 12px;
   position: relative;
   z-index: 10;
 
-  > button { font-size: var(--text-small); }
-
   @media (max-width: 808px) {
-    padding: 12px 16px;
-    gap: 8px;
-    justify-content: space-between;
+    padding: 4px 16px 8px;
+    gap: 6px;
   }
   @media (max-height: 500px) and (orientation: landscape) {
     padding: 2px 16px;
@@ -135,7 +132,7 @@ const ListWrapper = styled.div`
     user-select: text;
   }
 
-  padding: 24px;
+  padding: 20px;
   @media (max-width: 808px) { padding: 16px 8px; }
   @media (max-height: 500px) and (orientation: landscape) { padding: 4px 8px; }
   display: flex;
@@ -218,6 +215,14 @@ const ProjectBoard = ({ currentUser, response, isShowSidebar, setIsShowSidebar }
     }
   };
 
+  const findHandle = useCallback((id: string, column: string) => {
+    const handles = boardRootRef.current?.querySelectorAll<HTMLElement>("[data-rbd-drag-handle-draggable-id]");
+    return Array.from(handles ?? []).find(handle =>
+      handle.dataset.rbdDragHandleDraggableId === id &&
+      handle.closest("[data-rbd-draggable-id]")?.closest<HTMLElement>("[data-rbd-droppable-id]")?.dataset.rbdDroppableId === column
+    );
+  }, []);
+
   const onDragEndHandler = async (result: DropResult) => {
     const drag = activeDragRef.current;
     if (!drag || drag.ending || drag.id !== result.draggableId) return;
@@ -239,11 +244,17 @@ const ProjectBoard = ({ currentUser, response, isShowSidebar, setIsShowSidebar }
         latestListsRef.current = dropBuffer.saved(before, move, latestListsRef.current);
       }
     } catch (error) {
-      if (keyboardDropRef.current?.id === drag.id) {
-        keyboardDropRef.current = { id: drag.id, destination: result.source.droppableId };
-      }
+      if (activeDragRef.current !== drag) return;
+      keyboardDropRef.current = undefined;
       const title = move ? "Could not save the move" : "Could not clear the drag indicator";
-      showAlert(title, firestoreErrorMessage(error, "The board may have changed. Please try again."), "warning");
+      const message = firestoreErrorMessage(error, "The board may have changed. Please try again.");
+      showAlert({
+        titleText: title,
+        text: move ? `The last synced order has been restored. ${message}` : message,
+        icon: "warning",
+        // The optimistic handle is gone. Wait for the alert to release focus.
+        didClose: result.mode === "SNAP" ? () => findHandle(drag.id, result.source.droppableId)?.focus() : undefined,
+      });
     } finally {
       if (activeDragRef.current === drag) {
         activeDragRef.current = undefined;
@@ -282,11 +293,7 @@ const ProjectBoard = ({ currentUser, response, isShowSidebar, setIsShowSidebar }
 
     // Moving between lists can replace the handle after the library restores focus.
     const request = requestAnimationFrame(() => {
-      const handles = boardRootRef.current?.querySelectorAll<HTMLElement>("[data-rbd-drag-handle-draggable-id]");
-      const movedHandle = Array.from(handles ?? []).find(handle =>
-        handle.dataset.rbdDragHandleDraggableId === dropped.id &&
-        handle.closest<HTMLElement>("[data-rbd-droppable-id]")?.dataset.rbdDroppableId === dropped.destination
-      );
+      const movedHandle = findHandle(dropped.id, dropped.destination);
       if (!movedHandle) return;
       const activeElement = document.activeElement;
       if (!activeElement || activeElement === document.body || activeElement === document.documentElement) {
@@ -295,7 +302,7 @@ const ProjectBoard = ({ currentUser, response, isShowSidebar, setIsShowSidebar }
       if (!activeDragID) keyboardDropRef.current = undefined;
     });
     return () => cancelAnimationFrame(request);
-  }, [lists, activeDragID]);
+  }, [lists, activeDragID, findHandle]);
 
   useEffect(() => {
     if (!response || !canAccess) return;
@@ -372,12 +379,12 @@ const ProjectBoard = ({ currentUser, response, isShowSidebar, setIsShowSidebar }
                         <div
                           ref={provided.innerRef}
                           {...provided.draggableProps}
-                          {...provided.dragHandleProps}
                           data-is-dragging={
                             snapshot.isDragging && !snapshot.isDropAnimating
                           }
                         >
                           <List
+                            dragHandleProps={provided.dragHandleProps}
                             title={list.title}
                             cards={list.cards}
                             key={list.id}
@@ -443,15 +450,13 @@ const ProjectBoard = ({ currentUser, response, isShowSidebar, setIsShowSidebar }
               <TitleWrapper>
                 {isPermission && project?.id === projectID && project?.title}
               </TitleWrapper>
-              {isPermission && project?.id === projectID && <BoardProgress lists={lists} />}
+              {isPermission && project?.id === projectID && <BoardProgress lists={lists} cardOpen={cardID !== undefined} />}
             </Overview>
             <SubNavbar>
               <CardFilter keyword={keyword} setKeyword={setKeyword} />
               <WorkspaceMembers members={isPermission ? members : []} />
               {isPermission && project && !project.cardIds && response?.owner === currentUser?.uid && (
-                <ActionButton type="button" disabled={upgrading} onClick={upgradeCards}>
-                  {upgrading ? "Upgrading cards…" : "Upgrade card storage"}
-                </ActionButton>
+                <BoardActions upgrading={upgrading} onUpgrade={upgradeCards} />
               )}
             </SubNavbar>
             <DragInProgressContext.Provider value={isDragInProgress}>

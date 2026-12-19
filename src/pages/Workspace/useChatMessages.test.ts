@@ -112,3 +112,36 @@ test("a rejected pending write is not preserved as history", async () => {
   emit(page([1]));
   await waitFor(() => expect(result.current.messages.map(message => message.id)).toEqual(["1"]));
 });
+
+test("載入失敗後重試可顯示空聊天室，切換帳號會關閉聊天室", () => {
+  const { result, rerender } = renderHook(user => useWorkspaceChat("a", true, user), { initialProps: "alex" });
+  act(() => result.current.toggleChat());
+  expect(result.current.ready).toBe(false);
+  act(() => (onSnapshot as Mock).mock.calls[0][3]({ code: "unavailable" }));
+  expect(result.current.chatError).toBe(true);
+  expect(result.current.accessLost).toBe(false);
+  act(() => result.current.retryChat());
+  expect(onSnapshot).toHaveBeenCalledTimes(2);
+  emit(page([]));
+  expect(result.current.ready).toBe(true);
+  expect(result.current.chatError).toBe(false);
+  emit(page([5]));
+  rerender("casey");
+  expect(result.current.isOpen).toBe(false);
+  expect(result.current.messages).toEqual([]);
+});
+
+test("翻閱舊訊息時連線失敗可重試，撤權後清除全部訊息", async () => {
+  const { result } = renderHook(() => useChatMessages("a", true));
+  emit(page(Array.from({ length: 50 }, (_, i) => 100 - i)));
+  (getDocs as Mock).mockRejectedValueOnce({ code: "unavailable" })
+    .mockRejectedValueOnce({ code: "permission-denied" });
+  await act(async () => result.current.loadOlder());
+  expect(result.current.historyError).toMatch(/unavailable/);
+  expect(result.current.messages).toHaveLength(50);
+  await act(async () => result.current.loadOlder());
+  expect(result.current.accessLost).toBe(true);
+  expect(result.current.messages).toEqual([]);
+  emit(page([8]));
+  expect(result.current.messages).toEqual([]);
+});
