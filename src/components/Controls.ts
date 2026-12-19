@@ -6,7 +6,7 @@ const field = css`
   max-width: 100%;
   padding: 8px 12px;
   border: 1px solid var(--edge);
-  border-radius: 8px;
+  border-radius: var(--control-radius);
   background: var(--surface);
   color: var(--ink);
   font-size: var(--text-body);
@@ -22,7 +22,7 @@ export const TextBox = styled.textarea`${field}`;
 export const ActionButton = styled.button`
   padding: 8px 12px;
   border: 1px solid var(--line);
-  border-radius: 8px;
+  border-radius: var(--control-radius);
   background: var(--surface);
   color: var(--accent);
   font-size: var(--text-body);
@@ -43,7 +43,7 @@ export const PrimaryButton = styled.button`
   color: var(--on-accent);
   background: var(--accent);
   border: 0;
-  border-radius: 8px;
+  border-radius: var(--control-radius);
   cursor: pointer;
   &:enabled:hover { background: var(--accent-hover); }
   &:disabled { cursor: not-allowed; opacity: 0.6; }

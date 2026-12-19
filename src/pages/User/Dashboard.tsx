@@ -1,6 +1,5 @@
-import { WorkspaceBanner, Grid, Tile, TileTitle, SectionTitle } from "../../components/layout/CollectionStyles";
+import WorkspaceOverview from "./components/WorkspaceOverview";
 import { useEffect, useState } from "react";
-import { useNavigate } from "react-router";
 import { firestoreErrorMessage } from "../../utils/firestoreErrorMessage";
 import { db } from "../../firebase";
 import {
@@ -13,7 +12,6 @@ import {
 } from "firebase/firestore";
 import { useAuth } from "../../contexts/AuthContext";
 import DashboardSidebar from "./components/DashboardSidebar";
-import NewWorkspace from "./components/NewWorkspace";
 import { PrivateRoute } from "../../components/route/PrivateRoute";
 import Profile from "./components/Profile";
 import SidebarButton from "../../components/layout/sidebar/SidebarButton";
@@ -29,9 +27,9 @@ const Wrapper = styled.div`
 const WorkspaceWrapper = styled.div<{ isShowSidebar: boolean }>`
   min-width: 0;
   flex-grow: 1;
-  height: calc(100vh - 70px);
+  height: calc(100dvh - 70px);
   padding-left: ${(props) => (props.isShowSidebar ? "260px" : "var(--sidebar-collapsed)")};
-  transition: padding 0.3s;
+  @media (min-width: 809px) and (prefers-reduced-motion: no-preference) { transition: padding 0.3s; }
   overflow-y: auto;
 
   @media (max-width: 808px) {
@@ -40,7 +38,7 @@ const WorkspaceWrapper = styled.div<{ isShowSidebar: boolean }>`
 `;
 
 const Loading = styled(ReactLoading)`
-  margin: auto;
+  margin: 60px auto;
 `;
 
 async function readWorkspaces(userID: string, owned: boolean) {
@@ -57,9 +55,8 @@ const DashboardContent = ({ currentUser }: { currentUser: MemberInterface }) => 
     []
   );
   const [contentType, setContentType] = useState<string>("workspace");
-  const [isLoading, setIsLoading] = useState<boolean>(false);
+  const [isLoading, setIsLoading] = useState(true);
   const [isShowSidebar, setIsShowSidebar] = useState<boolean>(true);
-  const navigate = useNavigate();
   const userID = currentUser.uid;
 
   const newWorkspaceHandler = async (newWorkspaceTitle: string) => {
@@ -79,7 +76,7 @@ const DashboardContent = ({ currentUser }: { currentUser: MemberInterface }) => 
       await setDoc(roomRef, { message: "create room succeed." });
       setWorkspaces(await readWorkspaces(userID, true));
     } catch (e) {
-      console.log(e);
+      showAlert("Could not finish creating the workspace", firestoreErrorMessage(e), "warning");
     }
     setIsLoading(false);
   };
@@ -105,58 +102,6 @@ const DashboardContent = ({ currentUser }: { currentUser: MemberInterface }) => 
     return () => { active = false; };
   }, [userID]);
 
-  const renderWorkspaceList = () => {
-    return (
-      <>
-        <SectionTitle>My workspace</SectionTitle>
-        <Grid>
-          {isLoading ? (
-            <Loading type="spinningBubbles" color="#313538" />
-          ) : (
-            <>
-              <NewWorkspace onSubmit={newWorkspaceHandler} />
-              {workspaces.length > 0 &&
-                workspaces.map((workspace) => {
-                  return (
-                    <Tile
-                      key={workspace.id}
-                      onClick={() => {
-                        navigate(`/workspace/${workspace.id}`);
-                      }}
-                    >
-                      <TileTitle>{workspace.title}</TileTitle>
-                    </Tile>
-                  );
-                })}
-            </>
-          )}
-        </Grid>
-        <SectionTitle>Guest workspace</SectionTitle>
-        <Grid>
-          {isLoading ? (
-            <Loading type="spinningBubbles" color="#313538" />
-          ) : (
-            guestWorkspaces.length === 0 ? (
-              <span>No guest workspaces yet.</span>
-            ) :
-            guestWorkspaces.map((workspace) => {
-              return (
-                <Tile
-                  key={workspace.id}
-                  onClick={() => {
-                    navigate(`/workspace/${workspace.id}`);
-                  }}
-                >
-                  <TileTitle>{workspace.title}</TileTitle>
-                </Tile>
-              );
-            })
-          )}
-        </Grid>
-      </>
-    );
-  };
-
   return (
     <Wrapper>
         <DashboardSidebar
@@ -172,11 +117,14 @@ const DashboardContent = ({ currentUser }: { currentUser: MemberInterface }) => 
           setIsShowSidebar={setIsShowSidebar}
         />
         <WorkspaceWrapper isShowSidebar={isShowSidebar}>
-          {currentUser && (
-            <WorkspaceBanner>{`Welcome back, ${currentUser.displayName}!`}</WorkspaceBanner>
+          {contentType === "profile" ? (
+            <Profile />
+          ) : isLoading ? (
+            <Loading type="spinningBubbles" color="var(--accent)" />
+          ) : (
+            <WorkspaceOverview name={currentUser.displayName} owned={workspaces}
+              guest={guestWorkspaces} onCreate={newWorkspaceHandler} />
           )}
-          {contentType === "workspace" && renderWorkspaceList()}
-          {contentType === "profile" && <Profile />}
         </WorkspaceWrapper>
     </Wrapper>
   );

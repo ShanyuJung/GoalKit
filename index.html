@@ -8,6 +8,8 @@
       try {
         const theme = localStorage.getItem("goalkit.theme");
         if (theme === "light" || theme === "dark") document.documentElement.dataset.theme = theme;
+        const style = localStorage.getItem("goalkit.style");
+        if (style === "pixel" || style === "soft") document.documentElement.dataset.style = style;
       } catch {}
     </script>
     <link rel="stylesheet" href="/src/theme.css" />
