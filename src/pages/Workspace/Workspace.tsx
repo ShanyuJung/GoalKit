@@ -32,6 +32,7 @@ import WorkspaceSidebar from "./components/WorkspaceSidebar";
 import styled from "styled-components";
 import { showAlert } from "../../utils/showAlert";
 import { WorkspaceInterface } from "../../types";
+import { rememberVisit } from "../../utils/recentVisits";
 
 const Wrapper = styled.div`
   display: flex;
@@ -91,6 +92,9 @@ const Workspace = () => {
     useWorkspaceMembers(response, userID, workspaceID);
   const chat = useWorkspaceChat(workspaceID, isPermission, userID);
   const allowed = isPermission && !chat.accessLost;
+  useEffect(() => {
+    if (allowed && userID && workspaceID && response?.id === workspaceID) rememberVisit(userID, workspaceID);
+  }, [allowed, userID, workspaceID, response?.id]);
   const warningRef = useRef<HTMLHeadingElement>(null);
   useEffect(() => {
     if (!allowed) warningRef.current?.focus();

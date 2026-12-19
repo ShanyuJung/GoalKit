@@ -5,6 +5,9 @@ import { CardIcon } from "../../../components/CardIcon";
 import Landscape from "../../../components/layout/Landscape";
 import type { WorkspaceInterface } from "../../../types";
 import NewWorkspace from "./NewWorkspace";
+import { useRef } from "react";
+import RecentVisits from "./RecentVisits";
+import type { RecentLink } from "../../../utils/recentVisits";
 
 const Overview = styled.main`
   max-width: 1376px;
@@ -129,9 +132,12 @@ interface Props {
   owned: WorkspaceInterface[];
   guest: WorkspaceInterface[];
   onCreate: (title: string) => void;
+  recent?: RecentLink[];
+  onClearRecent?: () => void;
 }
 
-export default function WorkspaceOverview({ name, owned, guest, onCreate }: Props) {
+export default function WorkspaceOverview({ name, owned, guest, onCreate, recent, onClearRecent }: Props) {
+  const headingRef = useRef<HTMLHeadingElement>(null);
   const rooms = [...owned, ...guest];
   const total = rooms.reduce((sum, room) => sum + (room.projects?.length ?? 0), 0);
   const personal = <>
@@ -144,12 +150,18 @@ export default function WorkspaceOverview({ name, owned, guest, onCreate }: Prop
   return (
     <Overview>
       <Welcome>
-        <h1>{rooms.length ? `Welcome back, ${name}!` : `Welcome, ${name}!`}</h1>
+        <h1 ref={headingRef} tabIndex={-1}>{rooms.length ? `Welcome back, ${name}!` : `Welcome, ${name}!`}</h1>
         <p>{rooms.length ? `${count(rooms.length, "workspace")} · ${count(total, "project")}`
           : "Create your first workspace to start a project with your team."}</p>
         <Landscape />
         <img src={assistant} alt="" />
       </Welcome>
+      {recent && recent.length > 0 && onClearRecent && (
+        <RecentVisits links={recent} onClear={() => {
+          headingRef.current?.focus();
+          onClearRecent();
+        }} />
+      )}
       {owned.length > 0 && personal}
       {guest.length > 0 && <>
         <h2>Shared with me <span>{guest.length}</span></h2>
