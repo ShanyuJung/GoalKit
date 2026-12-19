@@ -427,6 +427,64 @@ test("card details and scheduled tasks fit desktop, portrait and landscape scree
   });
 });
 
+test("priority badges, editing and filters work in all three styles", async ({ page }, testInfo) => {
+  await withLaunchBoard(page, async ({ board, lists }) => {
+    lists[0].cards[0].priority = "high";
+    lists[1].cards[0].priority = "medium";
+    lists[2].cards[0].priority = "low";
+    await updateDoc(board, { lists });
+    const high = page.getByText("High priority", { exact: true });
+    const medium = page.getByText("Medium priority", { exact: true });
+    const low = page.getByText("Low priority", { exact: true });
+    const landing = page.locator('[data-rbd-draggable-id="landing"]');
+    const filter = page.getByRole("button", { name: "Filter Criteria" });
+    const priority = page.getByRole("combobox", { name: "Priority" });
+    for (const [style, width, height, colorScheme] of [
+      ["Soft", 1440, 900, "light"], ["Pixel", 320, 740, "dark"], ["Classic", 740, 360, "light"],
+    ]) {
+      await page.setViewportSize({ width, height });
+      await page.emulateMedia({ colorScheme });
+      await page.getByRole("button", { name: "Visual style" }).click();
+      await page.getByRole("radio", { name: style }).check();
+      await page.keyboard.press("Escape");
+      await checkThemes(page, width, { high, medium, low });
+      await expect(landing.getByText("Overdue")).toBeVisible();
+      await page.screenshot({ path: testInfo.outputPath(`priority-board-${style}.png`) });
+      await filter.click();
+      await priority.selectOption("high");
+      await expect(priority).toBeInViewport({ ratio: 1 });
+      await expect(high).toBeVisible();
+      await expect(medium).toHaveCount(0);
+      await expect(low).toHaveCount(0);
+      await expect(landing).not.toHaveAttribute("data-rbd-drag-handle-draggable-id", "landing");
+      await expect(page.getByRole("progressbar", { name: "Board completion" })).toHaveAttribute("aria-valuenow", "33");
+      await page.screenshot({ path: testInfo.outputPath(`priority-filter-${style}.png`) });
+      await priority.selectOption("none");
+      await expect(landing).toHaveCount(0);
+      await expect(page.getByText("Write the launch email")).toBeVisible();
+      await priority.press("Escape");
+      await page.getByRole("button", { name: "Clear filter" }).click();
+      await expect(landing).toHaveAttribute("data-rbd-drag-handle-draggable-id", "landing");
+      await landing.press("Enter");
+      await expect(priority).toHaveValue("high");
+      await priority.scrollIntoViewIfNeeded();
+      await expect(priority).toBeInViewport({ ratio: 1 });
+      await page.screenshot({ path: testInfo.outputPath(`priority-detail-${style}.png`) });
+      await page.getByRole("button", { name: "Close card" }).click();
+      await expect(priority).toHaveCount(0);
+    }
+    await landing.press("Enter");
+    await priority.selectOption("none");
+    await expect(priority).toHaveValue("none");
+    await page.getByRole("button", { name: "Close card" }).click();
+    await expect(priority).toHaveCount(0);
+    await page.reload();
+    await expect(landing).toBeVisible();
+    await expect(high).toHaveCount(0);
+    await expect.poll(async () => (await getDocFromServer(board)).data().lists[0].cards[0].priority).toBe("none");
+  });
+});
+
 test("card metadata and progress fit narrow boards in all three styles", async ({ page }, testInfo) => {
   await withLaunchBoard(page, async ({ board, workspace, lists, owner }) => {
     const longTitle = "Review mobile checkout screens with the accessibility and design teams before launch";
@@ -508,7 +566,7 @@ for (const upgraded of [false, true]) test(`two members can edit and move a card
     await updateDoc(workspace, { members: [owner.uid, mover.uid], projects: [{ id: boardID, title: "Test board" }] });
     const checklist = [{ id: "review", title: "檢查 | 50%：保留原文", isDone: false }];
     await updateDoc(board, { lists: [
-      { id: "todo", title: "To do", cards: [{ id: "moving", title: "Original card", ...(upgraded && { todo: checklist }) }] },
+      { id: "todo", title: "To do", cards: [{ id: "moving", title: "Original card", ...(upgraded && { todo: checklist, priority: "medium" }) }] },
       { id: "done", title: "Done", cards: [{ id: "keep", title: "Existing card" }] },
     ] });
 
@@ -596,7 +654,12 @@ for (const upgraded of [false, true]) test(`two members can edit and move a card
       await expect(moverPage.getByText("Original card", { exact: true })).toBeVisible();
     }
     const storedCard = async id => (await getDocFromServer(doc(board, "cards", id))).data();
+    if (upgraded) expect((await storedCard("moving")).priority).toBe("medium");
     await editorPage.locator('[data-rbd-draggable-id="moving"]').press("Enter");
+    const cardPriority = editorPage.getByRole("combobox", { name: "Priority" });
+    await expect(cardPriority).toHaveValue(upgraded ? "medium" : "none");
+    await cardPriority.selectOption("high");
+    await expect(moverPage.getByText("High priority")).toBeVisible();
     await editorPage.getByRole("button", { name: "Card actions" }).click();
     await editorPage.getByRole("button", { name: "Delete Card" }).click();
     const deleteDialog = editorPage.getByRole("dialog", { name: "Confirm to delete selected card" });
@@ -676,7 +739,7 @@ for (const upgraded of [false, true]) test(`two members can edit and move a card
       await expect.poll(async () => {
         const { lists, draggingCards } = (await getDocFromServer(board)).data();
         return { source: lists[0].cards, target: lists[1].cards.find(card => card.id === "moving"), draggingCards };
-      }).toEqual({ source: [], target: { id: "moving", title: "Edited while dragging" }, draggingCards: [] });
+      }).toEqual({ source: [], target: { id: "moving", title: "Edited while dragging", priority: "high" }, draggingCards: [] });
     }
     await expect.poll(() => moverPage.evaluate(() => {
       const active = document.activeElement;
@@ -687,6 +750,7 @@ for (const upgraded of [false, true]) test(`two members can edit and move a card
     for (const page of [editorPage, moverPage]) {
       const done = page.locator('[data-rbd-droppable-id="done"]');
       await expect(done.getByText("Edited while dragging", { exact: true })).toBeVisible();
+      await expect(done.getByText("High priority")).toBeVisible();
       await expect(done.getByText("Existing card", { exact: true })).toBeVisible();
       await expect(cardIndicator(page)).toHaveCount(0);
     }
@@ -715,6 +779,11 @@ for (const upgraded of [false, true]) test(`two members can edit and move a card
     expect(panelBox.y).toBeGreaterThanOrEqual(triggerBox.y + triggerBox.height);
     const filteredList = editorPage.locator('[data-rbd-droppable-id="done"]');
     const keyword = editorPage.getByText("Key word", { exact: true }).locator("..").locator("input");
+    const priority = panel.getByRole("combobox", { name: "Priority" });
+    await priority.selectOption("high");
+    await expect(filteredList.getByText("Existing card")).toHaveCount(0);
+    await keyword.fill("existing");
+    await expect(filteredList.getByText("0", { exact: true })).toBeVisible();
     await keyword.fill("^edited");
     await expect(filteredList.getByText("1", { exact: true })).toBeVisible();
     await expect(editorPage.getByText("Edited while dragging", { exact: true })).toBeVisible();

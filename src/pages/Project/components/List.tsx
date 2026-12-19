@@ -10,7 +10,8 @@ import { showAlert } from "../../../utils/showAlert";
 import { Droppable, Draggable, type DraggableProvidedDragHandleProps } from "react-beautiful-dnd";
 import trashIcon from "../../../assets/trash-svgrepo-com.svg?react";
 import moveIcon from "../../../assets/move-arrows-svgrepo-com.svg?react";
-import { CardInterface, ListInterface, MemberInterface } from "../../../types";
+import { CardInterface, CardPriority, ListInterface, MemberInterface } from "../../../types";
+import { isCardPriority } from "../cardFields";
 
 const Container = styled.div`
   position: relative;
@@ -251,6 +252,7 @@ interface Props {
   isSaving: boolean;
   activeDragID?: string;
   keyword: string;
+  priority: CardPriority | "all";
 }
 
 const List = ({
@@ -270,6 +272,7 @@ const List = ({
   isSaving,
   activeDragID,
   keyword,
+  priority,
 }: Props) => {
   const [isShowModal, setIsShowModal] = useState<boolean>(false);
   const navigate = useNavigate();
@@ -282,12 +285,15 @@ const List = ({
   const displayCards = useMemo(() => {
     if (!isFilter) return cards;
     try {
-      const pattern = new RegExp(keyword.toLowerCase());
-      return cards.filter(card => pattern.test(card.title.toLowerCase()));
+      const pattern = new RegExp(keyword.trim() ? keyword.toLowerCase() : "");
+      return cards.filter(card => {
+        const level = isCardPriority(card.priority) ? card.priority : "none";
+        return (priority === "all" || level === priority) && pattern.test(card.title.toLowerCase());
+      });
     } catch {
       return [];
     }
-  }, [cards, isFilter, keyword]);
+  }, [cards, isFilter, keyword, priority]);
 
   const checkDeleteListHandler = () => {
     showAlert({
@@ -314,7 +320,7 @@ const List = ({
           }
 
           const draggingCardsID = draggingCards?.map((cards) => cards.cardID);
-          const cardsID = displayCards.map((card) => card.id);
+          const cardsID = cards.map((card) => card.id);
           if (!draggingCardsID) return false;
 
           const isChildDragging = cardsID.some(
