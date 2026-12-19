@@ -1,7 +1,7 @@
 import { ActionButton } from "../../components/Controls";
 import { WorkspaceBanner, Grid, Tile, TileTitle } from "../../components/layout/CollectionStyles";
 import Landscape from "../../components/layout/Landscape";
-import { useEffect, useState, useRef, FormEvent } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   useLoaderData,
   useNavigate,
@@ -19,22 +19,18 @@ import {
   doc,
   updateDoc,
   arrayUnion,
-  serverTimestamp,
 } from "firebase/firestore";
 import Members from "./components/Members";
 import { MemberPanel } from "../../components/MemberStyles";
 import { useWorkspaceMembers } from "./useWorkspaceMembers";
 import { useAuth } from "../../contexts/AuthContext";
-import Message from "./components/Message";
+import ChatRoom from "./components/ChatRoom";
 import NewProject from "./components/NewProject";
 import { PrivateRoute } from "../../components/route/PrivateRoute";
 import SidebarButton from "../../components/layout/sidebar/SidebarButton";
 import WorkspaceSidebar from "./components/WorkspaceSidebar";
 import styled from "styled-components";
-import { v4 as uuidv4 } from "uuid";
 import { showAlert } from "../../utils/showAlert";
-import sendIcon from "../../assets/send-svgrepo-com.svg?react";
-import closeIcon from "../../assets/close-svgrepo-com.svg?react";
 import { WorkspaceInterface } from "../../types";
 
 const Wrapper = styled.div`
@@ -63,96 +59,6 @@ const ErrorText = styled(MemberPanel)`
   p { margin: 12px 0 20px; }
 `;
 
-const ChatRoomWrapper = styled.div`
-  position: absolute;
-  z-index: 20;
-  right: 12px;
-  bottom: 0;
-  width: min(340px, calc(100vw - 24px));
-  height: min(480px, calc(100dvh - 80px));
-  border-top-left-radius: 10px;
-  border-top-right-radius: 10px;
-  display: flex;
-  flex-direction: column;
-  overflow: hidden;
-  background-color: var(--panel);
-  box-shadow: 6px -6px 20px rgba(0, 0, 0, 0.35);
-`;
-
-const ChatRoomHeader = styled.div`
-  min-height: 48px;
-  background: var(--accent);
-  font-size: var(--text-title);
-  font-weight: 600;
-  line-height: 48px;
-  padding: 0 48px 0 16px;
-  color: var(--on-accent);
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-`;
-
-const MessageArea = styled.div`
-  overflow-y: auto;
-  flex: 1;
-  padding: 12px 16px;
-  > button { display: block; margin: 0 auto 16px; font-size: var(--text-small); }
-`;
-
-const MessageInputForm = styled.form`
-  padding: 12px;
-  border-top: 1px solid var(--line);
-`;
-
-const MessageInputWrapper = styled.div`
-  display: flex;
-  background: var(--surface);
-  border: 1px solid var(--line);
-  border-radius: 10px;
-  &:focus-within { outline: 2px solid var(--accent); }
-`;
-
-const MessageInput = styled.input`
-  padding: 0 12px;
-  min-width: 0;
-  flex: 1;
-  font-size: var(--text-body);
-  border: none;
-  background: transparent;
-  &:focus-visible { outline: none; }
-`;
-
-const MessageButton = styled.button`
-  width: 40px;
-  height: 40px;
-  border: none;
-  background-color: transparent;
-  cursor: pointer;
-`;
-
-const SendIcon = styled(sendIcon)`
-  fill: var(--accent);
-  width: 25px;
-  height: 25px;
-`;
-
-const CloseButton = styled(closeIcon)`
-  width: 26px;
-  height: 26px;
-  position: absolute;
-  top: 11px;
-  right: 12px;
-  cursor: pointer;
-
-  path {
-    fill: var(--on-accent);
-  }
-
-  &:hover {
-    filter: brightness(120%);
-  }
-`;
-
 export const getProjectsHandler = async ({ params }: LoaderFunctionArgs) => {
   if (!params.workspaceID) return null;
   try {
@@ -172,10 +78,7 @@ export const getProjectsHandler = async ({ params }: LoaderFunctionArgs) => {
 const Workspace = () => {
   const [contentType, setContentType] = useState<string>("project");
   const [isShowSidebar, setIsShowSidebar] = useState<boolean>(true);
-  const messageRef = useRef<HTMLInputElement>(null);
-  const chatRoomRef = useRef<null | HTMLDivElement>(null);
   const [isLoading, setIsLoading] = useState<boolean>(false);
-  const [isSending, setIsSending] = useState<boolean>(false);
   const navigate = useNavigate();
   const { workspaceID } = useParams();
   const { currentUser } = useAuth();
@@ -186,10 +89,12 @@ const Workspace = () => {
   const { projects = [], title = "", owner: ownerID } = response ?? {};
   const { members, error: memberError, canAccess: isPermission, retry } =
     useWorkspaceMembers(response, userID, workspaceID);
-  const membersInfo = members ?? [];
-  const { messages, hasOlder, loadingOlder, loadOlder, chatError, isOpen: isShowChatRoom, toggleChat, closeChat } =
-    useWorkspaceChat(workspaceID, isPermission);
-  const newestMessageID = messages.at(-1)?.id;
+  const chat = useWorkspaceChat(workspaceID, isPermission, userID);
+  const allowed = isPermission && !chat.accessLost;
+  const warningRef = useRef<HTMLHeadingElement>(null);
+  useEffect(() => {
+    if (!allowed) warningRef.current?.focus();
+  }, [allowed]);
 
   const newProjectHandler = async (projectTitle: string) => {
     if (!workspaceID || isLoading) return;
@@ -233,58 +138,6 @@ const Workspace = () => {
     setIsLoading(false);
   };
 
-  const sendMessageHandler = async (event: FormEvent) => {
-    event.preventDefault();
-    if (
-      !currentUser ||
-      !messageRef.current?.value.trim() ||
-      !workspaceID ||
-      isSending
-    ) {
-      return;
-    }
-    try {
-      setIsSending(true);
-      const newMessage = messageRef.current?.value.trim();
-      const newId = uuidv4();
-      const newMessageRef = doc(
-        db,
-        "chatRooms",
-        workspaceID,
-        "messages",
-        newId
-      );
-      await setDoc(newMessageRef, {
-        message: newMessage,
-        userID: currentUser.uid,
-        time: serverTimestamp(),
-        id: newId,
-      });
-      if (messageRef.current?.value.trim() === newMessage) messageRef.current.value = "";
-    } catch (error) {
-      showAlert("Failed to send message", firestoreErrorMessage(error), "warning");
-    }
-    setIsSending(false);
-  };
-
-  useEffect(() => {
-    const scrollToBottomHandler = () => {
-      if (!chatRoomRef.current) return;
-      chatRoomRef.current?.scrollIntoView();
-    };
-
-    scrollToBottomHandler();
-  }, [isShowChatRoom]);
-
-  useEffect(() => {
-    const scrollToBottomHandler = () => {
-      if (!chatRoomRef.current) return;
-      chatRoomRef.current?.scrollIntoView({ behavior: "smooth" });
-    };
-
-    scrollToBottomHandler();
-  }, [newestMessageID]);
-
   const renderProjectList = () => {
     return (
       <>
@@ -312,56 +165,6 @@ const Workspace = () => {
     );
   };
 
-  const renderChatRoom = () => {
-    if (membersInfo.length === 0 || !isPermission) return null;
-    return (
-      <ChatRoomWrapper>
-        <ChatRoomHeader>{`Chatroom of ${title}`}</ChatRoomHeader>
-        <CloseButton
-          onClick={closeChat}
-        />
-        <MessageArea>
-          {chatError && <p role="alert">Chat could not be loaded. Check your access or connection and reload.</p>}
-          {hasOlder && <ActionButton disabled={loadingOlder} onClick={loadOlder}>
-            {loadingOlder ? "Loading..." : "Load older messages"}
-          </ActionButton>}
-          {messages.length > 0 &&
-            messages.map(({ userID, id, message, time }) => {
-              const index = membersInfo.findIndex(
-                (member) => member.uid === userID
-              );
-              return (
-                <Message
-                  key={id}
-                  messageUserID={userID}
-                  userFirstChar={
-                    membersInfo[index]?.displayName.charAt(0) || ""
-                  }
-                  messageText={message}
-                  messageTime={time}
-                  messagePhoto={membersInfo[index]?.photoURL || ""}
-                />
-              );
-            })}
-          <div ref={chatRoomRef} />
-        </MessageArea>
-        <MessageInputForm onSubmit={sendMessageHandler}>
-          <MessageInputWrapper>
-            <MessageInput
-              type="text"
-              ref={messageRef}
-              placeholder="Type a message..."
-              maxLength={5000}
-            />
-            <MessageButton aria-label="Send message">
-              <SendIcon />
-            </MessageButton>
-          </MessageInputWrapper>
-        </MessageInputForm>
-      </ChatRoomWrapper>
-    );
-  };
-
   return (
     <PrivateRoute>
       <Wrapper>
@@ -369,8 +172,9 @@ const Workspace = () => {
           isShow={isShowSidebar}
           contentType={contentType}
           setContentType={setContentType}
-          chatOpen={isShowChatRoom}
-          onToggleChat={toggleChat}
+          chatOpen={allowed && chat.isOpen}
+          onToggleChat={chat.toggleChat}
+          canAccess={allowed}
           onClose={() => {
             setIsShowSidebar((prevIsShowSidebar) => !prevIsShowSidebar);
           }}
@@ -380,10 +184,10 @@ const Workspace = () => {
           setIsShowSidebar={setIsShowSidebar}
         />
         <ProjectsWrapper isShowSidebar={isShowSidebar}>
-          {isPermission && <WorkspaceBanner>{title}<Landscape /></WorkspaceBanner>}
-          {!response || !workspaceID || !userID || !isPermission ? (
+          {allowed && <WorkspaceBanner>{title}<Landscape /></WorkspaceBanner>}
+          {!response || !workspaceID || !userID || !allowed ? (
             <ErrorText role="alert">
-              <h2>{response ? "Workspace access denied" : "Workspace unavailable"}</h2>
+              <h2 ref={warningRef} tabIndex={-1}>{response ? "Workspace access denied" : "Workspace unavailable"}</h2>
               <p>{response ? "You do not have permission to enter this workspace." : loadError || "Ask the owner to verify the workspace link."}</p>
               {loadError && <ActionButton onClick={() => navigate(0)}>Retry</ActionButton>}{" "}
               <ActionButton onClick={() => navigate("/dashboard")}>Back to Dashboard</ActionButton>
@@ -393,7 +197,10 @@ const Workspace = () => {
               userID={userID} members={members} error={memberError} retry={retry} />
           )}
         </ProjectsWrapper>
-        {isShowChatRoom && renderChatRoom()}
+        {allowed && chat.isOpen && workspaceID && userID && (
+          <ChatRoom key={JSON.stringify([workspaceID, userID])} workspaceID={workspaceID}
+            title={title} userID={userID} members={members ?? []} chat={chat} />
+        )}
       </Wrapper>
     </PrivateRoute>
   );

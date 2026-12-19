@@ -1,5 +1,5 @@
 const { test, expect } = require("@playwright/test");
-const { connectFirestoreEmulator, doc, getFirestore, setDoc } = require("firebase/firestore");
+const { connectFirestoreEmulator, doc, getFirestore, setDoc, updateDoc } = require("firebase/firestore");
 const { randomUUID } = require("node:crypto");
 const { initializeApp, deleteApp } = require("firebase/app");
 const { connectAuthEmulator, createUserWithEmailAndPassword, getAuth, updateProfile } = require("firebase/auth");
@@ -19,14 +19,17 @@ async function localAccount(name) {
 
 async function inspectPage(page, testInfo, name) {
   for (const [style, width, height, colorScheme] of [
-    ["Classic", 1280, 850, "light"], ["Soft", 1280, 850, "light"],
-    ["Pixel", 320, 740, "dark"], ["Soft", 740, 360, "dark"],
+    ["Classic", 1280, 850, "light"], ["Classic", 320, 740, "dark"], ["Classic", 740, 360, "light"],
+    ["Pixel", 1280, 850, "light"], ["Pixel", 320, 740, "dark"], ["Pixel", 740, 360, "light"],
+    ["Soft", 1280, 850, "light"], ["Soft", 320, 740, "dark"], ["Soft", 740, 360, "dark"],
   ]) {
     await page.setViewportSize({ width, height });
     await page.emulateMedia({ reducedMotion: "reduce", colorScheme });
     await page.getByRole("button", { name: "Visual style" }).click();
     await page.getByRole("radio", { name: style }).check();
     await page.keyboard.press("Escape");
+    await page.getByRole("radio", { name: colorScheme === "light" ? "Dark" : "Light", exact: true }).check();
+    await page.getByRole("radio", { name: "Auto", exact: true }).check();
     await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
     await page.screenshot({ path: testInfo.outputPath(`P3-${name}-${style}-${width}.png`), fullPage: true });
   }
@@ -138,6 +141,57 @@ test("workspace owner can invite, retry and remove, members cannot manage access
     await expect(page.getByText("Casey Lin was removed.")).toBeVisible();
     await expect(field).toBeEditable();
     await expect(remove).toHaveCount(0);
+  } finally {
+    await Promise.all([guest.close(), deleteApp(owner.app), deleteApp(member.app)]);
+  }
+});
+
+test("chat handles empty rooms, sending, keyboard close and revoked access", async ({ page, browser, baseURL }, testInfo) => {
+  const owner = await localAccount("Alex Chen");
+  const member = await localAccount("Casey Lin");
+  const guest = await browser.newPage({ baseURL });
+  try {
+    const id = randomUUID();
+    const workspace = doc(localDB(owner.app), "workspaces", id);
+    await setDoc(workspace, { id, title: "Design studio", owner: owner.uid, members: [owner.uid], projects: [] });
+    await updateDoc(workspace, { members: [owner.uid, member.uid] });
+    await Promise.all([login(page, owner), login(guest, member)]);
+    await Promise.all([page, guest].map(async client => {
+      await client.goto(`/workspace/${id}`);
+      await client.getByRole("button", { name: "Chat Room" }).click();
+      await expect(client.getByText("No messages yet")).toBeVisible();
+      await expect(client.getByRole("textbox", { name: "Message" })).toBeFocused();
+    }));
+    const field = page.getByRole("textbox", { name: "Message" });
+    const trigger = page.getByRole("button", { name: "Chat Room" });
+    await field.press("Escape");
+    await expect(trigger).toBeFocused();
+    await trigger.click();
+    await field.fill("   ");
+    await field.press("Enter");
+    await expect(field).toHaveAccessibleDescription("Enter a message first.");
+    const other = guest.getByRole("textbox", { name: "Message" });
+    await other.fill("The mobile preview is ready.");
+    await other.press("Enter");
+    const log = page.getByRole("log");
+    await expect(log).toContainText("Casey Lin");
+    await field.fill("Thanks! I’ll check the signup flow.");
+    await field.press("Enter");
+    await expect(field).toHaveValue("");
+    await expect(log.locator("time")).toHaveCount(2);
+    await expect(guest.getByRole("log")).toContainText("signup flow");
+    await inspectPage(page, testInfo, "chat");
+    await page.getByRole("button", { name: "Close chat" }).click();
+    await expect(trigger).toBeFocused();
+    await updateDoc(workspace, { members: [owner.uid] });
+    // The emulator may only re-evaluate access on the next message operation.
+    if (await other.isVisible()) {
+      await other.fill("This write must not reach the workspace.");
+      await other.press("Enter");
+    }
+    await expect(guest.getByRole("heading", { name: "Workspace access denied" })).toBeFocused();
+    await expect(guest.getByRole("log")).toHaveCount(0);
+    await expect(other).toHaveCount(0);
   } finally {
     await Promise.all([guest.close(), deleteApp(owner.app), deleteApp(member.app)]);
   }
