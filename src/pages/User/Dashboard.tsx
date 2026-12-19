@@ -1,4 +1,5 @@
 import WorkspaceOverview from "./components/WorkspaceOverview";
+import MyTasks from "./components/MyTasks";
 import { useEffect, useState } from "react";
 import { firestoreErrorMessage } from "../../utils/firestoreErrorMessage";
 import { db } from "../../firebase";
@@ -133,6 +134,8 @@ const DashboardContent = ({ currentUser }: { currentUser: MemberInterface }) => 
               <p role="alert">{error}</p>
               <button onClick={() => { setError(undefined); setAttempt(n => n + 1); }}>Retry</button>
             </Notice>
+          ) : contentType === "tasks" ? (
+            <MyTasks rooms={workspaces} uid={userID} />
           ) : !workspaces ? (
             <Notice role="status">Waiting for a connection to verify workspace access…</Notice>
           ) : creating ? (
