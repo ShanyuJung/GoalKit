@@ -43,6 +43,7 @@ import {
   ListInterface,
   MemberInterface,
   ProjectInterface,
+  CardPriority,
   WorkspaceInterface,
 } from "../../types";
 
@@ -198,7 +199,8 @@ const ProjectBoard = ({ currentUser, response, isShowSidebar, setIsShowSidebar }
   const isExist = response ? (canAccess ? boardExists : true) : false;
   const members = canAccess && roster?.workspace === response ? roster.profiles : [];
   const [keyword, setKeyword] = useState<string>("");
-  const isFiltered = Boolean(keyword.trim());
+  const [priority, setPriority] = useState<CardPriority | "all">("all");
+  const isFiltered = Boolean(keyword.trim()) || priority !== "all";
 
   const saveBoardAction = async (action: BoardAction) => {
     if (!projectID) return false;
@@ -408,6 +410,7 @@ const ProjectBoard = ({ currentUser, response, isShowSidebar, setIsShowSidebar }
                             isSaving={isLoading}
                             activeDragID={activeDragID}
                             keyword={keyword}
+                            priority={priority}
                           />
                         </div>
                       )}
@@ -460,7 +463,7 @@ const ProjectBoard = ({ currentUser, response, isShowSidebar, setIsShowSidebar }
               {isPermission && project?.id === projectID && <BoardProgress lists={lists} cardOpen={cardID !== undefined} />}
             </Overview>
             <SubNavbar>
-              <CardFilter keyword={keyword} setKeyword={setKeyword} />
+              <CardFilter keyword={keyword} setKeyword={setKeyword} priority={priority} setPriority={setPriority} />
               <WorkspaceMembers members={isPermission ? members : []} />
               {isPermission && project && !project.cardIds && response?.owner === currentUser?.uid && (
                 <BoardActions upgrading={upgrading} onUpgrade={upgradeCards} />
