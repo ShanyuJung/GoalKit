@@ -39,3 +39,14 @@ test("完成時立即更新比例，等詳情關閉後才慶祝一次，取消�
     vi.useRealTimers();
   }
 });
+
+test("慶祝期間重新開啟卡片，關閉後不重播", () => {
+  const { rerender } = render(<BoardProgress lists={lists(false)} cardOpen />);
+  const completed = lists(true);
+  rerender(<BoardProgress lists={completed} cardOpen />);
+  rerender(<BoardProgress lists={completed} />);
+  expect(screen.getByRole("status")).toHaveTextContent("All cards done!");
+  rerender(<BoardProgress lists={completed} cardOpen />);
+  rerender(<BoardProgress lists={completed} />);
+  expect(screen.getByRole("status")).toHaveTextContent("2 of 2 complete");
+});

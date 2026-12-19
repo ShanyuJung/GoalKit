@@ -66,16 +66,17 @@ const Meter = styled.div<{ $percent: number }>`
 export default function BoardProgress({ lists, cardOpen = false }: { lists: ListInterface[]; cardOpen?: boolean }) {
   const { value, total, percent } = boardProgress(lists);
   const finished = total > 0 && value === total;
-  const [previous, setPrevious] = useState({ lists, celebrate: false });
-  if (previous.lists !== lists) {
-    let celebrate = finished && previous.celebrate;
-    if (finished && !celebrate) {
+  const [previous, setPrevious] = useState({ lists, cardOpen, celebrate: false });
+  if (previous.lists !== lists || previous.cardOpen !== cardOpen) {
+    const reopened = cardOpen && !previous.cardOpen;
+    let celebrate = finished && previous.celebrate && !reopened;
+    if (finished && !celebrate && previous.lists !== lists) {
       // Deleting the last unchecked card must not count as checking it.
       const unchecked = new Set(previous.lists.flatMap(list =>
         list.cards.filter(card => !card.complete).map(card => card.id)));
       celebrate = lists.some(list => list.cards.some(card => unchecked.has(card.id)));
     }
-    setPrevious({ lists, celebrate });
+    setPrevious({ lists, cardOpen, celebrate });
   }
 
   const celebrating = previous.celebrate && !cardOpen;
