@@ -2,6 +2,8 @@
 
 [UI 改版進度與待辦](roadmap.md) 列出 P0 至 P3 的驗收結果、相關 PR 與另案評估的功能。
 
+[自訂工作區封面](covers/README.md) 收錄三款圖案、手機直橫向版面、Dashboard 卡片，以及同一瀏覽器切換帳號的驗收方式。
+
 [Dashboard 個人任務摘要](tasks/README.md) 收錄看板選取與三種任務清單的操作、日期判定、跨工作區讀取及撤權驗收。
 
 [Dashboard 最近瀏覽](recent/README.md) 收錄三款風格的捷徑畫面，以及本機保存、切換帳號和撤權驗收。
