@@ -2,6 +2,7 @@ import styled from "styled-components";
 import { CardIcon } from "../../../components/CardIcon";
 import { CardInterface, MemberInterface } from "../../../types";
 import { useCurrentTime } from "../../../utils/useCurrentTime";
+import { PriorityBadge } from "./Priority";
 
 const Container = styled.div<{ $complete: boolean }>`
   position: relative;
@@ -182,6 +183,7 @@ const Card: React.FC<Props> = ({ cardInfo, tags, members, draggingCards }) => {
   return (
     <Container $complete={!!complete}>
       <Tags>
+        <PriorityBadge level={cardInfo.priority} />
         {selected.map(tag => (
           <Tag key={tag.id} style={{ "--tag": tag.colorCode } as React.CSSProperties} title={tag.title}>
             {tag.title}

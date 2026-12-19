@@ -10,6 +10,7 @@ import { useOnClickOutside } from "../../../../utils/hooks";
 import { CardIcon, IconButton } from "../../../../components/CardIcon";
 import { PixelCheckbox } from "./PixelCheckbox";
 import CardDetailSideBar from "./CardDetailSidebar";
+import { PrioritySelect } from "../Priority";
 import Todo from "./Todo";
 import styled from "styled-components";
 import { v4 as uuidv4 } from "uuid";
@@ -296,6 +297,7 @@ const CardDetail: React.FC<Props> = ({
           tagsIDs={card.tagsIDs}
           tags={tags}
         >
+          <PrioritySelect value={card.priority} onChange={priority => void saveCard(() => ({ priority }))} />
           <Time curStart={card.time?.start} curDeadline={card.time?.deadline}
             isComplete={!!card.complete} onSubmit={updateTimeHandler}
             isEdit={isEditDate} setIsEdit={setIsEditDate} />
