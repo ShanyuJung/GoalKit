@@ -20,9 +20,9 @@ const Wrapper = styled.button<{ $isToggle: boolean; $keyword: string }>`
   height: 38px;
   color: var(--ink);
   border: 1px solid var(--line);
-  border-radius: 8px;
+  border-radius: var(--control-radius);
   background-color: ${(props) =>
-    props.$isToggle || props.$keyword ? "var(--tint)" : "transparent"};
+    props.$isToggle || props.$keyword ? "var(--tint)" : "var(--surface)"};
 
   &:hover {
     background-color: var(--tint);
@@ -41,7 +41,7 @@ const FilterTitle = styled.span`
   font-weight: 600;
   margin: 0px 5px;
 
-  @media (max-width: 808px) {
+  @media (max-width: 370px) {
     display: none;
   }
 `;
@@ -60,7 +60,7 @@ const DropdownChildrenWrapper = styled.div`
   flex-direction: column;
   box-shadow: 0 8px 24px #19213922;
   background: var(--surface);
-  border-radius: 10px;
+  border-radius: var(--card-radius);
   border: 1px solid var(--line);
 `;
 
@@ -179,7 +179,7 @@ const CardFilter: React.FC<Props> = ({ keyword, setKeyword }) => {
         }}
       >
         <FilterIcon />
-        <FilterTitle>Filter Criteria</FilterTitle>
+        <FilterTitle>Filter</FilterTitle>
       </Wrapper>
       {keyword && !isToggle && (
         <IconButton aria-label="Clear filter" onClick={() => {

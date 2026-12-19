@@ -36,7 +36,7 @@ const DrawerToggle = styled.button`
     width: 40px;
     height: 40px;
     border: none;
-    border-radius: 9px;
+    border-radius: var(--control-radius);
     background: var(--accent);
     color: var(--on-accent);
     cursor: pointer;
