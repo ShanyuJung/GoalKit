@@ -1,144 +1,73 @@
 import { useMemo } from "react";
 import styled from "styled-components";
-import produce from "immer";
-import { RadialBarChart, PolarAngleAxis, RadialBar } from "recharts";
-import { ListInterface } from "../../../../types";
+import type { ListInterface } from "../../../../types";
 import { useCurrentTime } from "../../../../utils/useCurrentTime";
 
-const ErrorText = styled.div`
-  width: 100%;
-  padding: 20px 30px;
-  font-size: 16px;
+const Timeline = styled.div`
+  display: grid;
+  gap: 10px;
+  color: var(--muted);
+  font-size: var(--text-small);
+  overflow-wrap: anywhere;
+  strong { font-size: 22px; color: var(--ink); letter-spacing: -0.03em; }
+  time { font-variant-numeric: tabular-nums; }
+  progress {
+    width: 100%;
+    height: 8px;
+    appearance: none;
+    border: none;
+    border-radius: var(--control-radius);
+    overflow: hidden;
+    background: var(--panel);
+  }
+  progress::-webkit-progress-bar { background: var(--panel); }
+  progress::-webkit-progress-value { background: var(--apricot); }
+  progress::-moz-progress-bar { background: var(--apricot); }
 `;
 
-const DUMMY_TIME_DATA = { start: 0, end: 1, passed: 0 };
-
-const CHART_SIZE = {
-  height: 300,
-  innerRadius: 110,
-  outerRadius: 130,
-  startAngle: 90,
-  endAngle: -270,
-  cornerRadius: 15,
-  percentageFontSize: 50,
-  percentageMarkY: 155,
-  percentageMarkFontSize: 20,
-  detailFontSize: 14,
-  detailY: 185,
-};
-
-interface Props {
-  width?: number;
-  lists: ListInterface[];
+function schedule(lists: ListInterface[]) {
+  let first = Infinity;
+  let last = -Infinity;
+  for (const { cards } of lists) {
+    for (const { time } of cards) {
+      const { start, deadline } = time ?? {};
+      if (typeof start !== "number" || typeof deadline !== "number" ||
+          !Number.isFinite(new Date(start).getTime()) || !Number.isFinite(new Date(deadline).getTime()) ||
+          start >= deadline) continue;
+      first = Math.min(first, start);
+      last = Math.max(last, deadline);
+    }
+  }
+  return first < last ? { first, last } : null;
 }
 
-const DurationChart: React.FC<Props> = ({ width = 460, lists }) => {
-  const now = useCurrentTime();
-  const timeData = useMemo(() =>
-    produce(DUMMY_TIME_DATA, (draftState) => {
-      lists.forEach((list) => {
-        list.cards.forEach((card) => {
-          if (card.time?.start && draftState.start === 0) {
-            draftState.start = card.time.start;
-          }
-          if (card.time?.deadline && draftState.end === 1) {
-            draftState.end = card.time.deadline;
-          }
-          if (card.time?.start && card.time?.start < draftState.start) {
-            draftState.start = card.time.start;
-          }
-          if (card.time?.deadline && card.time?.deadline > draftState.end) {
-            draftState.end = card.time.deadline;
-          }
-        });
-      });
-      draftState.passed = now - draftState.start;
-    }), [lists, now]);
+const date = new Intl.DateTimeFormat("en", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
 
-  if (timeData.start === 0) {
-    return (
-      <ErrorText>
-        There is no task card with planning time, add planning time to generate
-        chart.
-      </ErrorText>
-    );
-  }
+export default function DurationChart({ lists }: { lists: ListInterface[] }) {
+  const now = useCurrentTime();
+  const range = useMemo(() => schedule(lists), [lists]);
+  if (!range) return (
+    <Timeline>
+      <strong>No schedule</strong>
+      Open a card and choose Set date to add a start and deadline.
+    </Timeline>
+  );
+
+  const { first, last } = range;
+  const days = Math.ceil((first - now) / 86_400_000);
+  const elapsed = Math.max(0, Math.min(100, Math.floor((now - first) / (last - first) * 100)));
+  const label = now < first ? `Starts in ${days} ${days === 1 ? "day" : "days"}`
+    : now >= last ? "Schedule ended" : `${elapsed}% elapsed`;
 
   return (
-    <RadialBarChart
-      width={width}
-      height={CHART_SIZE.height}
-      data={[timeData]}
-      cx={"50%"}
-      cy={"50%"}
-      innerRadius={CHART_SIZE.innerRadius}
-      outerRadius={CHART_SIZE.outerRadius}
-      startAngle={CHART_SIZE.startAngle}
-      endAngle={CHART_SIZE.endAngle}
-    >
-      <PolarAngleAxis
-        type="number"
-        domain={[0, timeData.end - timeData.start]}
-        angleAxisId={0}
-        tick={false}
-      />
-      <RadialBar
-        background
-        dataKey="passed"
-        cornerRadius={CHART_SIZE.cornerRadius}
-        fill={
-          Math.round(
-            (timeData.passed / (timeData.end - timeData.start)) * 100
-          ) > 50
-            ? "#FFBB28"
-            : "#82ca9d"
-        }
-      />
-      <text
-        x={width / 2}
-        y={CHART_SIZE.height / 2}
-        textAnchor="middle"
-        dominantBaseline="middle"
-        className="progress-label"
-        fontSize={CHART_SIZE.percentageFontSize}
-        fill="var(--muted)"
-      >
-        {`${
-          Math.round(
-            (timeData.passed / (timeData.end - timeData.start)) * 100
-          ) >= 100
-            ? "100"
-            : `${Math.round(
-                (timeData.passed / (timeData.end - timeData.start)) * 100
-              )}`
-        }`}
-      </text>
-      <text
-        x={width / 2 + 53}
-        y={CHART_SIZE.percentageMarkY}
-        textAnchor="middle"
-        dominantBaseline="middle"
-        className="progress-label"
-        fontSize={CHART_SIZE.percentageMarkFontSize}
-        fill="var(--muted)"
-      >
-        {"%"}
-      </text>
-      <text
-        x={width / 2}
-        y={CHART_SIZE.detailY}
-        textAnchor="middle"
-        dominantBaseline="middle"
-        className="progress-label"
-        fontSize={CHART_SIZE.detailFontSize}
-        fill="var(--muted)"
-      >
-        {`Duration: ${
-          Math.round((timeData.end - timeData.start) / 8640000) / 10
-        } Days.`}
-      </text>
-    </RadialBarChart>
+    <Timeline>
+      <strong>{label}</strong>
+      <progress aria-label="Schedule elapsed" value={elapsed} max={100} />
+      <div>
+        <time dateTime={new Date(first).toISOString()}>{date.format(first)}</time>
+        {" – "}
+        <time dateTime={new Date(last).toISOString()}>{date.format(last)}</time> UTC
+      </div>
+    </Timeline>
   );
-};
-
-export default DurationChart;
+}

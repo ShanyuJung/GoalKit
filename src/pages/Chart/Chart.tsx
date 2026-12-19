@@ -30,7 +30,6 @@ const ChartArea = styled.div<{ isShowSidebar: boolean }>`
   display: flex;
   flex-direction: column;
   padding-left: ${(props) => (props.isShowSidebar ? "260px" : "var(--sidebar-collapsed)")};
-  transition: padding 0.3s;
 
   @media (max-width: 808px) {
     padding-left: 0px;
@@ -49,7 +48,6 @@ const SubNavbar = styled.div<{ isShowSidebar: boolean }>`
   position: fixed;
   background-color: var(--surface);
   z-index: 9;
-  transition: width 0.3s;
 
   @media (max-width: 808px) {
     width: 100%;

@@ -1,84 +1,54 @@
 import styled from "styled-components";
 import { Link } from "react-router";
-
-export const Wrapper = styled.main`
-  display: grid;
-  place-items: center;
-  min-height: calc(100dvh - 70px);
-  padding: 32px 16px;
-  background: radial-gradient(ellipse at top, var(--tint), transparent 70%);
-`;
-
-export const Card = styled.section`
-  width: min(100%, 440px);
-  padding: clamp(24px, 5vw, 40px);
-  border: 1px solid var(--line);
-  border-radius: 20px;
-  background: var(--surface);
-  box-shadow: 0 16px 48px #2522540d;
-  font-size: 14px;
-  text-align: center;
-  color: var(--muted);
-`;
-
-export const CardTitle = styled.h1`
-  font-size: 30px;
-  color: var(--ink);
-  margin: 0 0 8px;
-  letter-spacing: -1px;
-`;
+import { PrimaryButton, TextField } from "../Controls";
 
 export const Form = styled.form`
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 16px;
   margin: 24px 0 16px;
 `;
 
-export const InputWrapper = styled.label`
+export const InputWrapper = styled.div`
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 6px;
-  text-align: left;
-  font-weight: 600;
-  color: var(--ink);
+  label { color: var(--ink); font-weight: 600; font-size: var(--text-body); }
+  small { color: var(--muted); font-size: var(--text-small); }
 `;
 
-export const StyledInput = styled.input<{ $isValid?: boolean }>`
+export const StyledInput = styled(TextField)`
   width: 100%;
-  min-width: 0;
   font-size: 16px;
-  padding: 0 12px;
-  height: 48px;
-  color: var(--ink);
-  border-radius: 10px;
-  border: 1px solid ${p => p.$isValid === false ? "var(--error)" : "var(--edge)"};
+  min-height: 44px;
+  &[aria-invalid="true"] { border-color: var(--error); }
 `;
 
-export const SubmitButton = styled.button`
-  margin-top: 8px;
+export const SubmitButton = styled(PrimaryButton)`
+  margin-top: 4px;
   font-size: 16px;
-  height: 48px;
-  border: none;
-  border-radius: 10px;
-  background: var(--accent);
-  color: var(--on-accent);
-  font-weight: 600;
-  cursor: pointer;
-  &:hover { background: var(--accent-hover); }
-  &:disabled { opacity: 0.6; cursor: wait; }
+  min-height: 46px;
+  &[aria-disabled="true"] { cursor: wait; }
 `;
 
 export const StyledLink = styled(Link)`
   color: var(--accent);
-  text-decoration: none;
+  text-decoration: underline;
+  text-decoration-color: transparent;
+  text-underline-offset: 3px;
   font-weight: 600;
-  &:hover { text-decoration: underline; }
+  &:hover { text-decoration-color: currentColor; }
 `;
 
 export const Text = styled.div`
   margin-top: 20px;
+  border-top: 1px solid var(--line);
+  padding-top: 18px;
 `;
 
 export const ErrorMessageWrapper = styled.div.attrs({ role: "alert" })`
   color: var(--error);
-  font-weight: 400;
+  font-size: var(--text-body);
+  line-height: 1.5;
+  overflow-wrap: anywhere;
 `;

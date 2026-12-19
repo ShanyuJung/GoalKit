@@ -21,7 +21,7 @@ const ModalOverlay = styled.div`
   max-height: calc(100dvh - 40px);
   overflow-y: auto;
   background: var(--surface);
-  border-radius: 16px;
+  border-radius: var(--panel-radius);
   box-shadow: 0 24px 72px #142a3340;
   z-index: 90;
   overscroll-behavior: contain;
