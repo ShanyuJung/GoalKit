@@ -84,6 +84,27 @@ test('card documents validate main fields, date ranges and every encoded list en
   await assertSucceeds(remove.commit());
 });
 
+test('priority is optional, limited to four values and editable only by workspace members', async () => {
+  const owner = dbFor('owner');
+  const board = doc(owner, 'projects/priority');
+  await setDoc(board, {id:'priority', workspaceID:'a', title:'Board', lists:[], boardLists:[], cardIds:[]});
+  const path = 'projects/priority/cards/task';
+  const add = writeBatch(owner);
+  add.update(board, {boardLists:['todo:To do'], cardIds:['task']});
+  add.set(doc(owner, path), {id:'task', listId:'todo', position:0, title:'Task'});
+  await assertSucceeds(add.commit());
+  const card = doc(dbFor('member'), path);
+  for (const priority of ['low', 'medium', 'high', 'none']) {
+    await assertSucceeds(updateDoc(card, {priority}));
+  }
+  for (const priority of ['urgent', '', 3, null, ['low']]) {
+    await assertFails(updateDoc(card, {priority}));
+  }
+  await assertFails(updateDoc(doc(dbFor('outsider'), path), {priority:'high'}));
+  await updateDoc(doc(owner, 'workspaces/a'), {members:['owner']});
+  await assertFails(updateDoc(card, {priority:'low'}));
+});
+
 test('only the owner can atomically upgrade an existing board and failed validation preserves its cards', async () => {
   const owner = dbFor('owner');
   const board = doc(owner, 'projects/pa');
