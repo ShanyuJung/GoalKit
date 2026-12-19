@@ -1,6 +1,10 @@
 const { test, expect } = require("@playwright/test");
-const { connectFirestoreEmulator, doc, getFirestore, setDoc, updateDoc } = require("firebase/firestore");
+const { checkThemes } = require("./appearance.cjs");
+const {
+  collection, connectFirestoreEmulator, doc, getDocsFromServer, getFirestore, limit, query, setDoc, updateDoc,
+} = require("firebase/firestore");
 const { randomUUID } = require("node:crypto");
+const { writeFile } = require("node:fs/promises");
 const { initializeApp, deleteApp } = require("firebase/app");
 const { connectAuthEmulator, createUserWithEmailAndPassword, getAuth, updateProfile } = require("firebase/auth");
 
@@ -28,9 +32,7 @@ async function inspectPage(page, testInfo, name) {
     await page.getByRole("button", { name: "Visual style" }).click();
     await page.getByRole("radio", { name: style }).check();
     await page.keyboard.press("Escape");
-    await page.getByRole("radio", { name: colorScheme === "light" ? "Dark" : "Light", exact: true }).check();
-    await page.getByRole("radio", { name: "Auto", exact: true }).check();
-    await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
+    await checkThemes(page, width);
     await page.screenshot({ path: testInfo.outputPath(`P3-${name}-${style}-${width}.png`), fullPage: true });
   }
   await page.setViewportSize({ width: 1280, height: 850 });
@@ -46,6 +48,12 @@ test("account forms support Enter, field errors, retry and password reset", asyn
   await password.press("Enter");
   await expect(password).toBeFocused();
   await expect(password).toHaveAccessibleDescription(/Could not log in/);
+  for (const name of ["Pixel", "Soft", "Classic"]) {
+    await page.getByRole("button", { name: "Visual style" }).click();
+    await page.getByRole("radio", { name }).check();
+    await page.keyboard.press("Escape");
+    await checkThemes(page, 1280, { error: page.getByText(/Could not log in/) });
+  }
   await page.getByRole("link", { name: "Forgot your password?" }).click();
   await inspectPage(page, testInfo, "forgot-password");
   await email.fill("reset@example.test");
@@ -184,14 +192,25 @@ test("chat handles empty rooms, sending, keyboard close and revoked access", asy
     await page.getByRole("button", { name: "Close chat" }).click();
     await expect(trigger).toBeFocused();
     await updateDoc(workspace, { members: [owner.uid] });
-    // The emulator may only re-evaluate access on the next message operation.
+    // Record idle behavior separately from the guaranteed cleanup on permission denial.
+    const denied = guest.getByRole("heading", { name: "Workspace access denied" });
+    const idle = await denied.waitFor({ timeout: 2000 })
+      .then(() => true, error => {
+        if (error.name !== "TimeoutError") throw error;
+        return false;
+      });
+    const stillVisible = await guest.getByText("The mobile preview is ready.", { exact: true }).isVisible();
+    const observation = JSON.stringify({ deniedWithinTwoSeconds: idle, oldMessageVisible: stillVisible });
+    await writeFile(testInfo.outputPath("revocation.json"), observation);
     if (await other.isVisible()) {
       await other.fill("This write must not reach the workspace.");
       await other.press("Enter");
     }
-    await expect(guest.getByRole("heading", { name: "Workspace access denied" })).toBeFocused();
+    await expect(denied).toBeFocused();
     await expect(guest.getByRole("log")).toHaveCount(0);
     await expect(other).toHaveCount(0);
+    const messages = collection(workspace.firestore, "chatRooms", id, "messages");
+    expect((await getDocsFromServer(query(messages, limit(50)))).size).toBe(2);
   } finally {
     await Promise.all([guest.close(), deleteApp(owner.app), deleteApp(member.app)]);
   }
