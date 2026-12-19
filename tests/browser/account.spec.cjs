@@ -1,0 +1,267 @@
+const { test, expect } = require("@playwright/test");
+const { checkThemes } = require("./appearance.cjs");
+const {
+  collection, connectFirestoreEmulator, doc, getDocsFromServer, getFirestore, limit, query, setDoc, updateDoc,
+} = require("firebase/firestore");
+const { randomUUID } = require("node:crypto");
+const { writeFile } = require("node:fs/promises");
+const { initializeApp, deleteApp } = require("firebase/app");
+const { connectAuthEmulator, createUserWithEmailAndPassword, getAuth, updateProfile } = require("firebase/auth");
+
+async function localAccount(name) {
+  const id = randomUUID();
+  const projectId = "demo-goalkit-browser";
+  const app = initializeApp({ apiKey: projectId, projectId, appId: "1:123:web:goalkit-browser" }, id);
+  const auth = getAuth(app);
+  connectAuthEmulator(auth, "http://127.0.0.1:9099", { disableWarnings: true });
+  const email = `alex-${id}@example.test`;
+  const password = "local-password";
+  const { user } = await createUserWithEmailAndPassword(auth, email, password);
+  await updateProfile(user, { displayName: name });
+  return { app, email, password, uid: user.uid };
+}
+
+async function inspectPage(page, testInfo, name) {
+  for (const [style, width, height, colorScheme] of [
+    ["Classic", 1280, 850, "light"], ["Classic", 320, 740, "dark"], ["Classic", 740, 360, "light"],
+    ["Pixel", 1280, 850, "light"], ["Pixel", 320, 740, "dark"], ["Pixel", 740, 360, "light"],
+    ["Soft", 1280, 850, "light"], ["Soft", 320, 740, "dark"], ["Soft", 740, 360, "dark"],
+  ]) {
+    await page.setViewportSize({ width, height });
+    await page.emulateMedia({ reducedMotion: "reduce", colorScheme });
+    await page.getByRole("button", { name: "Visual style" }).click();
+    await page.getByRole("radio", { name: style }).check();
+    await page.keyboard.press("Escape");
+    await checkThemes(page, width);
+    await page.screenshot({ path: testInfo.outputPath(`P3-${name}-${style}-${width}.png`), fullPage: true });
+  }
+  await page.setViewportSize({ width: 1280, height: 850 });
+}
+
+test("account forms support Enter, field errors, retry and password reset", async ({ page }, testInfo) => {
+  await page.goto("/login");
+  await inspectPage(page, testInfo, "login");
+  const email = page.getByLabel("Email", { exact: true });
+  await email.fill("local-only@example.test");
+  const password = page.getByLabel("Password", { exact: true });
+  await password.fill("wrong-local-password");
+  await password.press("Enter");
+  await expect(password).toBeFocused();
+  await expect(password).toHaveAccessibleDescription(/Could not log in/);
+  for (const name of ["Pixel", "Soft", "Classic"]) {
+    await page.getByRole("button", { name: "Visual style" }).click();
+    await page.getByRole("radio", { name }).check();
+    await page.keyboard.press("Escape");
+    await checkThemes(page, 1280, { error: page.getByText(/Could not log in/) });
+  }
+  await page.getByRole("link", { name: "Forgot your password?" }).click();
+  await inspectPage(page, testInfo, "forgot-password");
+  await email.fill("reset@example.test");
+  await email.press("Enter");
+  await expect(email).toHaveAccessibleDescription(/Could not send/);
+  const account = await localAccount("Alex");
+  await deleteApp(account.app);
+  await email.fill(account.email);
+  await email.press("Enter");
+  await expect(page.getByRole("status")).toContainText("inbox");
+  await page.getByRole("link", { name: "Signup" }).click();
+  await inspectPage(page, testInfo, "signup");
+  await page.getByRole("button", { name: "Signup", exact: true }).click();
+  const name = page.getByLabel("Name", { exact: true });
+  await expect(name).toBeFocused();
+  await expect(name).toHaveAccessibleDescription("Enter a name.");
+  await name.fill("Alex");
+  await email.fill(`alex-${randomUUID()}@example.test`);
+  await password.fill("localtest123");
+  const confirm = page.getByLabel("Confirm password");
+  await confirm.fill("different123");
+  await confirm.press("Enter");
+  await expect(confirm).toHaveAccessibleDescription("Enter the same password again.");
+  await confirm.fill("localtest123");
+  await confirm.press("Enter");
+  await page.waitForURL("**/dashboard");
+});
+
+async function login(page, account) {
+  await page.goto("/login");
+  await page.getByLabel("Email", { exact: true }).fill(account.email);
+  await page.getByLabel("Password", { exact: true }).fill(account.password);
+  await page.getByRole("button", { name: "Login", exact: true }).click();
+  await page.waitForURL("**/dashboard");
+}
+
+test("profile supports editing and copying a member ID", async ({ page }, testInfo) => {
+  const owner = await localAccount("Alex Chen");
+  await deleteApp(owner.app);
+  await login(page, owner);
+  await page.getByRole("button", { name: "Profile", exact: true }).click();
+  await inspectPage(page, testInfo, "profile");
+  await page.evaluate(() => Object.defineProperty(navigator, "clipboard", {
+    value: { writeText: async text => { window.copiedID = text; } },
+  }));
+  await page.getByRole("button", { name: "Copy ID" }).click();
+  await expect(page.getByText("Member ID copied.")).toBeVisible();
+  expect(await page.evaluate(() => window.copiedID)).toBe(owner.uid);
+  await page.getByRole("button", { name: "Edit Profile" }).click();
+  const field = page.getByLabel("Name", { exact: true });
+  await expect(field).toBeFocused();
+  await field.fill("Alex Lin");
+  await field.press("Enter");
+  await expect(page.getByRole("heading", { name: "Alex Lin" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Edit Profile" })).toBeFocused();
+});
+
+function localDB(app) {
+  const db = getFirestore(app);
+  connectFirestoreEmulator(db, "127.0.0.1", 8088);
+  return db;
+}
+
+test("workspace owner can invite, retry and remove, members cannot manage access", async ({ page, browser, baseURL }, testInfo) => {
+  const owner = await localAccount("Alex Chen");
+  const member = await localAccount("Casey Lin");
+  const guest = await browser.newPage({ baseURL });
+  try {
+    const id = randomUUID();
+    const workspace = doc(localDB(owner.app), "workspaces", id);
+    await setDoc(workspace, { id, title: "Design studio", owner: owner.uid, members: [owner.uid], projects: [] });
+    await Promise.all([login(page, owner), login(guest, member)]);
+    await page.goto(`/workspace/${id}`);
+    await page.getByRole("button", { name: "Members" }).click();
+    const field = page.getByLabel("Member ID", { exact: true });
+    await expect(field).toBeEditable();
+    await field.fill(owner.uid);
+    await field.press("Enter");
+    await expect(field).toHaveAccessibleDescription(/already a member/);
+    await field.fill(member.uid);
+    await field.press("Enter");
+    const remove = page.getByRole("button", { name: "Remove Casey Lin" });
+    await expect(remove).toBeVisible();
+    await expect(field).toBeFocused();
+    await inspectPage(page, testInfo, "members");
+    await guest.goto(`/workspace/${id}`);
+    await guest.getByRole("button", { name: "Members" }).click();
+    await expect(guest.getByText(owner.uid)).toBeVisible();
+    await expect(guest.getByRole("button", { name: /Add member|Remove Casey/ })).toHaveCount(0);
+    await expect(guest.getByText(owner.email)).toHaveCount(0);
+    await remove.press("Enter");
+    await page.getByRole("button", { name: "Remove member", exact: true }).click();
+    await expect(page.getByText("Casey Lin was removed.")).toBeVisible();
+    await expect(field).toBeEditable();
+    await expect(remove).toHaveCount(0);
+  } finally {
+    await Promise.all([guest.close(), deleteApp(owner.app), deleteApp(member.app)]);
+  }
+});
+
+test("chat handles empty rooms, sending, keyboard close and revoked access", async ({ page, browser, baseURL }, testInfo) => {
+  const owner = await localAccount("Alex Chen");
+  const member = await localAccount("Casey Lin");
+  const guest = await browser.newPage({ baseURL });
+  try {
+    const id = randomUUID();
+    const workspace = doc(localDB(owner.app), "workspaces", id);
+    await setDoc(workspace, { id, title: "Design studio", owner: owner.uid, members: [owner.uid], projects: [] });
+    await updateDoc(workspace, { members: [owner.uid, member.uid] });
+    await Promise.all([login(page, owner), login(guest, member)]);
+    await Promise.all([page, guest].map(async client => {
+      await client.goto(`/workspace/${id}`);
+      await client.getByRole("button", { name: "Chat Room" }).click();
+      await expect(client.getByText("No messages yet")).toBeVisible();
+      await expect(client.getByRole("textbox", { name: "Message" })).toBeFocused();
+    }));
+    const field = page.getByRole("textbox", { name: "Message" });
+    const trigger = page.getByRole("button", { name: "Chat Room" });
+    await field.press("Escape");
+    await expect(trigger).toBeFocused();
+    await trigger.click();
+    await field.fill("   ");
+    await field.press("Enter");
+    await expect(field).toHaveAccessibleDescription("Enter a message first.");
+    const other = guest.getByRole("textbox", { name: "Message" });
+    await other.fill("The mobile preview is ready.");
+    await other.press("Enter");
+    const log = page.getByRole("log");
+    await expect(log).toContainText("Casey Lin");
+    await field.fill("Thanks! I’ll check the signup flow.");
+    await field.press("Enter");
+    await expect(field).toHaveValue("");
+    await expect(log.locator("time")).toHaveCount(2);
+    await expect(guest.getByRole("log")).toContainText("signup flow");
+    await inspectPage(page, testInfo, "chat");
+    await page.getByRole("button", { name: "Close chat" }).click();
+    await expect(trigger).toBeFocused();
+    await updateDoc(workspace, { members: [owner.uid] });
+    // Record idle behavior separately from the guaranteed cleanup on permission denial.
+    const denied = guest.getByRole("heading", { name: "Workspace access denied" });
+    const idle = await denied.waitFor({ timeout: 2000 })
+      .then(() => true, error => {
+        if (error.name !== "TimeoutError") throw error;
+        return false;
+      });
+    const stillVisible = await guest.getByText("The mobile preview is ready.", { exact: true }).isVisible();
+    const observation = JSON.stringify({ deniedWithinTwoSeconds: idle, oldMessageVisible: stillVisible });
+    await writeFile(testInfo.outputPath("revocation.json"), observation);
+    if (await other.isVisible()) {
+      await other.fill("This write must not reach the workspace.");
+      await other.press("Enter");
+    }
+    await expect(denied).toBeFocused();
+    await expect(guest.getByRole("log")).toHaveCount(0);
+    await expect(other).toHaveCount(0);
+    const messages = collection(workspace.firestore, "chatRooms", id, "messages");
+    expect((await getDocsFromServer(query(messages, limit(50)))).size).toBe(2);
+  } finally {
+    await Promise.all([guest.close(), deleteApp(owner.app), deleteApp(member.app)]);
+  }
+});
+
+test("recent visits link to verified boards and disappear when membership is revoked", async ({ page }, testInfo) => {
+  const owner = await localAccount("Alex Chen");
+  const member = await localAccount("Casey Lin");
+  try {
+    const id = randomUUID();
+    const db = localDB(owner.app);
+    const space = doc(db, "workspaces", id);
+    const projects = ["Website launch", "Brand guidelines", "Mobile checkout"].map(title => ({ id: randomUUID(), title }));
+    await setDoc(space, { id, title: "Design studio", owner: owner.uid, members: [owner.uid], projects: [] });
+    for (const project of projects) {
+      await setDoc(doc(db, "projects", project.id), { ...project, workspaceID: id, lists: [] });
+    }
+    await updateDoc(space, { members: [owner.uid, member.uid], projects });
+    await login(page, member);
+    const recent = page.getByRole("region", { name: "Recently viewed" });
+    await page.getByRole("link", { name: "Design studio", exact: true }).click();
+    await expect(page.getByText("Mobile checkout", { exact: true })).toBeVisible();
+    await page.goto("/dashboard");
+    await expect(recent.getByRole("link", { name: "Workspace Design studio" })).toBeVisible();
+    await recent.getByRole("link").click();
+    for (const project of projects) {
+      await page.goto(`/workspace/${id}/project/${project.id}`);
+      await expect(page.getByRole("heading", { name: project.title })).toBeVisible();
+    }
+    await page.goto("/dashboard");
+    await expect(recent.getByRole("link")).toHaveCount(3);
+    await expect(recent.getByRole("link").first()).toContainText("Mobile checkout");
+    await inspectPage(page, testInfo, "recent");
+    await recent.getByRole("link").first().press("Enter");
+    await expect(page.getByRole("heading", { name: "Mobile checkout" })).toBeVisible();
+    await page.goto("/dashboard");
+    await recent.getByRole("button", { name: "Clear recently viewed" }).press("Enter");
+    await expect(recent).toHaveCount(0);
+    await expect(page.getByRole("heading", { level: 1 })).toBeFocused();
+    await page.reload();
+    await expect(page.getByRole("link", { name: "Design studio", exact: true })).toBeVisible();
+    await expect(recent).toHaveCount(0);
+    await page.getByRole("link", { name: "Website launch", exact: true }).click();
+    await expect(page.getByRole("heading", { name: "Website launch" })).toBeVisible();
+    await page.goto("/dashboard");
+    await expect(recent.getByRole("link")).toHaveCount(1);
+    await updateDoc(space, { members: [owner.uid] });
+    await expect(recent).toHaveCount(0);
+    await expect(page.getByText("Design studio", { exact: true })).toHaveCount(0);
+    expect(await page.evaluate(uid => localStorage.getItem("goalkit.recent." + uid), member.uid)).toBeNull();
+  } finally {
+    await Promise.all([deleteApp(owner.app), deleteApp(member.app)]);
+  }
+});

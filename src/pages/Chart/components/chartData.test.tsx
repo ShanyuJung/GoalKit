@@ -3,6 +3,9 @@ import { MemoryRouter } from "react-router";
 import GanttChart from "./GanttChart";
 import OwnerDistribution from "./ProgressChart/OwnerDistributionChart";
 import TagsDistribution from "./ProgressChart/TagDistributionChart";
+import { taskDistribution } from "./ProgressChart/TaskDistributionChart";
+
+afterEach(() => vi.unstubAllGlobals());
 
 vi.mock("gantt-task-react", () => ({
   ViewMode: { HalfDay: "Half Day", Day: "Day", Week: "Week", Month: "Month", Year: "Year" },
@@ -54,6 +57,10 @@ test("the Gantt chart clears scheduled tasks when the board loses its final list
 });
 
 test("the distribution charts shrink after removing members and tags", () => {
+  vi.stubGlobal("ResizeObserver", class {
+    observe() {}
+    disconnect() {}
+  });
   const members = Array.from({ length: 6 }, (_, index) => ({
     uid: String(index), displayName: `Member ${index}`, email: "",
   }));
@@ -71,4 +78,16 @@ test("the distribution charts shrink after removing members and tags", () => {
   expect(Number(tagChart.dataset.width)).toBeLessThan(expandedWidths[1]);
   expect(screen.getByText("Member 0 1")).toBeVisible();
   expect(screen.getByText("Tag 0 1")).toBeVisible();
+});
+
+test("每張卡片只列入一個狀態，已完成卡片不再列為逾期", () => {
+  const cards = [
+    { time: { start: 1, deadline: 2 }, complete: true },
+    { time: { start: 1, deadline: 2 } },
+    { time: { start: 5, deadline: 7 } },
+    { time: { start: 1, deadline: 7 } },
+    {},
+  ].map((card, id) => ({ ...card, id: String(id), title: "Task" }));
+  const data = taskDistribution([{ id: "a", title: "Test", cards }], 4);
+  expect(Object.values(data).map(item => item.value)).toEqual([1, 1, 1, 1, 1]);
 });
