@@ -1,6 +1,6 @@
 import { ActionButton } from "../../components/Controls";
-import { WorkspaceBanner, Grid, Tile, TileTitle } from "../../components/layout/CollectionStyles";
-import Landscape from "../../components/layout/Landscape";
+import { Grid, Tile, TileTitle } from "../../components/layout/CollectionStyles";
+import WorkspaceHeader from "./components/WorkspaceHeader";
 import { useEffect, useRef, useState } from "react";
 import {
   useLoaderData,
@@ -47,7 +47,6 @@ const ProjectsWrapper = styled.div<{ isShowSidebar: boolean }>`
   flex-direction: column;
   padding-left: ${(props) => (props.isShowSidebar ? "260px" : "var(--sidebar-collapsed)")};
   overflow: auto;
-  > h1 { flex: none; }
 
   @media (max-width: 808px) {
     padding-left: 0px;
@@ -188,7 +187,10 @@ const Workspace = () => {
           setIsShowSidebar={setIsShowSidebar}
         />
         <ProjectsWrapper isShowSidebar={isShowSidebar}>
-          {allowed && <WorkspaceBanner>{title}<Landscape /></WorkspaceBanner>}
+          {allowed && userID && workspaceID && (
+            <WorkspaceHeader key={JSON.stringify(["cover", workspaceID, userID])}
+              uid={userID} workspaceID={workspaceID} title={title} />
+          )}
           {!response || !workspaceID || !userID || !allowed ? (
             <ErrorText role="alert">
               <h2 ref={warningRef} tabIndex={-1}>{response ? "Workspace access denied" : "Workspace unavailable"}</h2>

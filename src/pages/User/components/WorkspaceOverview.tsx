@@ -3,6 +3,9 @@ import styled from "styled-components";
 import assistant from "../../../assets/assistant.svg";
 import { CardIcon } from "../../../components/CardIcon";
 import Landscape from "../../../components/layout/Landscape";
+import CoverArt from "../../../components/layout/CoverArt";
+import { useAuth } from "../../../contexts/AuthContext";
+import { useWorkspaceCover } from "../../../utils/workspaceCover";
 import type { WorkspaceInterface } from "../../../types";
 import NewWorkspace from "./NewWorkspace";
 import { useRef } from "react";
@@ -67,6 +70,11 @@ const Room = styled.article`
   box-shadow: var(--shadow);
   border: 1px solid var(--line);
   &:hover, &:focus-within { border-color: var(--accent); }
+  [data-cover] {
+    grid-column: 1 / -1;
+    margin: -18px -18px 6px;
+    border-radius: var(--panel-radius) var(--panel-radius) 0 0;
+  }
   a { display: flex; align-items: center; gap: 10px; color: inherit; text-decoration: none; }
   a:hover { color: var(--accent); }
   a:first-child {
@@ -107,11 +115,14 @@ function count(n: number, label: string) {
 
 function WorkspaceCard({ room }: { room: WorkspaceInterface }) {
   const { title, id, members = [], projects = [] } = room;
+  const { currentUser } = useAuth();
+  const { cover } = useWorkspaceCover(currentUser?.uid, id);
   const initials = title.trim().split(/\s+/).slice(0, 2).map(word => Array.from(word)[0]).join("");
   const path = `/workspace/${id}`;
   return (
     <Room>
       <Link to={path}>
+        {cover !== "default" && <span data-cover={cover} aria-hidden="true"><CoverArt cover={cover} /></span>}
         <b aria-hidden="true">{initials.toUpperCase()}</b>
         <span aria-hidden="true">→</span>
         <strong>{title}</strong>
