@@ -1,27 +1,6 @@
 import { TextBox } from "../Controls";
 import styled from "styled-components";
 
-export const WorkspaceBanner = styled.h1`
-  margin: 0;
-  padding: 36px clamp(20px, 4vw, 60px);
-  font-size: var(--page-title);
-  letter-spacing: -0.04em;
-  overflow-wrap: anywhere;
-  html:is([data-style="pixel"], [data-style="soft"]) & {
-    position: relative;
-    overflow: hidden;
-    margin: 24px clamp(20px, 4vw, 60px) 32px;
-    border-radius: var(--panel-radius);
-    padding: 32px 42% 32px 24px;
-    background: var(--tint);
-    svg { width: 40%; top: auto; bottom: 0; }
-    @media (max-width: 808px) {
-      padding: 20px 18px min(27vw, 108px);
-      svg { width: min(100%, 360px); }
-    }
-  }
-`;
-
 export const SectionTitle = styled.h2`
   font-size: 18px;
   margin: 0 clamp(20px, 4vw, 60px) 16px;
