@@ -1,7 +1,7 @@
 const { test, expect } = require("@playwright/test");
 const { checkThemes } = require("./appearance.cjs");
 const {
-  collection, connectFirestoreEmulator, doc, getDocsFromServer, getFirestore, limit, query, setDoc, updateDoc,
+  collection, connectFirestoreEmulator, doc, getDocsFromServer, getFirestore, limit, query, setDoc, updateDoc, writeBatch,
 } = require("firebase/firestore");
 const { randomUUID } = require("node:crypto");
 const { writeFile } = require("node:fs/promises");
@@ -33,6 +33,13 @@ async function inspectPage(page, testInfo, name) {
     await page.getByRole("radio", { name: style }).check();
     await page.keyboard.press("Escape");
     await checkThemes(page, width);
+    if (name === "boards" && width === 740) {
+      await expect(page.getByRole("button", { name: "Show tasks" })).toBeInViewport({ ratio: 1 });
+    }
+    if (name === "tasks") {
+      const filters = page.getByRole("group", { name: "Task filters" }).getByRole("button");
+      expect(await filters.evaluateAll(buttons => buttons.every(el => el.scrollWidth <= el.clientWidth))).toBe(true);
+    }
     await page.screenshot({ path: testInfo.outputPath(`P3-${name}-${style}-${width}.png`), fullPage: true });
   }
   await page.setViewportSize({ width: 1280, height: 850 });
@@ -261,6 +268,86 @@ test("recent visits link to verified boards and disappear when membership is rev
     await expect(recent).toHaveCount(0);
     await expect(page.getByText("Design studio", { exact: true })).toHaveCount(0);
     expect(await page.evaluate(uid => localStorage.getItem("goalkit.recent." + uid), member.uid)).toBeNull();
+  } finally {
+    await Promise.all([deleteApp(owner.app), deleteApp(member.app)]);
+  }
+});
+
+test("personal tasks combine selected legacy and upgraded boards and remove revoked results", async ({ page }, testInfo) => {
+  const owner = await localAccount("Alex Chen");
+  const member = await localAccount("Casey Lin");
+  try {
+    const db = localDB(owner.app);
+    const createBoard = async (workspace, title) => {
+      const id = randomUUID();
+      const room = doc(db, "workspaces", id);
+      const board = doc(db, "projects", randomUUID());
+      await setDoc(room, { id, title: workspace, owner: owner.uid, members: [owner.uid], projects: [] });
+      await setDoc(board, { id: board.id, workspaceID: id, title, lists: [] });
+      await updateDoc(room, { members: [owner.uid, member.uid], projects: [{ id: board.id, title }] });
+      return { room, board };
+    };
+    const launch = await createBoard("Design studio", "Website launch");
+    const mobile = await createBoard("Product team", "Mobile checkout");
+    const today = await page.evaluate(() => new Date().setHours(23, 59, 59, 999));
+    const time = { start: today - 86400000, deadline: today };
+    const mine = { owner: [member.uid] };
+    const hidden = { id: "hidden", title: "Other member only", owner: [owner.uid] };
+    const legacy = [
+      { id: "copy", title: "Write the launch email", ...mine, time },
+      { id: "plan", title: "Plan the release meeting", ...mine },
+      hidden,
+    ];
+    await updateDoc(launch.board, { lists: [{ id: "done", title: "Done", cards: legacy }] });
+    const cards = [
+      { id: "copy", title: "Review mobile checkout screens", time, owner: [owner.uid, member.uid] },
+      { id: "test", title: "Check keyboard navigation", time, complete: true, ...mine },
+      { id: "design", title: "Share the final mockups", ...mine, time: { start: today - 2 * 86400000, deadline: today - 86400000 } },
+      hidden,
+    ];
+    const batch = writeBatch(db);
+    batch.update(mobile.board, { boardLists: ["todo:To do"], cardIds: cards.map(card => card.id) });
+    cards.forEach((card, position) => batch.set(doc(mobile.board, "cards", card.id), { ...card, position, listId: "todo" }));
+    await batch.commit();
+
+    await login(page, member);
+    await page.getByRole("button", { name: "My tasks", exact: true }).click();
+    const show = page.getByRole("button", { name: "Show tasks" });
+    await expect(show).toBeDisabled();
+    const website = page.getByRole("checkbox", { name: /Website launch/ });
+    await website.press("Space");
+    await page.getByRole("checkbox", { name: /Mobile checkout/ }).check();
+    await inspectPage(page, testInfo, "boards");
+    await show.click();
+    const results = page.getByRole("list", { name: "Task results" });
+    const all = page.getByRole("button", { name: /Assigned to me/ });
+    const todayFilter = page.getByRole("button", { name: /Due today/ });
+    const completed = page.getByRole("button", { name: /Completed/ });
+    await expect(all).toContainText("5");
+    await expect(todayFilter).toContainText("2");
+    await expect(completed).toContainText("1");
+    await expect(results.getByRole("link")).toHaveCount(5);
+    await expect(results).not.toContainText(hidden.title);
+    await expect(results.getByRole("link").first()).toContainText("Overdue");
+    await inspectPage(page, testInfo, "tasks");
+    await todayFilter.press("Enter");
+    await expect(results.getByRole("link")).toHaveCount(2);
+    await completed.click();
+    await expect(results.getByRole("link")).toHaveCount(1);
+    await expect(results).toContainText("Check keyboard navigation");
+    await all.click();
+    await updateDoc(doc(mobile.board, "cards", "copy"), { complete: true });
+    await page.getByRole("button", { name: "Refresh" }).click();
+    await expect(completed).toContainText("2");
+    await expect(todayFilter).toContainText("1");
+    await updateDoc(launch.room, { members: [owner.uid] });
+    await expect(all).toContainText("3");
+    await expect(results).not.toContainText("Website launch");
+    await page.getByRole("button", { name: "Edit boards" }).click();
+    await expect(website).toHaveCount(0);
+    await page.getByRole("button", { name: "Cancel" }).click();
+    await results.getByRole("link", { name: /Review mobile checkout/ }).click();
+    await expect(page.getByLabel("Card title", { exact: true })).toHaveValue("Review mobile checkout screens");
   } finally {
     await Promise.all([deleteApp(owner.app), deleteApp(member.app)]);
   }
