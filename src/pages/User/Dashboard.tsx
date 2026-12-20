@@ -1,5 +1,3 @@
-import { WorkspaceBanner } from "../../components/layout/CollectionStyles";
-import Landscape from "../../components/layout/Landscape";
 import WorkspaceOverview from "./components/WorkspaceOverview";
 import { useEffect, useState } from "react";
 import { firestoreErrorMessage } from "../../utils/firestoreErrorMessage";
@@ -120,10 +118,7 @@ const DashboardContent = ({ currentUser }: { currentUser: MemberInterface }) => 
         />
         <WorkspaceWrapper isShowSidebar={isShowSidebar}>
           {contentType === "profile" ? (
-            <>
-              <WorkspaceBanner>{`Welcome back, ${currentUser.displayName}!`}<Landscape /></WorkspaceBanner>
-              <Profile />
-            </>
+            <Profile />
           ) : isLoading ? (
             <Loading type="spinningBubbles" color="var(--accent)" />
           ) : (

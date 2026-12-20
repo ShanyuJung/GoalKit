@@ -1,247 +1,164 @@
-import { PrimaryButton, TextField } from "../../../components/Controls";
-import { FormEvent, useRef, useState } from "react";
-import { useAuth } from "../../../contexts/AuthContext";
-import AuthInput from "../../../components/input/AuthInput";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import styled from "styled-components";
-import ReactLoading from "react-loading";
+import { ActionButton, PrimaryButton, TextField } from "../../../components/Controls";
+import { Avatar, Feedback, MemberPanel } from "../../../components/MemberStyles";
+import AuthInput from "../../../components/input/AuthInput";
+import { CardIcon } from "../../../components/CardIcon";
+import Landscape from "../../../components/layout/Landscape";
+import { useAuth } from "../../../contexts/AuthContext";
 
-const Wrapper = styled.div`
-  padding: clamp(20px, 5vw, 56px) 16px;
+const Page = styled.main`
   display: grid;
-  justify-items: center;
-  gap: 16px;
+  grid-template-columns: minmax(0, 680px);
+  justify-content: center;
+  gap: 18px;
+  padding: clamp(16px, 5vw, 60px);
+  h1 { font-size: var(--page-title); margin: 0; letter-spacing: -0.04em; }
+  button { min-height: 42px; }
+  form { display: grid; gap: 16px; }
 `;
 
-const Card = styled.div`
-  width: min(440px, 100%);
-  min-width: 0;
-  padding: clamp(20px, 4vw, 32px);
+const Identity = styled(MemberPanel)`
+  padding: 0;
+  overflow: hidden;
+  > header {
+    position: relative;
+    background: var(--tint);
+    height: 94px;
+    overflow: hidden;
+    svg { display: block; width: min(100%, 440px); top: auto; bottom: 0; }
+    html:not([data-style="pixel"]) & .steps { display: none; }
+  }
+  > div {
+    position: relative;
+    margin-top: -36px;
+    padding: 0 clamp(16px, 3vw, 30px) 24px;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 14px;
+  }
+  ${Avatar} {
+    width: 72px;
+    height: 72px;
+    background: var(--accent);
+    color: var(--on-accent);
+    font-size: 28px;
+    border: 4px solid var(--surface);
+  }
+  h2 { font-size: 24px; }
+`;
+
+const Row = styled.div`
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  > div { min-width: 0; }
+  button { display: inline-flex; gap: 8px; align-items: center; justify-content: center; }
+  @media (max-width: 510px) { button { flex: 1 0 100%; } }
+`;
+
+const Share = styled(MemberPanel)`
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: 20px;
-  background: var(--surface);
-  border: 1px solid var(--line);
-  border-radius: 16px;
-  box-shadow: var(--shadow);
-  button { min-height: 42px; }
+  gap: 12px;
+  input { flex: 1; font: var(--text-body) var(--mono); height: 42px; }
+  @media (max-width: 510px) { input { flex-basis: 100%; } }
 `;
 
-const Form = styled.form`
-  display: grid;
-  gap: 20px;
-`;
-
-const ImageWrapper = styled.div`
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-`;
-
-const DefaultImage = styled.div`
-  display: grid;
-  place-items: center;
-  width: 80px;
-  height: 80px;
-  border-radius: 50%;
-  background: var(--tint);
-  color: var(--accent);
-  font-size: 32px;
-  font-weight: 650;
-`;
-
-const ProfileTextWrapper = styled.div`
-  display: grid;
-  gap: 6px;
-  min-width: 0;
-  input { width: 100%; font-family: var(--mono); }
-  p { margin: 0; font-size: var(--text-small); line-height: 1.5; color: var(--muted); }
-`;
-
-const EditTitle = styled.h2`
-  margin: 0;
-  text-align: center;
-  font-size: 22px;
-  line-height: 28px;
-  letter-spacing: -0.02em;
-`;
-
-const ProfileTitle = styled.div`
-  font-size: var(--text-small);
-  font-weight: 600;
-  color: var(--muted);
-`;
-
-const ProfileText = styled.div`
-  font-size: var(--text-title);
-  line-height: 24px;
-  font-weight: 500;
-  overflow-wrap: anywhere;
-`;
-
-const EndEdit = styled.button`
-  font-size: var(--text-body);
-  color: var(--accent);
-  font-weight: 600;
-  background: transparent;
-  border: none;
-  cursor: pointer;
-  &:hover { text-decoration: underline; }
-`;
-
-const ErrorMessageWrapper = styled.div`
-  border: 1px solid var(--error);
-  border-radius: 5px;
-  color: var(--error);
-  width: 100%;
-  text-align: center;
-  font-size: 16px;
-  min-height: 40px;
-  line-height: 20px;
-  padding: 10px;
-  background-color: var(--panel);
-  margin-bottom: 5px;
-  filter: brightness(110%);
-`;
-
-const MessageWrapper = styled.div`
-  border: 1px solid var(--accent);
-  border-radius: 5px;
-  color: var(--accent);
-  width: 100%;
-  text-align: center;
-  font-size: 16px;
-  min-height: 40px;
-  line-height: 20px;
-  padding: 10px;
-  background-color: var(--tint);
-  margin-bottom: 5px;
-  filter: brightness(110%);
-`;
-
-const Loading = styled(ReactLoading)`
-  margin: auto;
-`;
-
-const Profile = () => {
-  const [isEdit, setIsEdit] = useState<boolean>(false);
-  const [isLoading, setIsLoading] = useState<boolean>(false);
-  const nameRef = useRef<HTMLInputElement>(null);
-  const [errorMessage, setErrorMessage] = useState<string>("");
-  const [message, setMessage] = useState<string>("");
+export default function Profile() {
   const { currentUser, updateUserDisplayName } = useAuth();
+  const [editing, setEditing] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState("");
+  const [saved, setSaved] = useState(false);
+  const [copy, setCopy] = useState<"done" | "manual">();
+  const idRef = useRef<HTMLInputElement>(null);
+  const nameRef = useRef<HTMLInputElement>(null);
+  const editRef = useRef<HTMLButtonElement>(null);
+  const restoreRef = useRef(false);
 
-  const onSubmitHandler = async (event: FormEvent) => {
+  useEffect(() => {
+    if (editing) nameRef.current?.focus();
+    else if (restoreRef.current) editRef.current?.focus();
+    restoreRef.current = editing;
+  }, [editing]);
+
+  if (!currentUser) return null;
+  const { displayName, uid, email } = currentUser;
+  const submit = async (event: FormEvent) => {
     event.preventDefault();
-    setErrorMessage("");
-    setMessage("");
-    if (!nameRef.current?.value.trim()) {
-      setErrorMessage("Can not enter empty name.");
+    if (saving) return;
+    const name = nameRef.current?.value.trim();
+    if (!name || name === displayName) {
+      setError(name ? "Enter a different name." : "Enter a name.");
+      nameRef.current?.focus();
       return;
     }
-
-    if (
-      currentUser &&
-      nameRef.current.value.trim() === currentUser.displayName
-    ) {
-      setErrorMessage("New name is same to previous one.");
-      return;
-    }
-
-    const newName = nameRef.current.value.trim();
-    setMessage("");
-    setErrorMessage("");
-    setIsLoading(true);
+    setSaving(true);
+    setError("");
     try {
-      await updateUserDisplayName(newName);
-      setMessage("Update user name succeed.");
-      setTimeout(() => {
-        setMessage("");
-      }, 3000);
+      await updateUserDisplayName(name);
+      setSaved(true);
+      setEditing(false);
     } catch {
-      setErrorMessage("Fail to update user name.");
+      setError("Could not finish updating your profile. Check your connection and retry.");
+      nameRef.current?.focus();
+    } finally {
+      setSaving(false);
     }
-    setIsLoading(false);
   };
 
-  const renderProfileCard = () => {
-    return (
-      <>
-        <ImageWrapper>
-          {isLoading && (
-            <DefaultImage>
-              <Loading />
-            </DefaultImage>
-          )}
-          {!isLoading && <DefaultImage>{currentUser?.displayName.charAt(0) || "?"}</DefaultImage>}
-
-        </ImageWrapper>
-        <ProfileTextWrapper>
-          <ProfileTitle>Name</ProfileTitle>
-          <ProfileText>{currentUser && currentUser.displayName}</ProfileText>
-        </ProfileTextWrapper>
-        <ProfileTextWrapper>
-          <ProfileTitle>Member ID</ProfileTitle>
-          <TextField aria-label="Member ID" readOnly value={currentUser?.uid || ""} onFocus={event => event.target.select()} />
-          <p>Share your Member ID with a workspace owner to join their workspace.</p>
-        </ProfileTextWrapper>
-        <ProfileTextWrapper>
-          <ProfileTitle>Email</ProfileTitle>
-          <ProfileText>{currentUser && currentUser.email}</ProfileText>
-        </ProfileTextWrapper>
-        <PrimaryButton
-          disabled={isLoading}
-          onClick={() => {
-            setMessage("");
-            setErrorMessage("");
-            setIsEdit(true);
-          }}
-        >
-          Edit Profile
-        </PrimaryButton>
-      </>
-    );
-  };
-
-  const renderEditBoard = () => {
-    return (
-      <Form onSubmit={onSubmitHandler}>
-        <AuthInput
-          labelText="Name"
-          maxLength={80}
-          type="text"
-          defaultValue={currentUser ? currentUser.displayName : ""}
-          ref={nameRef}
-        />
-        <PrimaryButton>Update Profile</PrimaryButton>
-      </Form>
-    );
+  const copyID = async () => {
+    try {
+      await navigator.clipboard.writeText(uid);
+      setCopy("done");
+    } catch {
+      idRef.current?.focus();
+      idRef.current?.select();
+      setCopy("manual");
+    }
   };
 
   return (
-    <Wrapper>
-      <Card>
-        <EditTitle>Update Profile</EditTitle>
-        {message === "" ? null : <MessageWrapper>{message}</MessageWrapper>}
-        {errorMessage === "" ? null : (
-          <ErrorMessageWrapper>{errorMessage}</ErrorMessageWrapper>
-        )}
-        {isEdit ? renderEditBoard() : renderProfileCard()}
-      </Card>
-      {isEdit ? (
-        <EndEdit
-          onClick={() => {
-            if (isLoading) return;
-            setMessage("");
-            setErrorMessage("");
-            setIsEdit(false);
-          }}
-        >
-          Back to Dashboard
-        </EndEdit>
-      ) : null}
-    </Wrapper>
+    <Page>
+      <h1>Profile</h1>
+      <Identity>
+        <header aria-hidden="true"><Landscape /></header>
+        <div>
+          <Avatar>{Array.from(displayName)[0] || "?"}</Avatar>
+          {editing ? (
+            <form onSubmit={submit} noValidate aria-busy={saving} onKeyDown={event => {
+              if (event.key === "Escape" && !saving) setEditing(false);
+            }}>
+              <AuthInput labelText="Name" type="text" autoComplete="name" maxLength={80} ref={nameRef}
+                defaultValue={displayName} error={error} readOnly={saving} onChange={() => setError("")} />
+              <Row>
+                <PrimaryButton aria-disabled={saving}>{saving ? "Saving…" : "Update Profile"}</PrimaryButton>
+                <ActionButton type="button" disabled={saving} onClick={() => setEditing(false)}>Cancel</ActionButton>
+              </Row>
+            </form>
+          ) : (
+            <Row>
+              <div><h2>{displayName}</h2><p>{email}</p></div>
+              <ActionButton ref={editRef} onClick={() => { setSaved(false); setError(""); setEditing(true); }}>
+                <CardIcon name="edit" />Edit Profile
+              </ActionButton>
+            </Row>
+          )}
+          {saved && <Feedback role="status">Profile updated.</Feedback>}
+        </div>
+      </Identity>
+      <Share>
+        <h2>Member ID</h2>
+        <p>Share this ID with a workspace owner so they can invite you.</p>
+        <Row>
+          <TextField ref={idRef} aria-label="Member ID" readOnly value={uid} onFocus={event => event.target.select()} />
+          <PrimaryButton onClick={copyID}>Copy ID</PrimaryButton>
+        </Row>
+        {copy && <Feedback role="status">{copy === "done" ? "Member ID copied." : "Select Copy to copy the highlighted ID."}</Feedback>}
+      </Share>
+    </Page>
   );
-};
-
-export default Profile;
+}

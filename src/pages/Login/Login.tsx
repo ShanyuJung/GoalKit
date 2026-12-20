@@ -1,74 +1,42 @@
-import { useRef, useState } from "react";
+import { useRef, useState, type FormEvent } from "react";
 import { useAuth } from "../../contexts/AuthContext";
+import AuthPage from "../../components/input/AuthPage";
 import AuthInput from "../../components/input/AuthInput";
-import { LoginRoute } from "../../components/route/PrivateRoute";
+import { Form, SubmitButton, StyledLink, Text } from "../../components/input/AuthStyles";
 
-import {
-  Wrapper, Card, CardTitle, Form, SubmitButton, StyledLink, Text, ErrorMessageWrapper,
-} from "../../components/input/AuthStyles";
-
-const Login = () => {
+export default function Login() {
   const emailRef = useRef<HTMLInputElement>(null);
   const passwordRef = useRef<HTMLInputElement>(null);
   const { login } = useAuth();
-  const [isLoading, setIsLoading] = useState<boolean>(false);
-  const [errorMessage, setErrorMessage] = useState<string>("");
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
 
-  const submitHandler = async (event: React.SyntheticEvent) => {
+  const submit = async (event: FormEvent) => {
     event.preventDefault();
-    if (isLoading) return;
-
-    const email = emailRef.current?.value || "";
-    const password = passwordRef.current?.value || "";
-
+    if (loading) return;
+    setLoading(true);
+    setError("");
     try {
-      setErrorMessage("");
-      setIsLoading(true);
-      await login(email, password);
+      await login(emailRef.current!.value.trim(), passwordRef.current!.value);
     } catch {
-      setErrorMessage("Unable to log in.");
+      setError("Could not log in. Check your email and password, then try again.");
+      passwordRef.current?.focus();
+    } finally {
+      setLoading(false);
     }
-    setIsLoading(false);
   };
 
   return (
-    <LoginRoute>
-      <Wrapper>
-        <Card>
-          <CardTitle>Login</CardTitle>
-          {errorMessage === "" ? (
-            <div>
-              Log in to your GoalKit workspace.
-            </div>
-          ) : (
-            <ErrorMessageWrapper>{errorMessage}</ErrorMessageWrapper>
-          )}
-          <Form onSubmit={submitHandler}>
-            <AuthInput
-              labelText="Email"
-              type="email"
-              ref={emailRef}
-              defaultValue="demo@email.com"
-            />
-            <AuthInput
-              labelText="Password"
-              type="password"
-              ref={passwordRef}
-              defaultValue="qqqqqq"
-            />
-            <SubmitButton disabled={isLoading}>Login</SubmitButton>
-          </Form>
-          <StyledLink to="/forgot-password">Forgot your password?</StyledLink>
-          <Text>
-            {"Don't have an account? "}
-            <StyledLink to="/signup">
-              Signup
-            </StyledLink>
-          </Text>
-        </Card>
-      </Wrapper>
-    </LoginRoute>
+    <AuthPage title="Login" intro="Sign in to open your workspaces.">
+      <Form onSubmit={submit} onChange={() => setError("")} aria-busy={loading}>
+        <AuthInput labelText="Email" type="email" autoComplete="username" ref={emailRef}
+          readOnly={loading} defaultValue="demo@email.com" />
+        <AuthInput labelText="Password" type="password" autoComplete="current-password" ref={passwordRef}
+          readOnly={loading} defaultValue="qqqqqq" error={error} />
+        <SubmitButton aria-disabled={loading}>{loading ? "Logging in…" : "Login"}</SubmitButton>
+      </Form>
+      <StyledLink to="/forgot-password">Forgot your password?</StyledLink>
+      <Text>New to GoalKit? <StyledLink to="/signup">Signup</StyledLink></Text>
+    </AuthPage>
   );
-};
-
-export default Login;
+}
