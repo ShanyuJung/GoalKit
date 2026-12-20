@@ -33,6 +33,7 @@ const DashboardSidebar: React.FC<Props> = ({
   return (
     <Sidebar isShow={isShow} onClose={onClose} heading="Dashboard" items={[
       { icon: "workspace", label: "Workspace", current: contentType === "workspace", action: () => setContentType("workspace") },
+      { icon: "tasks", label: "My tasks", current: contentType === "tasks", action: () => setContentType("tasks") },
       { icon: "profile", label: "Profile", current: contentType === "profile", action: () => setContentType("profile") },
       { icon: "logout", label: "Logout", action: logoutHandler },
     ]} />
