@@ -351,6 +351,7 @@ test("card comments survive simultaneous posts, upgrade and reload, with author-
       }
       await page.screenshot({ path: testInfo.outputPath("comments-detail.png") });
       await close(page).click();
+      await expect(close(page)).toHaveCount(0);
       await expect(card(page).getByRole("img", { name: "2 comments" })).toBeVisible();
       await page.screenshot({ path: testInfo.outputPath("comments-board.png") });
       await page.getByRole("button", { name: "Board actions" }).click();
