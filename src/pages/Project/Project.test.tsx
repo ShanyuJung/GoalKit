@@ -16,6 +16,7 @@ vi.mock("../../firebase", () => ({ db: {} }));
 vi.mock("firebase/firestore", () => ({ doc: vi.fn() }));
 vi.mock("../../utils/memberProfiles", () => ({ getMemberProfiles: vi.fn().mockResolvedValue([]) }));
 vi.mock("./projectCards", () => ({ observeBoard: vi.fn(), upgradeBoardCards: vi.fn() }));
+vi.mock("./useBoardComments", () => ({ useBoardComments: () => ({}) }));
 vi.mock("./components/ProjectSidebar", () => ({ default: () => null }));
 vi.mock("react-beautiful-dnd", () => ({ DragDropContext: () => null, Droppable: () => null }));
 

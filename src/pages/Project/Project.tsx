@@ -14,7 +14,8 @@ import {
 } from "firebase/firestore";
 import { getMemberProfiles } from "../../utils/memberProfiles";
 import { useAuth } from "../../contexts/AuthContext";
-import { BoardAction, applyBoardAction } from "./boardActions";
+import type { BoardAction } from "./boardActions";
+import { useBoardComments } from "./useBoardComments";
 import { updateProjectLists } from "./updateProjectLists";
 import { observeBoard, upgradeBoardCards } from "./projectCards";
 import { createDropBuffer, prepareBoardDrag } from "./boardDrag";
@@ -190,6 +191,7 @@ const ProjectBoard = ({ currentUser, response, isShowSidebar, setIsShowSidebar }
   const userID = currentUser?.uid;
   const canAccess = Boolean(userID && response?.members.includes(userID));
   const isPermission = canAccess && boardError?.projectID !== projectID;
+  const comments = useBoardComments(isPermission && project?.id === projectID ? projectID : undefined);
   useEffect(() => {
     if (isPermission && userID && workspaceID && projectID &&
       project?.id === projectID && project.workspaceID === workspaceID) {
@@ -205,7 +207,7 @@ const ProjectBoard = ({ currentUser, response, isShowSidebar, setIsShowSidebar }
   const saveBoardAction = async (action: BoardAction) => {
     if (!projectID) return false;
     try {
-      await updateProjectLists(projectID, current => applyBoardAction(current, action));
+      await updateProjectLists(projectID, action);
       return true;
     } catch (error) {
       const message = firestoreErrorMessage(error, error instanceof Error ? error.message : "Please try again.");
@@ -411,6 +413,7 @@ const ProjectBoard = ({ currentUser, response, isShowSidebar, setIsShowSidebar }
                             activeDragID={activeDragID}
                             keyword={keyword}
                             priority={priority}
+                            threads={comments.threads}
                           />
                         </div>
                       )}
@@ -433,6 +436,8 @@ const ProjectBoard = ({ currentUser, response, isShowSidebar, setIsShowSidebar }
           <Modal onClose={onCloseHandler}>
             {lists.length > 0 ? (
               <CardDetail
+                comments={comments}
+                userID={userID}
                 listsArray={[...lists]}
                 tags={project?.tags || undefined}
                 members={members}

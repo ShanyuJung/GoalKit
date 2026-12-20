@@ -12,6 +12,8 @@ import { PixelCheckbox } from "./PixelCheckbox";
 import CardDetailSideBar from "./CardDetailSidebar";
 import { PrioritySelect } from "../Priority";
 import Todo from "./Todo";
+import Comments from "./Comments";
+import type { BoardComments } from "../../useBoardComments";
 import styled from "styled-components";
 import { v4 as uuidv4 } from "uuid";
 import { showAlert } from "../../../../utils/showAlert";
@@ -100,6 +102,8 @@ const ErrorText = styled.div`
 `;
 
 interface Props {
+  comments?: BoardComments;
+  userID?: string;
   listsArray: ListInterface[];
   tags?: { id: string; colorCode: string; title: string }[];
   members?: MemberInterface[];
@@ -110,6 +114,8 @@ interface Props {
 }
 
 const CardDetail: React.FC<Props> = ({
+  userID,
+  comments,
   listsArray,
   tags,
   members,
@@ -232,7 +238,7 @@ const CardDetail: React.FC<Props> = ({
     setActions(false);
     const result = await showAlert({
       titleText: "Confirm to delete selected card",
-      text: "You won't be able to revert this!",
+      text: "This card and its comments will be permanently deleted.",
       icon: "warning",
       showCancelButton: true,
       confirmButtonText: "Yes, delete it!",
@@ -288,6 +294,8 @@ const CardDetail: React.FC<Props> = ({
           <Description onSubmit={updateDescriptionHandler} text={card.description ?? ""} />
           <Todo todo={card.todo ?? []} onAdd={addNewTodoHandler}
             onCheck={completeTodoHandler} onDelete={deleteTodoHandler} />
+          {projectID && comments && userID && <Comments key={card.id} projectID={projectID}
+            cardID={card.id} userID={userID} members={members ?? []} comments={comments} />}
         </Wrapper>
         <CardDetailSideBar
           owners={card.owner ?? []}
