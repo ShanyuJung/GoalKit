@@ -33,6 +33,9 @@ async function inspectPage(page, testInfo, name) {
     await page.getByRole("radio", { name: style }).check();
     await page.keyboard.press("Escape");
     await checkThemes(page, width);
+    if (name === "cover") {
+      await expect(page.getByRole("button", { name: "Change cover" })).toBeInViewport({ ratio: 1 });
+    }
     if (name === "boards" && width === 740) {
       await expect(page.getByRole("button", { name: "Show tasks" })).toBeInViewport({ ratio: 1 });
     }
@@ -265,6 +268,8 @@ test("recent visits link to verified boards and disappear when membership is rev
     await page.goto("/dashboard");
     await expect(recent.getByRole("link")).toHaveCount(1);
     await updateDoc(space, { members: [owner.uid] });
+    // A cache-only snapshot also hides links. Wait for the confirmed empty workspace list.
+    await expect(page.getByText("Create your first workspace to start a project with your team.")).toBeVisible();
     await expect(recent).toHaveCount(0);
     await expect(page.getByText("Design studio", { exact: true })).toHaveCount(0);
     expect(await page.evaluate(uid => localStorage.getItem("goalkit.recent." + uid), member.uid)).toBeNull();
@@ -348,6 +353,96 @@ test("personal tasks combine selected legacy and upgraded boards and remove revo
     await page.getByRole("button", { name: "Cancel" }).click();
     await results.getByRole("link", { name: /Review mobile checkout/ }).click();
     await expect(page.getByLabel("Card title", { exact: true })).toHaveValue("Review mobile checkout screens");
+  } finally {
+    await Promise.all([deleteApp(owner.app), deleteApp(member.app)]);
+  }
+});
+
+test("workspace covers support keyboard preview, local persistence and reset", async ({ page }, testInfo) => {
+  const owner = await localAccount("Alex Chen");
+  const member = await localAccount("Jamie Lin");
+  try {
+    const db = localDB(owner.app);
+    const id = randomUUID();
+    const workspace = doc(db, "workspaces", id);
+    await setDoc(workspace, { id, title: "Design studio", owner: owner.uid, members: [owner.uid], projects: [] });
+    await updateDoc(workspace, { members: [owner.uid, member.uid] });
+    const other = randomUUID();
+    await setDoc(doc(db, "workspaces", other), {
+      id: other, title: "Product team", owner: owner.uid, members: [owner.uid], projects: [],
+    });
+    await login(page, owner);
+    const studio = page.getByRole("link", { name: "Design studio", exact: true });
+    await studio.click();
+    const edit = page.getByRole("button", { name: "Change cover" });
+    const dialog = page.getByRole("dialog", { name: "Workspace cover" });
+    const choice = name => dialog.getByRole("radio", { name });
+    const save = dialog.getByRole("button", { name: "Save cover" });
+    const banner = page.locator("[data-cover]");
+    await edit.click();
+    await expect(choice("Theme default")).toBeFocused();
+    await page.keyboard.press("ArrowRight");
+    await expect(choice("Alpine lake")).toBeChecked();
+    await page.keyboard.press("Escape");
+    await expect(edit).toBeFocused();
+    await expect(banner).toHaveAttribute("data-cover", "default");
+    await edit.click();
+    await expect(choice("Theme default")).toBeChecked();
+    await choice("Alpine lake").check();
+    await page.screenshot({ path: testInfo.outputPath("cover-picker.png") });
+    await save.click();
+    await expect(banner).toHaveAttribute("data-cover", "alpine");
+    await page.reload();
+    await expect(banner).toHaveAttribute("data-cover", "alpine");
+    await inspectPage(page, testInfo, "cover");
+    await page.setViewportSize({ width: 320, height: 740 });
+    await edit.click();
+    await expect(choice("Alpine lake")).toBeFocused();
+    await choice("Lighthouse").check();
+    await expect(save).toBeInViewport({ ratio: 1 });
+    expect(await dialog.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
+    await page.screenshot({ path: testInfo.outputPath("cover-picker-mobile.png") });
+    await save.click();
+    await expect(banner).toHaveAttribute("data-cover", "lighthouse");
+    await page.screenshot({ path: testInfo.outputPath("cover-lighthouse.png") });
+    await page.setViewportSize({ width: 740, height: 360 });
+    await edit.click();
+    await choice("Orbit").check();
+    await dialog.getByRole("button", { name: "Cancel" }).click();
+    await expect(banner).toHaveAttribute("data-cover", "lighthouse");
+    await page.setViewportSize({ width: 1280, height: 850 });
+    await edit.click();
+    await choice("Orbit").check();
+    await save.click();
+    await page.goto("/dashboard");
+    await expect(studio.locator("[data-cover]")).toHaveAttribute("data-cover", "orbit");
+    await expect(page.getByRole("link", { name: "Product team" }).locator("[data-cover]")).toHaveCount(0);
+    await page.screenshot({ path: testInfo.outputPath("cover-dashboard.png") });
+    const switchAccount = async account => {
+      await page.getByRole("button", { name: "Logout" }).click();
+      await page.getByRole("dialog").getByRole("button", { name: "Logout" }).click();
+      await page.waitForURL("**/login");
+      await login(page, account);
+    };
+    await switchAccount(member);
+    await studio.click();
+    await expect(banner).toHaveAttribute("data-cover", "default");
+    await edit.click();
+    await choice("Alpine lake").check();
+    await save.click();
+    await page.goto("/dashboard");
+    await expect(studio.locator("[data-cover]")).toHaveAttribute("data-cover", "alpine");
+    await switchAccount(owner);
+    await expect(studio.locator("[data-cover]")).toHaveAttribute("data-cover", "orbit");
+    await studio.click();
+    await edit.click();
+    await choice("Theme default").check();
+    await save.click();
+    await page.reload();
+    await expect(banner).toHaveAttribute("data-cover", "default");
+    await page.goto("/dashboard");
+    await expect(studio).toBeVisible();
+    await expect(banner).toHaveCount(0);
   } finally {
     await Promise.all([deleteApp(owner.app), deleteApp(member.app)]);
   }
