@@ -22,6 +22,13 @@ export default defineConfig({
   },
   test: {
     environment: "jsdom",
+    ...(process.env.GOALKIT_SLOW_TESTS === "1" && {
+      pool: "vmThreads",
+      maxWorkers: 2,
+      testTimeout: 30000,
+      hookTimeout: 30000,
+      teardownTimeout: 60000,
+    }),
     globals: true,
     include: ["src/**/*.test.{ts,tsx}"],
     setupFiles: ["./src/setupTests.ts"],

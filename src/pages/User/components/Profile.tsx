@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useLayoutEffect, useRef, useState, type FormEvent } from "react";
 import styled from "styled-components";
 import { ActionButton, PrimaryButton, TextField } from "../../../components/Controls";
 import { Avatar, Feedback, MemberPanel } from "../../../components/MemberStyles";
@@ -79,7 +79,7 @@ export default function Profile() {
   const editRef = useRef<HTMLButtonElement>(null);
   const restoreRef = useRef(false);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (editing) nameRef.current?.focus();
     else if (restoreRef.current) editRef.current?.focus();
     restoreRef.current = editing;

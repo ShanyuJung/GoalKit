@@ -197,6 +197,8 @@ Vercel 若顯示 `Found invalid or discontinued Node.js Version: "16.x"`，表�
 
 Git hooks 在暫存目錄檢查已追蹤的檔案，沿用本機安裝的套件。手動執行上述 npm 指令會檢查目前工作目錄。Playwright 和 Firestore 模擬器另依下方步驟執行。
 
+若主機負載高，Vitest 啟動程序或單項測試逾時，可在目前終端機設定環境變數 `GOALKIT_SLOW_TESTS=1` 後重試。此模式使用兩個 `vmThreads` 工作執行緒，保留測試檔隔離，將單項測試及前後處理的逾時延長到 30 秒，關閉測試環境最多等候 60 秒。測試範圍、斷言與建置檢查不變。移除變數即可恢復預設值。
+
 根目錄的開發工具使用 ESLint 10、TypeScript ESLint 8 與 @eslint-react，規則設定集中在 `eslint.config.mjs`。執行 `npm run lint` 檢查 TypeScript 和 React 原始碼。
 
 ```sh
