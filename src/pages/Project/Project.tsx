@@ -1,4 +1,5 @@
 import BoardActions from "./components/BoardActions";
+import { rememberVisit } from "../../utils/recentVisits";
 import BoardProgress from "./components/BoardProgress";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type Dispatch, type SetStateAction } from "react";
 import {
@@ -188,6 +189,12 @@ const ProjectBoard = ({ currentUser, response, isShowSidebar, setIsShowSidebar }
   const userID = currentUser?.uid;
   const canAccess = Boolean(userID && response?.members.includes(userID));
   const isPermission = canAccess && boardError?.projectID !== projectID;
+  useEffect(() => {
+    if (isPermission && userID && workspaceID && projectID &&
+      project?.id === projectID && project.workspaceID === workspaceID) {
+      rememberVisit(userID, workspaceID, projectID);
+    }
+  }, [isPermission, userID, workspaceID, projectID, project?.id, project?.workspaceID]);
   const isExist = response ? (canAccess ? boardExists : true) : false;
   const members = canAccess && roster?.workspace === response ? roster.profiles : [];
   const [keyword, setKeyword] = useState<string>("");

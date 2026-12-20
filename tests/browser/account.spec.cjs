@@ -215,3 +215,53 @@ test("chat handles empty rooms, sending, keyboard close and revoked access", asy
     await Promise.all([guest.close(), deleteApp(owner.app), deleteApp(member.app)]);
   }
 });
+
+test("recent visits link to verified boards and disappear when membership is revoked", async ({ page }, testInfo) => {
+  const owner = await localAccount("Alex Chen");
+  const member = await localAccount("Casey Lin");
+  try {
+    const id = randomUUID();
+    const db = localDB(owner.app);
+    const space = doc(db, "workspaces", id);
+    const projects = ["Website launch", "Brand guidelines", "Mobile checkout"].map(title => ({ id: randomUUID(), title }));
+    await setDoc(space, { id, title: "Design studio", owner: owner.uid, members: [owner.uid], projects: [] });
+    for (const project of projects) {
+      await setDoc(doc(db, "projects", project.id), { ...project, workspaceID: id, lists: [] });
+    }
+    await updateDoc(space, { members: [owner.uid, member.uid], projects });
+    await login(page, member);
+    const recent = page.getByRole("region", { name: "Recently viewed" });
+    await page.getByRole("link", { name: "Design studio", exact: true }).click();
+    await expect(page.getByText("Mobile checkout", { exact: true })).toBeVisible();
+    await page.goto("/dashboard");
+    await expect(recent.getByRole("link", { name: "Workspace Design studio" })).toBeVisible();
+    await recent.getByRole("link").click();
+    for (const project of projects) {
+      await page.goto(`/workspace/${id}/project/${project.id}`);
+      await expect(page.getByRole("heading", { name: project.title })).toBeVisible();
+    }
+    await page.goto("/dashboard");
+    await expect(recent.getByRole("link")).toHaveCount(3);
+    await expect(recent.getByRole("link").first()).toContainText("Mobile checkout");
+    await inspectPage(page, testInfo, "recent");
+    await recent.getByRole("link").first().press("Enter");
+    await expect(page.getByRole("heading", { name: "Mobile checkout" })).toBeVisible();
+    await page.goto("/dashboard");
+    await recent.getByRole("button", { name: "Clear recently viewed" }).press("Enter");
+    await expect(recent).toHaveCount(0);
+    await expect(page.getByRole("heading", { level: 1 })).toBeFocused();
+    await page.reload();
+    await expect(page.getByRole("link", { name: "Design studio", exact: true })).toBeVisible();
+    await expect(recent).toHaveCount(0);
+    await page.getByRole("link", { name: "Website launch", exact: true }).click();
+    await expect(page.getByRole("heading", { name: "Website launch" })).toBeVisible();
+    await page.goto("/dashboard");
+    await expect(recent.getByRole("link")).toHaveCount(1);
+    await updateDoc(space, { members: [owner.uid] });
+    await expect(recent).toHaveCount(0);
+    await expect(page.getByText("Design studio", { exact: true })).toHaveCount(0);
+    expect(await page.evaluate(uid => localStorage.getItem("goalkit.recent." + uid), member.uid)).toBeNull();
+  } finally {
+    await Promise.all([deleteApp(owner.app), deleteApp(member.app)]);
+  }
+});

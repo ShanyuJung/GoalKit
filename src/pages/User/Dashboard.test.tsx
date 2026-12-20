@@ -5,7 +5,7 @@ import WorkspaceOverview from "./components/WorkspaceOverview";
 
 const mocks = vi.hoisted(() => ({
   user: { uid: "first", displayName: "First" },
-  getDocs: vi.fn(),
+  listen: vi.fn(),
 }));
 vi.mock("../../contexts/AuthContext", () => ({ useAuth: () => ({ currentUser: mocks.user }) }));
 vi.mock("../../firebase", () => ({ db: {} }));
@@ -13,38 +13,59 @@ vi.mock("firebase/firestore", () => ({
   collection: vi.fn(),
   query: (_ref: unknown, filter: unknown) => filter,
   where: (field: string, _op: string, value: unknown) => ({ field, value }),
-  getDocs: mocks.getDocs,
+  or: (...filters: unknown[]) => filters,
+  onSnapshot: mocks.listen,
 }));
 vi.mock("./components/DashboardSidebar", () => ({ default: () => null }));
 vi.mock("./components/Profile", () => ({ default: () => null }));
 
-const workspaceRows = (uid: string, title: string) => ({
-  docs: [{ data: () => ({ id: uid, owner: uid, title }) }],
-  forEach: (read: (item: { data: () => object }) => void) =>
-    read({ data: () => ({ id: uid, owner: uid, title }) }),
+beforeEach(() => {
+  mocks.user = { uid: "first", displayName: "First" };
+  mocks.listen.mockReset().mockImplementation(() => vi.fn());
 });
 
-test("switching accounts abandons the old dashboard request and queries both new workspace lists", async () => {
-  let finishFirst: (value: ReturnType<typeof workspaceRows>) => void = () => undefined;
-  mocks.getDocs.mockImplementation(({ field, value }) => {
-    if (field === "owner" && value === "first") {
-      return new Promise(resolve => { finishFirst = resolve; });
-    }
-    return Promise.resolve(workspaceRows(
-      field === "owner" ? "second" : "host",
-      field === "owner" ? "Second workspace" : "Guest workspace for second",
-    ));
-  });
-  const screenForDashboard = () => <MemoryRouter><Dashboard /></MemoryRouter>;
-  const { rerender } = render(screenForDashboard());
+const snapshot = (owners: string[], fromCache = false) => ({
+  metadata: { fromCache },
+  docs: owners.map(owner => ({
+    id: owner,
+    data: () => ({ owner, title: owner + " workspace", members: [owner], projects: [] }),
+  })),
+});
+
+test("切換帳號時停止舊監聽，拒絕快取與過期回呼，撤權同步移除捷徑", () => {
+  const dashboard = () => <MemoryRouter><Dashboard /></MemoryRouter>;
+  const { rerender } = render(dashboard());
+  const first = mocks.listen.mock.calls[0][2];
+  act(() => first(snapshot(["first"])));
+  expect(screen.getByText("first workspace")).toBeVisible();
   mocks.user = { uid: "second", displayName: "Second" };
-  rerender(screenForDashboard());
-  await act(async () => finishFirst(workspaceRows("first", "First workspace")));
-  expect(mocks.getDocs).toHaveBeenCalledWith({ field: "owner", value: "second" });
-  expect(await screen.findByText("Second workspace")).toBeVisible();
-  expect(screen.getByText("Guest workspace for second")).toBeVisible();
-  expect(screen.queryByText("First workspace")).not.toBeInTheDocument();
-  expect(mocks.getDocs).toHaveBeenCalledWith({ field: "members", value: ["second"] });
+  rerender(dashboard());
+  expect(mocks.listen.mock.results[0].value).toHaveBeenCalledOnce();
+  expect(screen.queryByText("first workspace")).not.toBeInTheDocument();
+  const [filters, , second] = mocks.listen.mock.calls[1];
+  expect(filters).toEqual([{ field: "owner", value: "second" }, { field: "members", value: "second" }]);
+  act(() => second(snapshot(["host"], true)));
+  expect(screen.queryByText("host workspace")).not.toBeInTheDocument();
+  act(() => second(snapshot(["second", "host"])));
+  act(() => first(snapshot(["first"])));
+  expect(screen.getByText("second workspace")).toBeVisible();
+  expect(screen.getByText("host workspace")).toBeVisible();
+  expect(screen.queryByText("first workspace")).not.toBeInTheDocument();
+  act(() => second(snapshot(["second"])));
+  expect(screen.queryByText("host workspace")).not.toBeInTheDocument();
+});
+
+test("監聽失敗後清空畫面，重試須等伺服器確認", () => {
+  render(<MemoryRouter><Dashboard /></MemoryRouter>);
+  const [, , next, error] = mocks.listen.mock.calls[0];
+  act(() => next(snapshot(["first"])));
+  act(() => error({ code: "permission-denied" }));
+  expect(screen.queryByText("first workspace")).not.toBeInTheDocument();
+  expect(screen.getByRole("alert")).toHaveTextContent("do not have access");
+  fireEvent.click(screen.getByRole("button", { name: "Retry" }));
+  expect(screen.getByRole("status")).toBeVisible();
+  act(() => mocks.listen.mock.calls[1][2](snapshot(["first"])));
+  expect(screen.getByText("first workspace")).toBeVisible();
 });
 
 const room = {
