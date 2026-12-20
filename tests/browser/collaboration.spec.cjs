@@ -287,6 +287,18 @@ for (const upgraded of [false, true]) test(`two members can edit and move a card
         await expectNoOverflow();
       }
       await editorPage.setViewportSize({ width: 320, height: 640 });
+      await dialog.getByRole("button", { name: "Edit description" }).click();
+      const draft = dialog.getByLabel("Description", { exact: true });
+      await draft.fill("Unsaved changes");
+      const styleButton = dialog.getByRole("button", { name: "Visual style" });
+      await styleButton.click();
+      await dialog.getByRole("radio", { name: "Pixel" }).check();
+      await expectNoOverflow();
+      await editorPage.keyboard.press("Escape");
+      await expect(styleButton).toBeFocused();
+      await expect(draft).toHaveValue("Unsaved changes");
+      await dialog.getByRole("button", { name: "Cancel" }).click();
+      await expect(moverPage.locator("html")).not.toHaveAttribute("data-style", "pixel");
       await editorPage.getByRole("button", { name: "Edit Date" }).click();
       await expect(editorPage.getByLabel("Start from (UTC)")).toBeInViewport();
       await editorPage.getByLabel("Choose Start from date").click();
@@ -525,6 +537,75 @@ for (const upgraded of [false, true]) test(`two members can edit and move a card
   } finally {
     await Promise.all([editorContext.close(), moverContext.close(), deleteApp(ownerApp), deleteApp(moverApp)]);
   }
+});
+
+test("visual styles work with keyboard, narrow screens and independent light preferences", async ({ page }) => {
+  const problems = [];
+  watchBrowser(page, problems);
+  await page.emulateMedia({ colorScheme: "light", reducedMotion: "reduce" });
+  await page.goto("/");
+  await page.evaluate(() => {
+    localStorage.setItem("goalkit.theme", "dark");
+    localStorage.setItem("goalkit.style", "unknown");
+  });
+  await page.reload();
+  const trigger = page.getByRole("button", { name: "Visual style" });
+  const style = name => page.getByRole("radio", { name, exact: true });
+  const root = page.locator("html");
+  const example = page.getByRole("figure", { name: "Example project board" });
+  await trigger.click();
+  await expect(style("Classic")).toBeChecked();
+  await expect(example.locator("svg")).toBeHidden();
+  await page.keyboard.press("Tab");
+  await expect(style("Classic")).toBeFocused();
+  await page.keyboard.press("ArrowRight");
+  await expect(root).toHaveAttribute("data-style", "pixel");
+  await expect(example.locator("svg")).toBeVisible();
+  await expect(example).toHaveCSS("border-radius", "2px");
+  await expect(root).toHaveCSS("background-color", "rgb(24, 26, 50)");
+  await page.keyboard.press("Escape");
+  await expect(trigger).toBeFocused();
+  await expect(trigger).toHaveAttribute("aria-expanded", "false");
+  await page.reload();
+  await expect(root).toHaveAttribute("data-style", "pixel");
+  await expect(style("Dark")).toBeChecked();
+  await style("Auto").check();
+  await expect(root).toHaveCSS("background-color", "rgb(248, 246, 232)");
+  await page.emulateMedia({ colorScheme: "dark" });
+  await expect(root).toHaveCSS("background-color", "rgb(24, 26, 50)");
+  await page.setViewportSize({ width: 320, height: 568 });
+  await trigger.click();
+  await expect(style("Pixel")).toBeChecked();
+  await style("Soft").check();
+  await expect(example).toHaveCSS("border-radius", "24px");
+  await expect(root).toHaveCSS("background-color", "rgb(30, 27, 48)");
+  expect(await root.evaluate(el => el.scrollWidth)).toBe(320);
+  await page.getByText(/Plan projects, assign tasks/).click();
+  await expect(trigger).toHaveAttribute("aria-expanded", "false");
+  await page.goto("/login");
+  await expect(root).toHaveAttribute("data-style", "soft");
+  await trigger.click();
+  await style("Classic").check();
+  await expect(style("Auto")).toBeChecked();
+  await expect(root).toHaveCSS("background-color", "rgb(32, 42, 50)");
+  expect(problems).toEqual([]);
+});
+
+test("blocked storage does not prevent visual style changes", async ({ page }) => {
+  await page.addInitScript(() => {
+    const original = Storage.prototype.setItem;
+    Storage.prototype.setItem = function (key, value) {
+      if (key === "goalkit.style") throw new DOMException("Blocked", "SecurityError");
+      original.call(this, key, value);
+    };
+  });
+  await page.goto("/");
+  await page.getByRole("button", { name: "Visual style" }).click();
+  await page.getByRole("radio", { name: "Soft" }).check();
+  await expect(page.locator("html")).toHaveAttribute("data-style", "soft");
+  await page.reload();
+  await page.getByRole("button", { name: "Visual style" }).click();
+  await expect(page.getByRole("radio", { name: "Classic" })).toBeChecked();
 });
 
 test("theme follows the system or persists an explicit choice across reloads", async ({ page }) => {
