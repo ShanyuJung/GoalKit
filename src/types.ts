@@ -25,9 +25,13 @@ export interface ListInterface {
   cards: CardInterface[];
 }
 
+export const cardPriorities = ["none", "low", "medium", "high"] as const;
+export type CardPriority = typeof cardPriorities[number];
+
 export interface CardInterface {
   title: string;
   id: string;
+  priority?: CardPriority;
   time?: { start?: number; deadline?: number };
   description?: string;
   owner?: string[];

@@ -26,11 +26,12 @@ test("保留多個標籤、負責人及部分完成的待辦，拖曳者名稱�
   const tags = ["Design", "Review"].map(title => ({ id: title, title, colorCode: "#99ccbb" }));
   const members = ["Alex", "Robin", "Chris"].map(uid => ({ uid, displayName: uid, email: "" }));
   render(<MemoryRouter>
-    <Card cardInfo={{ id: "c", title: "Plan", tagsIDs: tags.map(t => t.id), owner: members.map(m => m.uid),
+    <Card cardInfo={{ id: "c", title: "Plan", priority: "high", tagsIDs: tags.map(t => t.id), owner: members.map(m => m.uid),
       todo: [{ id: "1", title: "Plan", isDone: true }, { id: "2", title: "Publish", isDone: false }] }}
       members={members} tags={tags} draggingCards={[{ cardID: "c", displayName: "Alex \"A\"" }]} />
   </MemoryRouter>);
   for (const tag of tags) expect(screen.getByTitle(tag.title)).toBeVisible();
+  expect(screen.getByText("High priority")).toBeVisible();
   expect(screen.getByTitle("Chris")).toHaveTextContent("+1");
   expect(screen.getByText("Alex \"A\"")).toBeVisible();
   const progress = screen.getByRole("progressbar", { name: "Checklist" });

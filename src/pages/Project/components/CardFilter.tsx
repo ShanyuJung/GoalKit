@@ -1,4 +1,6 @@
 import { TextField } from "../../../components/Controls";
+import type { CardPriority } from "../../../types";
+import { PrioritySelect } from "./Priority";
 import { useRef, useState } from "react";
 import styled from "styled-components";
 import { useOnClickOutside } from "../../../utils/hooks";
@@ -12,7 +14,7 @@ const Container = styled.div`
   height: 40px;
 `;
 
-const Wrapper = styled.button<{ $isToggle: boolean; $keyword: string }>`
+const Wrapper = styled.button<{ $active: boolean }>`
   display: flex;
   align-items: center;
   justify-content: center;
@@ -22,7 +24,7 @@ const Wrapper = styled.button<{ $isToggle: boolean; $keyword: string }>`
   border: 1px solid var(--line);
   border-radius: var(--control-radius);
   background-color: ${(props) =>
-    props.$isToggle || props.$keyword ? "var(--tint)" : "var(--surface)"};
+    props.$active ? "var(--tint)" : "var(--surface)"};
 
   &:hover {
     background-color: var(--tint);
@@ -62,6 +64,14 @@ const DropdownChildrenWrapper = styled.div`
   background: var(--surface);
   border-radius: var(--card-radius);
   border: 1px solid var(--line);
+  @media (max-height: 500px) and (min-width: 520px) {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    width: min(480px, 100vw - 40px);
+    padding: 10px 14px;
+    gap: 6px 12px;
+    > div:first-child, > div:last-child { grid-column: 1 / -1; }
+  }
 `;
 
 const DropdownTitle = styled.div`
@@ -121,12 +131,15 @@ const DropdownInput = styled(TextField)`
 interface Props {
   keyword: string;
   setKeyword: (keyword: string) => void;
+  priority: CardPriority | "all";
+  setPriority: (value: CardPriority | "all") => void;
 }
 
-const CardFilter: React.FC<Props> = ({ keyword, setKeyword }) => {
+const CardFilter: React.FC<Props> = ({ keyword, setKeyword, priority, setPriority }) => {
   const [isToggle, setIsToggle] = useState<boolean>(false);
   const ref = useRef(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
+  const active = !!keyword || priority !== "all";
 
   useOnClickOutside(ref, () => setIsToggle(false));
 
@@ -157,6 +170,7 @@ const CardFilter: React.FC<Props> = ({ keyword, setKeyword }) => {
           )}
         </DropdownInputWrapper>
 
+        <PrioritySelect filter value={priority} onChange={setPriority} />
         <WarningText>
           Clear the filter to drag cards again.
         </WarningText>
@@ -172,8 +186,7 @@ const CardFilter: React.FC<Props> = ({ keyword, setKeyword }) => {
         ref={triggerRef}
         aria-label="Filter Criteria"
         aria-expanded={isToggle}
-        $isToggle={isToggle}
-        $keyword={keyword}
+        $active={isToggle || active}
         onClick={() => {
           setIsToggle((prevToggle) => !prevToggle);
         }}
@@ -181,9 +194,10 @@ const CardFilter: React.FC<Props> = ({ keyword, setKeyword }) => {
         <FilterIcon />
         <FilterTitle>Filter</FilterTitle>
       </Wrapper>
-      {keyword && !isToggle && (
+      {active && !isToggle && (
         <IconButton aria-label="Clear filter" onClick={() => {
           setKeyword("");
+          setPriority("all");
           triggerRef.current?.focus();
         }}>
           <CloseIcon />
