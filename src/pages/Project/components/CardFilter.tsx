@@ -22,7 +22,7 @@ const Wrapper = styled.button<{ $isToggle: boolean; $keyword: string }>`
   border: 1px solid var(--line);
   border-radius: var(--control-radius);
   background-color: ${(props) =>
-    props.$isToggle || props.$keyword ? "var(--tint)" : "transparent"};
+    props.$isToggle || props.$keyword ? "var(--tint)" : "var(--surface)"};
 
   &:hover {
     background-color: var(--tint);
@@ -41,7 +41,7 @@ const FilterTitle = styled.span`
   font-weight: 600;
   margin: 0px 5px;
 
-  @media (max-width: 808px) {
+  @media (max-width: 370px) {
     display: none;
   }
 `;
@@ -179,7 +179,7 @@ const CardFilter: React.FC<Props> = ({ keyword, setKeyword }) => {
         }}
       >
         <FilterIcon />
-        <FilterTitle>Filter Criteria</FilterTitle>
+        <FilterTitle>Filter</FilterTitle>
       </Wrapper>
       {keyword && !isToggle && (
         <IconButton aria-label="Clear filter" onClick={() => {

@@ -15,7 +15,7 @@ const TextArea = styled.textarea<{ isFocused: boolean }>`
   cursor: pointer;
   font-family: inherit;
   padding: 8px;
-  &::placeholder { color: var(--muted); }
+  &::placeholder { color: var(--muted); font-weight: 600; }
   font-size: var(--text-body);
   line-height: 20px;
   background-color: ${(props) => (props.isFocused ? "var(--surface)" : "transparent")};
@@ -24,7 +24,8 @@ const TextArea = styled.textarea<{ isFocused: boolean }>`
   overflow: hidden;
 
   &:hover {
-    background-color: ${(props) => (props.isFocused ? "var(--surface)" : "var(--line)")};
+    background-color: var(--surface);
+    border-color: var(--edge);
   }
 `;
 

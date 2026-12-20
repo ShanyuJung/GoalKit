@@ -6,7 +6,7 @@ import { showAlert } from "../../../utils/showAlert";
 import closeIcon from "../../../assets/close-svgrepo-com.svg?react";
 
 const Wrapper = styled.div`
-  width: 230px;
+  width: clamp(210px, 20vw, 280px);
   flex-shrink: 0;
   margin: 0px 10px;
   height: fit-content;
@@ -18,17 +18,17 @@ const TextArea = styled.textarea<{ isFocused: boolean }>`
   cursor: pointer;
   font-family: inherit;
   padding: 8px;
-  &::placeholder { color: var(--muted); }
+  &::placeholder { color: var(--muted); font-weight: 600; }
   font-size: var(--text-body);
   line-height: 20px;
   height: ${(props) => (props.isFocused ? "" : "44px")};
-  background-color: ${(props) => (props.isFocused ? "var(--surface)" : "var(--panel)")};
+  background-color: ${(props) => (props.isFocused ? "var(--surface)" : "color-mix(in srgb, var(--surface) 60%, transparent)")};
   border-radius: var(--control-radius);
-  border-color: ${(props) => (props.isFocused ? "var(--ink)" : "transparent")};
+  border: 1px ${props => props.isFocused ? "solid var(--ink)" : "dashed var(--edge)"};
   overflow: hidden;
 
   &:hover {
-    background-color: ${(props) => (props.isFocused ? "var(--surface)" : "var(--line)")};
+    background-color: var(--surface);
   }
 `;
 
