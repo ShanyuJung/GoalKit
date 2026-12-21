@@ -42,6 +42,15 @@ test("an explicit title edit starts one transaction", async () => {
   expect(updateDoc).not.toHaveBeenCalled();
 });
 
+test("舊卡片預設未設定優先級，主動選取後才進行交易", async () => {
+  render(card("Launch"));
+  const priority = screen.getByRole("combobox", { name: "Priority" });
+  expect(priority).toHaveValue("none");
+  expect(runTransaction).not.toHaveBeenCalled();
+  await act(async () => { fireEvent.change(priority, { target: { value: "high" } }); });
+  expect(runTransaction).toHaveBeenCalledTimes(1);
+});
+
 test("未排程卡片可以從標題列完成，切換編輯區不會寫入", async () => {
   render(card("Launch"));
   const button = (name: string) => screen.getByRole("button", { name });

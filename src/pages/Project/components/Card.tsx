@@ -1,175 +1,233 @@
-import { useNavigate, useParams } from "react-router";
 import styled from "styled-components";
 import { CardIcon } from "../../../components/CardIcon";
 import { CardInterface, MemberInterface } from "../../../types";
 import { useCurrentTime } from "../../../utils/useCurrentTime";
+import { PriorityBadge } from "./Priority";
 
-interface IsDraggingProps {
-  $stripe?: string;
-  $isDragging: boolean;
-  $draggingUser: string;
-}
-
-const Container = styled.div<IsDraggingProps>`
+const Container = styled.div<{ $complete: boolean }>`
   position: relative;
-  z-index: 9;
-  width: 100%;
   display: grid;
-  gap: 8px;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
   margin: 12px 0;
-  background-color: var(--surface);
-  border-radius: 10px;
   padding: 16px;
-  @media (max-height: 500px) and (orientation: landscape) {
-    min-height: 0;
-    margin: 4px 0;
-    padding: 6px 12px;
-  }
-  font-size: 16px;
-  font-weight: 400;
-  line-height: 20px;
+  border-radius: var(--card-radius);
+  background: ${p => p.$complete ? "color-mix(in srgb, var(--surface) 74%, var(--panel))" : "var(--surface)"};
+  color: var(--muted);
+  font-size: var(--text-small);
+  line-height: 1.45;
   box-shadow: var(--shadow);
   border: 1px solid var(--line);
-  &:hover { border-color: var(--edge); }
-  &::after {
-    content: "";
-    position: absolute;
-    inset: -1px;
-    border-radius: inherit;
-    border-left: 4px solid ${p => p.$stripe ?? "transparent"};
-    pointer-events: none;
+  cursor: inherit;
+  &:hover { border-color: var(--accent); }
+  [data-is-dragging="true"] > & {
+    cursor: grabbing;
+    outline: 2px solid var(--accent);
+    box-shadow: 0 14px 32px #091b3240;
   }
-  outline: ${(props) => (props.$isDragging ? "2px solid blue" : "none")};
-
-  &::before {
-    content: ${(props) =>
-      props.$draggingUser ? `"${props.$draggingUser}"` : ""};
-    position: absolute;
-    z-index: 10;
-    background-color: #3498db;
-    padding: 0px 5px;
-    border-radius: 5px;
-    bottom: -10px;
-    right: 10px;
+  @media (max-height: 500px) and (orientation: landscape) {
+    margin: 4px 0;
+    padding: 6px 12px;
+    gap: 4px;
   }
 `;
 
 const Row = styled.div`
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
   min-width: 0;
-  color: var(--muted);
-  font-size: var(--text-small);
   &:empty { display: none; }
   svg { flex: none; }
 `;
 
-const Title = styled.div`
+const Title = styled.div<{ $complete: boolean }>`
   flex: 1;
-  color: var(--ink);
-  font: 600 var(--text-title)/1.45 system-ui, "Microsoft JhengHei", sans-serif;
+  color: ${p => p.$complete ? "var(--muted)" : "var(--ink)"};
+  text-decoration: ${p => p.$complete ? "line-through" : "none"};
+  font: 650 var(--text-title)/1.45 system-ui, "Microsoft JhengHei", sans-serif;
   overflow-wrap: anywhere;
 `;
 
-const Owners = styled.div`
-  display: flex;
-  padding-right: 5px;
-  &:empty { display: none; }
+const Check = styled.span`
+  color: var(--on-accent);
+  background: var(--accent);
+  display: grid;
+  padding: 2px;
+  border-radius: var(--control-radius);
 `;
 
-const Avatar = styled.div<{ $photo?: string }>`
+const Owners = styled(Row)`
+  flex: none;
+  gap: 0;
+  padding-right: 5px;
+`;
+
+const Avatar = styled.span<{ $photo?: string }>`
   display: grid;
   place-items: center;
-  width: 26px;
-  height: 26px;
+  min-width: 28px;
+  height: 28px;
+  padding-inline: 4px;
   border-radius: 50%;
   background: var(--tint) center / cover;
   background-image: ${p => p.$photo ? `url("${p.$photo}")` : "none"};
   color: var(--accent);
-  font-weight: 600;
+  font-weight: 650;
   margin-right: -5px;
   outline: 2px solid var(--surface);
+  html[data-style="pixel"] & { border-radius: 2px; }
 `;
 
-const Tag = styled.span<{ $color: string }>`
-  min-width: 0;
+const Tags = styled(Row)`
+  flex-wrap: wrap;
+`;
+
+const Tag = styled.span`
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  color: color-mix(in srgb, ${p => p.$color} 38%, var(--ink));
+  border-radius: var(--control-radius);
+  background: color-mix(in srgb, var(--tag) 20%, var(--surface));
+  color: var(--ink);
   font-weight: 600;
+  font-size: 12px;
+  padding: 3px 9px;
+  &::before {
+    content: "";
+    display: inline-block;
+    width: 8px;
+    height: 8px;
+    margin-right: 6px;
+    border-radius: inherit;
+    background: var(--tag);
+    box-shadow: inset 0 0 0 1px #17273320;
+  }
 `;
 
 const Details = styled(Row)`
   flex-wrap: wrap;
-  gap: 4px 8px;
+  gap: 8px;
+  border-top: 1px solid color-mix(in srgb, var(--line) 65%, transparent);
+  padding-top: 10px;
+  @media (max-height: 500px) and (orientation: landscape) {
+    border: 0;
+    padding: 0;
+  }
+`;
+
+const Dates = styled(Row)<{ $late: boolean; $soon: boolean }>`
+  flex-wrap: wrap;
+  color: ${p => p.$late ? "var(--error)" : p.$soon ? "var(--apricot)" : "var(--muted)"};
+  strong {
+    background: color-mix(in srgb, currentColor 8%, transparent);
+    padding: 2px 6px;
+    border-radius: var(--control-radius);
+    font-size: 12px;
+  }
 `;
 
 const Summary = styled(Row)`
   margin-left: auto;
-  gap: 5px;
+  font-variant-numeric: tabular-nums;
+`;
+
+const Track = styled.span`
+  background: color-mix(in srgb, var(--ink) 18%, var(--surface));
+  border-radius: var(--control-radius);
+  overflow: hidden;
+  width: 50px;
+  height: 6px;
+  span { display: block; height: 100%; background: var(--accent); }
+  html[data-style="pixel"] & { mask: repeating-linear-gradient(90deg, black 0 8px, transparent 8px 10px); }
+`;
+
+const Moving = styled.span`
+  position: absolute;
+  bottom: -10px;
+  right: 10px;
+  max-width: 90%;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  background: var(--accent);
+  color: var(--on-accent);
+  padding: 2px 8px;
+  border-radius: var(--control-radius);
 `;
 
 interface Props {
   cardInfo: CardInterface;
+  commentCount?: number;
   tags?: { id: string; colorCode: string; title: string }[];
   members: MemberInterface[];
   draggingCards: { cardID: string; displayName: string }[] | undefined;
 }
 
-const Card: React.FC<Props> = ({ cardInfo, tags, members, draggingCards }) => {
+const Card: React.FC<Props> = ({ cardInfo, tags, members, draggingCards, commentCount }) => {
   const { time, complete, todo = [] } = cardInfo;
   const now = useCurrentTime();
   const selected = tags?.filter(tag => cardInfo.tagsIDs?.includes(tag.id)) ?? [];
   const owners = cardInfo.owner?.flatMap(id => members.find(member => member.uid === id) ?? []) ?? [];
   const done = todo.filter(item => item.isDone).length;
   const dragging = draggingCards?.find(card => card.cardID === cardInfo.id);
-  const navigate = useNavigate();
-  const { workspaceID, projectID } = useParams();
 
   const date = (value: number) => {
     const day = new Date(value);
     return `${day.getMonth() + 1}/${day.getDate()}`;
   };
 
+  const deadline = time?.deadline;
+  const late = !complete && deadline !== undefined && deadline < now;
+  const soon = !complete && !late && deadline !== undefined && deadline - now <= 24 * 60 * 60 * 1000;
+
   return (
-    <Container
-      $stripe={selected[0]?.colorCode}
-      $isDragging={Boolean(dragging)}
-      $draggingUser={dragging?.displayName ?? ""}
-      onClick={() => {
-        navigate(
-          `/workspace/${workspaceID}/project/${projectID}/card/${cardInfo.id}`
-        );
-      }}
-    >
+    <Container $complete={!!complete}>
+      <Tags>
+        <PriorityBadge level={cardInfo.priority} />
+        {selected.map(tag => (
+          <Tag key={tag.id} style={{ "--tag": tag.colorCode } as React.CSSProperties} title={tag.title}>
+            {tag.title}
+          </Tag>
+        ))}
+      </Tags>
       <Row>
-        {complete && <span role="img" aria-label="Completed" style={{ color: "var(--accent)" }}><CardIcon name="check" /></span>}
-        <Title>{cardInfo.title}</Title>
+        {complete && <Check role="img" aria-label="Completed"><CardIcon name="check" /></Check>}
+        <Title $complete={!!complete}>{cardInfo.title}</Title>
         <Owners>
           {owners.slice(0, 2).map(owner => (
-            <Avatar key={owner.uid} $photo={owner.photoURL} title={owner.displayName}>
+            <Avatar key={owner.uid} $photo={owner.photoURL} title={owner.displayName} aria-label={owner.displayName}>
               {!owner.photoURL && owner.displayName.charAt(0)}
             </Avatar>
           ))}
-          {owners.length > 2 && <Avatar>+{owners.length - 2}</Avatar>}
+          {owners.length > 2 && <Avatar title={owners.slice(2).map(owner => owner.displayName).join(", ")}>+{owners.length - 2}</Avatar>}
         </Owners>
       </Row>
       <Details>
-        {selected.map(tag => <Tag key={tag.id} $color={tag.colorCode} title={tag.title}>{tag.title}</Tag>)}
-        {time?.start !== undefined && time.deadline !== undefined && (
-          <span style={{ color: complete ? "var(--accent)" : time.deadline < now ? "var(--error)" : undefined }}>
-            {selected.length > 0 && "· "}{date(time.start)} – {date(time.deadline)}
-          </span>
+        {deadline !== undefined && (
+          <Dates $late={late} $soon={soon} title={new Date(deadline).toLocaleString()}>
+            <CardIcon name="date" />
+            <span>{time?.start !== undefined && `${date(time.start)} – `}{date(deadline)}</span>
+            {(late || soon) && <strong>{late ? "Overdue" : "Due soon"}</strong>}
+          </Dates>
         )}
-        {(cardInfo.description || todo.length > 0) && (
+        {cardInfo.description && <Row role="img" aria-label="Has description"><CardIcon name="description" /></Row>}
+        {!!commentCount && (
+          <Row role="img" aria-label={`${commentCount} comment${commentCount === 1 ? "" : "s"}`}>
+            <CardIcon name="comment" />{commentCount}
+          </Row>
+        )}
+        {todo.length > 0 && (
           <Summary>
-            {cardInfo.description && <CardIcon name="description" />}
-            {todo.length > 0 && <><CardIcon name="todo" />{done}/{todo.length}</>}
+            <CardIcon name="todo" />
+            <span>{done}/{todo.length}</span>
+            <Track role="progressbar" aria-label="Checklist" aria-valuemin={0} aria-valuenow={done} aria-valuemax={todo.length}>
+              <span style={{ width: `${done / todo.length * 100}%` }} />
+            </Track>
           </Summary>
         )}
       </Details>
+      {dragging && <Moving>{dragging.displayName}</Moving>}
     </Container>
   );
 };

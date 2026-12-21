@@ -1,4 +1,5 @@
 const paths = {
+  tasks: "M2 2h11v2H4v12h12v-5h2v7H2zM6 8h2v2h2V8h2V6h2V4h2V2h2v4h-2v2h-2v2h-2v2h-2v2H8v-2H6z",
   workspace: "M1 2h7v2h3v1h8v13H1zm2 2v12h14V7H9V6H6V4zM5 9h10v2H5z",
   board: "M1 2h18v16H1zm2 2v12h14V4zm1 1h3v8H4zm5 0h2v5H9zm4 0h3v10h-3z",
   profile: "M7 1h6v1h1v1h1v5h-1v1h-1v1H7V9H6V8H5V3h1V2h1zm1 2v1H7v3h1v1h4V7h1V4h-1V3zM2 19v-5h2v-2h3v-1h6v1h3v2h2v5zm2-2h12v-2h-2v-1h-2v-1H8v1H6v1H4z",

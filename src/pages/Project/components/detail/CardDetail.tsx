@@ -1,4 +1,5 @@
 import { TextField } from "../../../../components/Controls";
+import StyleSelect from "../../../../components/layout/navbar/StyleSelect";
 import { useRef, useState } from "react";
 import { useParams } from "react-router";
 import { CardEdit, updateCard } from "../../updateCard";
@@ -9,7 +10,10 @@ import { useOnClickOutside } from "../../../../utils/hooks";
 import { CardIcon, IconButton } from "../../../../components/CardIcon";
 import { PixelCheckbox } from "./PixelCheckbox";
 import CardDetailSideBar from "./CardDetailSidebar";
+import { PrioritySelect } from "../Priority";
 import Todo from "./Todo";
+import Comments from "./Comments";
+import type { BoardComments } from "../../useBoardComments";
 import styled from "styled-components";
 import { v4 as uuidv4 } from "uuid";
 import { showAlert } from "../../../../utils/showAlert";
@@ -49,7 +53,7 @@ const Row = styled.div`
 
 const Menu = styled.div`
   position: relative;
-  margin-left: auto;
+  flex: none;
 `;
 
 const Delete = styled.button`
@@ -98,6 +102,8 @@ const ErrorText = styled.div`
 `;
 
 interface Props {
+  comments?: BoardComments;
+  userID?: string;
   listsArray: ListInterface[];
   tags?: { id: string; colorCode: string; title: string }[];
   members?: MemberInterface[];
@@ -108,6 +114,8 @@ interface Props {
 }
 
 const CardDetail: React.FC<Props> = ({
+  userID,
+  comments,
   listsArray,
   tags,
   members,
@@ -230,7 +238,7 @@ const CardDetail: React.FC<Props> = ({
     setActions(false);
     const result = await showAlert({
       titleText: "Confirm to delete selected card",
-      text: "You won't be able to revert this!",
+      text: "This card and its comments will be permanently deleted.",
       icon: "warning",
       showCancelButton: true,
       confirmButtonText: "Yes, delete it!",
@@ -252,6 +260,7 @@ const CardDetail: React.FC<Props> = ({
       <Header>
         <Row>
           <span style={{ color: "var(--apricot)" }}>■</span>{list?.title}
+          <StyleSelect compact />
           <Menu ref={menuRef} onKeyDown={event => {
             if (event.key === "Escape" && actions) {
               event.stopPropagation();
@@ -285,6 +294,8 @@ const CardDetail: React.FC<Props> = ({
           <Description onSubmit={updateDescriptionHandler} text={card.description ?? ""} />
           <Todo todo={card.todo ?? []} onAdd={addNewTodoHandler}
             onCheck={completeTodoHandler} onDelete={deleteTodoHandler} />
+          {projectID && comments && userID && <Comments key={card.id} projectID={projectID}
+            cardID={card.id} userID={userID} members={members ?? []} comments={comments} />}
         </Wrapper>
         <CardDetailSideBar
           owners={card.owner ?? []}
@@ -294,6 +305,7 @@ const CardDetail: React.FC<Props> = ({
           tagsIDs={card.tagsIDs}
           tags={tags}
         >
+          <PrioritySelect value={card.priority} onChange={priority => void saveCard(() => ({ priority }))} />
           <Time curStart={card.time?.start} curDeadline={card.time?.deadline}
             isComplete={!!card.complete} onSubmit={updateTimeHandler}
             isEdit={isEditDate} setIsEdit={setIsEditDate} />

@@ -3,11 +3,15 @@ import { MemberInterface } from "../../../types";
 
 const Wrapper = styled.div`
   display: flex;
-  gap: 4px;
+  margin-left: auto;
+  padding-left: 5px;
   align-items: center;
 `;
 const Badge = styled.span`
   display: inline-flex;
+  margin-left: -5px;
+  box-shadow: 0 0 0 2px var(--canvas);
+  html[data-style="pixel"] & { border-radius: 4px; }
   width: 30px;
   height: 30px;
   border-radius: 50%;

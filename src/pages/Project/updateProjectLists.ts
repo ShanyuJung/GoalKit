@@ -1,15 +1,33 @@
 import { doc, runTransaction } from "firebase/firestore";
 import { db } from "../../firebase";
-import type { ListInterface } from "../../types";
+import { applyBoardAction, type BoardAction } from "./boardActions";
 import { readBoard, writeBoard } from "./projectCards";
 
 export const updateProjectLists = (
   projectID: string,
-  edit: (lists: ListInterface[]) => ListInterface[]
+  action: BoardAction
 ) => {
   const projectRef = doc(db, "projects", projectID);
   return runTransaction(db, async transaction => {
     const current = await readBoard(transaction, projectRef);
-    writeBoard(transaction, projectRef, current, edit(current.project.lists));
+    const { lists, cardIds } = current.project;
+    const next = applyBoardAction(lists, action);
+    if (next !== lists && (action.type === "deleteList" || action.type === "deleteCard")) {
+      const listIndex = lists.findIndex(list => action.type === "deleteList"
+        ? list.id === action.listID : list.cards.some(card => card.id === action.cardID));
+      const removed = lists[listIndex].cards.flatMap((card, index) =>
+        action.type === "deleteList" || card.id === action.cardID ? [[card.id, index] as const] : []);
+      // Reading before deletion makes a concurrent post retry against the latest board.
+      const threads = await Promise.all(removed.map(([id]) => transaction.get(doc(projectRef, "threads", id))));
+      const existing = threads.filter(thread => thread.exists());
+      for (const thread of existing) transaction.delete(thread.ref);
+      if (!cardIds && existing.length) {
+        writeBoard(transaction, projectRef, current, next, {
+          legacyRemoval: { listIndex, cardIndices: Object.fromEntries(removed) },
+        });
+        return;
+      }
+    }
+    writeBoard(transaction, projectRef, current, next);
   });
 };

@@ -2,7 +2,7 @@ const {readFileSync} = require('node:fs');
 const {test, before, beforeEach, after} = require('node:test');
 const {deepStrictEqual} = require('node:assert/strict');
 const {initializeTestEnvironment, assertSucceeds, assertFails: assertPermissionDenied} = require('@firebase/rules-unit-testing');
-const {doc, collection, setDoc, getDoc, getDocs, updateDoc, deleteDoc, query, where, orderBy, limit, startAfter, arrayUnion, arrayRemove, serverTimestamp, runTransaction, writeBatch} = require('firebase/firestore');
+const {doc, collection, setDoc, getDoc, getDocs, updateDoc, deleteDoc, query, or, where, orderBy, limit, startAfter, arrayUnion, arrayRemove, serverTimestamp, runTransaction, writeBatch} = require('firebase/firestore');
 let env;
 let expectedDenials = 0;
 
@@ -50,6 +50,101 @@ after(async () => {
 });
 const dbFor = uid => env.authenticatedContext(uid, {email: `${uid}@example.test`}).firestore();
 
+const comment = (author, text = "Review this") => ({ author, text, time: serverTimestamp() });
+const thread = (id, entry) => ({ listIndex: 0, cardIndex: 0, changed: id, items: { [id]: entry } });
+const legacyList = {id:'list',title:'Todo',cards:[{id:'task',title:'Plan'}, {id:'other',title:'Ship'}]};
+
+test('card threads validate the parent, author, content, server time and single-entry changes', async () => {
+  const db = dbFor('member');
+  const board = doc(db,'projects/pa');
+  const ref = doc(board,'threads/task');
+  const first = thread('one', comment('member'));
+  await assertFails(setDoc(ref, first));
+  await updateDoc(board, {lists:[legacyList]});
+  for (const payload of [
+    {...first, commentCount:1}, {...first, cardIndex:1}, thread('one', comment('owner')),
+    thread('one', comment('member', '   ')), thread('one', comment('member','a'.repeat(1001))),
+    thread('one', {...comment('member'), time:new Date(1)}),
+    thread('one', {...comment('member'), extra:1}),
+    {...first, items:{one:comment('member'),two:comment('member')}},
+  ]) await assertFails(setDoc(ref, payload));
+  await assertSucceeds(setDoc(ref, first));
+  await assertFails(setDoc(ref, thread('one', comment('member','replacement'))));
+  const other = doc(dbFor('owner'),ref.path);
+  await assertFails(deleteDoc(other));
+  await assertSucceeds(updateDoc(other, {changed:'two','items.two':comment('owner')}));
+  await assertFails(deleteDoc(ref));
+  await assertFails(setDoc(other, {...thread('two', comment('owner')),changed:'one'}));
+  const saved = (await getDoc(ref)).data();
+  await assertFails(setDoc(other, {...saved,changed:'one',items:{two:saved.items.two}}));
+  await assertSucceeds(setDoc(ref, {...saved,changed:'one',items:{two:saved.items.two}}));
+  await assertSucceeds(deleteDoc(other));
+});
+
+test('threads require membership for bounded reads and writes, including after revocation', async () => {
+  const owner = dbFor('owner');
+  const board = doc(owner,'projects/pa');
+  await updateDoc(board, {lists:[legacyList]});
+  const ref = doc(board,'threads/task');
+  await setDoc(ref, thread('one', comment('owner')));
+  const member = dbFor('member');
+  await assertSucceeds(getDocs(query(collection(member,'projects/pa/threads'),limit(401))));
+  await assertFails(getDocs(collection(member,'projects/pa/threads')));
+  await assertFails(getDocs(query(collection(member,'projects/pa/threads'),limit(402))));
+  await updateDoc(doc(owner,'workspaces/a'),{members:['owner']});
+  for (const user of ['member','outsider']) {
+    const denied = doc(dbFor(user),ref.path);
+    await assertFails(getDoc(denied));
+    await assertFails(getDocs(query(denied.parent,limit(401))));
+    await assertFails(updateDoc(denied,{changed:'two','items.two':comment(user)}));
+    await assertFails(deleteDoc(denied));
+  }
+});
+
+test('removing a legacy card or its list permits cleanup of only the matching thread', async () => {
+  const member = dbFor('member');
+  const board = doc(member,'projects/pa');
+  const ref = doc(board,'threads/task');
+  const legacyRemoval = {listIndex:0,cardIndices:{task:0}};
+  const remove = lists => {
+    const batch = writeBatch(member);
+    batch.update(board,{lists,legacyRemoval});
+    batch.delete(ref);
+    return batch.commit();
+  };
+  for (const lists of [[], [{...legacyList,cards:legacyList.cards.slice(1)}]]) {
+    await updateDoc(board,{lists:[legacyList]});
+    await setDoc(doc(dbFor('owner'),ref.path),thread('one',comment('owner')));
+    await assertFails(remove([{...legacyList,cards:[legacyList.cards[0]]}]));
+    await assertSucceeds(remove(lists));
+    deepStrictEqual((await getDoc(ref)).exists(),false);
+  }
+});
+
+test('upgraded threads follow card IDs, enforce the cap and support atomic card cleanup', async () => {
+  const owner = dbFor('owner');
+  const board = doc(owner,'projects/pa');
+  const ref = doc(board,'threads/task');
+  const upgrade = writeBatch(owner);
+  upgrade.update(board,{lists:[],boardLists:['todo:To do'],cardIds:['task']});
+  upgrade.set(doc(board,'cards/task'),{id:'task',title:'Plan',listId:'todo',position:0});
+  await upgrade.commit();
+  await assertFails(setDoc(doc(board,'threads/missing'),thread('one',comment('owner'))));
+  await setDoc(ref,thread('one',comment('owner')));
+  await env.withSecurityRulesDisabled(async context => {
+    const items = Object.fromEntries(Array.from({length:50},(_,i)=>[String(i),comment('owner')]));
+    await updateDoc(doc(context.firestore(),ref.path),{items});
+  });
+  await assertFails(updateDoc(ref,{changed:'more','items.more':comment('owner')}));
+  const member = dbFor('member');
+  const batch = writeBatch(member);
+  batch.update(doc(member,board.path),{cardIds:[]});
+  batch.delete(doc(member,'projects/pa/cards/task'));
+  batch.delete(doc(member,ref.path));
+  await assertSucceeds(batch.commit());
+  await assertFails(setDoc(ref,thread('one',comment('owner'))));
+});
+
 test('card documents validate main fields, date ranges and every encoded list entry', async () => {
   const owner = dbFor('owner');
   const member = dbFor('member');
@@ -82,6 +177,27 @@ test('card documents validate main fields, date ranges and every encoded list en
   remove.update(doc(member, 'projects/validated'), {cardIds:[]});
   remove.delete(card);
   await assertSucceeds(remove.commit());
+});
+
+test('priority is optional, limited to four values and editable only by workspace members', async () => {
+  const owner = dbFor('owner');
+  const board = doc(owner, 'projects/priority');
+  await setDoc(board, {id:'priority', workspaceID:'a', title:'Board', lists:[], boardLists:[], cardIds:[]});
+  const path = 'projects/priority/cards/task';
+  const add = writeBatch(owner);
+  add.update(board, {boardLists:['todo:To do'], cardIds:['task']});
+  add.set(doc(owner, path), {id:'task', listId:'todo', position:0, title:'Task'});
+  await assertSucceeds(add.commit());
+  const card = doc(dbFor('member'), path);
+  for (const priority of ['low', 'medium', 'high', 'none']) {
+    await assertSucceeds(updateDoc(card, {priority}));
+  }
+  for (const priority of ['urgent', '', 3, null, ['low']]) {
+    await assertFails(updateDoc(card, {priority}));
+  }
+  await assertFails(updateDoc(doc(dbFor('outsider'), path), {priority:'high'}));
+  await updateDoc(doc(owner, 'workspaces/a'), {members:['owner']});
+  await assertFails(updateDoc(card, {priority:'low'}));
 });
 
 test('only the owner can atomically upgrade an existing board and failed validation preserves its cards', async () => {
@@ -123,6 +239,33 @@ test('unauthenticated users cannot read or write project data', async () => {
   const db=env.unauthenticatedContext().firestore();
   await assertFails(getDoc(doc(db,'workspaces/a')));
   await assertFails(updateDoc(doc(db,'projects/pa'),{lists:[]}));
+});
+test('personal task query reads matching assignments and stops working after removal', async () => {
+  const owner = dbFor('owner');
+  const board = doc(owner, 'projects/assigned');
+  await setDoc(board, {id:'assigned', workspaceID:'a', title:'Board', lists:[], boardLists:[], cardIds:[]});
+  const batch = writeBatch(owner);
+  batch.update(board, {boardLists:['work:Work'], cardIds:['mine','other']});
+  batch.set(doc(board, 'cards/mine'), {id:'mine', listId:'work', title:'Mine', position:0, owner:['owner','member']});
+  batch.set(doc(board, 'cards/other'), {id:'other', listId:'work', title:'Other', position:1, owner:['owner']});
+  await batch.commit();
+  const mine = query(collection(dbFor('member'), 'projects/assigned/cards'), where('owner','array-contains','member'));
+  const result = await assertSucceeds(getDocs(mine));
+  deepStrictEqual(result.docs.map(item => item.id), ['mine']);
+  await updateDoc(doc(owner,'workspaces/a'), {members:['owner']});
+  await assertFails(getDocs(mine));
+});
+test('Dashboard only returns owned or shared workspaces and excludes revoked membership', async () => {
+  const rooms = async uid => {
+    const snapshot = await assertSucceeds(getDocs(query(collection(dbFor(uid),'workspaces'),
+      or(where('owner','==',uid), where('members','array-contains',uid)))));
+    return snapshot.docs.map(item => item.id);
+  };
+  deepStrictEqual(await rooms('owner'), ['a']);
+  deepStrictEqual(await rooms('member'), ['a']);
+  deepStrictEqual(await rooms('outsider'), ['b']);
+  await updateDoc(doc(dbFor('owner'),'workspaces/a'), {members: ['owner']});
+  deepStrictEqual(await rooms('member'), []);
 });
 test('both original dashboard queries work; unfiltered workspace scans fail', async () => {
   const db=dbFor('owner');

@@ -1,24 +1,25 @@
 import { Link } from "react-router";
 import styled, { keyframes } from "styled-components";
 import { useAuth } from "../../contexts/AuthContext";
+import ExampleBoard from "./ExampleBoard";
 
 const revealLine = keyframes`
   from { opacity: 0; transform: translateY(0.25em); }
 `;
 
-const Hero = styled.main`
-  max-width: 1360px;
+const Hero = styled.section`
+  max-width: 1480px;
   margin: auto;
-  min-height: calc(100dvh - 70px);
+  min-height: min(760px, calc(100dvh - 70px));
   display: grid;
-  grid-template-columns: 4fr 5fr;
+  grid-template-columns: minmax(0, 4fr) minmax(0, 6fr);
   align-items: center;
-  gap: 6%;
-  padding: 56px 5%;
+  gap: 4%;
+  padding: 48px 5%;
 
   h1 {
     margin: 0;
-    font-size: clamp(44px, 5.2vw, 80px);
+    font-size: clamp(38px, 4.45vw, 68px);
     line-height: 1.08;
     letter-spacing: -0.055em;
     span { display: block; width: fit-content; }
@@ -58,7 +59,8 @@ const Hero = styled.main`
     display: inline-flex;
     gap: 12px;
     padding: 16px 24px;
-    border-radius: 12px;
+    border-radius: var(--card-radius);
+    html[data-style="pixel"] & { box-shadow: var(--shadow); }
     color: var(--on-accent);
     background: var(--accent);
     font-weight: 600;
@@ -68,121 +70,119 @@ const Hero = styled.main`
 
   @media (max-width: 920px) {
     grid-template-columns: 1fr;
-    gap: 40px;
-    padding: 44px 5%;
+    gap: 28px;
+    padding: 32px 4%;
+    h1 { font-size: clamp(35px, 10vw, 64px); }
     text-align: center;
     h1 span { margin-inline: auto; }
     p { margin: 16px auto 24px; font-size: 16px; }
   }
+  @media (max-width: 920px) and (max-height: 500px) and (orientation: landscape) {
+    padding-block: 16px;
+    h1 { font-size: clamp(32px, 5vw, 44px); }
+    p { margin: 12px auto 16px; line-height: 1.45; }
+    a { padding-block: 12px; }
+  }
 `;
 
-const dropCard = keyframes`
-  0% {
-    opacity: 0;
-    transform: translate(3cqw, -34cqw) rotate(8deg);
-    animation-timing-function: ease-in;
-  }
-  20% { opacity: 1; }
-  40%, 68%, 88% {
-    transform: translateY(0) rotate(0);
-    animation-timing-function: ease-out;
-  }
-  54%, 78%, 94% {
-    animation-timing-function: ease-in;
-  }
-  54% { transform: translateY(-7cqw) rotate(-5deg); }
-  78% { transform: translateY(-3.4cqw) rotate(2deg); }
-  94% { transform: translateY(-1.2cqw) rotate(-1deg); }
-  100% { transform: translateY(0) rotate(0); }
-`;
-
-const Example = styled.figure`
-  margin: 0 auto;
-  width: 100%;
-  max-width: 660px;
-  padding: 14% 5%;
-  border-radius: 28px;
-  background: radial-gradient(var(--edge) 1px, transparent 1px) 0 0 / 18px 18px, var(--tint);
-  text-align: left;
-  container-type: inline-size;
-
-  section {
-    background: var(--surface);
-    box-shadow: 0 18px 38px #10293529;
-    border-radius: 3cqw;
-    padding: 4cqw;
-    font-size: 4cqw;
-    font-weight: 600;
-  }
-  article {
+const Guide = styled.section`
+  margin: auto;
+  max-width: 1330px;
+  width: 90%;
+  padding: 42px 0 80px;
+  border-top: 1px solid var(--line);
+  h2 { font-size: clamp(24px, 3vw, 36px); letter-spacing: -0.035em; margin: 0 0 28px; }
+  ol {
+    list-style: none;
     display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 2cqw;
-    margin-top: 4cqw;
-    font-size: 2.6cqw;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 24px;
+    padding: 0;
+    margin: 0;
   }
-  div {
-    padding: 2cqw;
-    background: var(--canvas);
-    border-radius: 2cqw;
-    min-height: 46cqw;
-  }
-  small {
-    display: block;
-    margin-top: 2cqw;
-    background: var(--surface);
-    padding: 2cqw;
-    border-radius: 1.5cqw;
-    box-shadow: 0 2px 4px #18234114;
-    font-size: 2.5cqw;
-    @media (hover: hover) {
-      &:hover { box-shadow: 0 6px 14px #10293538, 0 0 0 1px var(--accent); }
-      @media (prefers-reduced-motion: no-preference) {
-        transition: transform 180ms ease-out, box-shadow 180ms ease-out;
-        &:hover { transform: translateY(-0.8cqw); }
-      }
-    }
-    &::before {
-      content: "";
-      display: block;
-      width: 8cqw;
-      height: 1.2cqw;
-      margin-bottom: 2cqw;
-      border-radius: 1cqw;
-      background: #f8b558;
-    }
-  }
-  div:nth-child(2) small {
-    @media (prefers-reduced-motion: no-preference) {
-      animation: ${dropCard} 1350ms 180ms backwards;
-    }
-    border: 0.3cqw solid var(--accent);
-    &::before { background: var(--purple); }
-  }
-  div:last-child small::before { background: #38bb99; }
+  h3 { font-size: 19px; margin: 18px 0 8px; }
+  p { font-size: 16px; line-height: 1.6; margin: 0; color: var(--muted); }
+  @media (max-width: 760px) { ol { grid-template-columns: 1fr; gap: 32px; } }
 `;
+
+const Preview = styled.div`
+  display: grid;
+  place-content: center;
+  background: var(--panel);
+  border-radius: var(--panel-radius);
+  height: 142px;
+  padding: 16px;
+  font-size: 14px;
+  > div {
+    display: grid;
+    align-items: center;
+    width: min(240px, 26vw);
+    border-radius: var(--card-radius);
+    background: var(--surface);
+    border: 1px solid var(--line);
+    padding: 14px;
+    box-shadow: var(--shadow);
+    gap: 10px;
+  }
+  span { display: flex; align-items: center; gap: 8px; }
+  b { background: var(--tint); color: var(--accent); padding: 4px 9px; border-radius: 50%; }
+  i { display: block; height: 9px; border-radius: var(--control-radius); background: var(--accent); }
+  li:nth-child(2) & { background: color-mix(in srgb, var(--apricot) 13%, var(--canvas)); }
+  li:last-child & { background: color-mix(in srgb, var(--purple) 14%, var(--canvas)); }
+  @media (max-width: 760px) { > div { width: min(240px, 76vw); } }
+`;
+
+function LaunchGuide() {
+  return (
+    <Guide aria-labelledby="example-guide">
+      <h2 id="example-guide">How a team ships a website</h2>
+      <ol>
+        <li>
+          <Preview aria-hidden="true">
+            <div><strong>Design the pricing page</strong><span><b>A</b>Alex · Design</span></div>
+          </Preview>
+          <h3>Assign the work</h3>
+          <p>Alex owns the pricing page. Mia reviews the copy. Open a card to see who’s responsible.</p>
+        </li>
+        <li>
+          <Preview aria-hidden="true">
+            <div><strong>2 of 3 complete</strong><i style={{ background: "linear-gradient(to right, var(--accent) 67%, var(--panel) 67%)" }} /></div>
+          </Preview>
+          <h3>Track what’s finished</h3>
+          <p>When Alex checks off the design, the board updates. Moving a card on its own won’t change the count.</p>
+        </li>
+        <li>
+          <Preview aria-hidden="true">
+            <div>
+              <strong>Launch week</strong>
+              <i style={{ width: "42%", background: "var(--purple)" }} />
+              <i style={{ width: "50%", marginLeft: "26%" }} />
+              <i style={{ width: "34%", marginLeft: "66%", background: "var(--apricot)" }} />
+            </div>
+          </Preview>
+          <h3>Plan the handoff</h3>
+          <p>Set dates on the cards. The Gantt chart shows when the design and copy reviews overlap before launch.</p>
+        </li>
+      </ol>
+    </Guide>
+  );
+}
 
 export default function Home() {
   const { currentUser } = useAuth();
   return (
-    <Hero>
-      <div>
-        <h1><span>One board.</span><span>One team.</span></h1>
-        <p>Plan projects, assign tasks and track progress together, from the first idea to the final checkmark.</p>
-        <Link to={currentUser ? "/dashboard" : "/login"}>
-          {currentUser ? "Back to Dashboard" : "Get Started"}<span aria-hidden="true"> →</span>
-        </Link>
-      </div>
-      <Example aria-label="Example project board">
-        <section>
-          Website launch
-          <article>
-            <div>To do<small>Review copy</small><small>Plan launch</small></div>
-            <div>In progress<small>Design the pricing page</small></div>
-            <div>Done<small>Pick colors</small><small>Update logo</small></div>
-          </article>
-        </section>
-      </Example>
-    </Hero>
+    <main>
+      <Hero>
+        <div>
+          <h1><span>Assign tasks.</span><span>See progress.</span></h1>
+          <p>Plan projects, assign tasks and track deadlines on one shared board. Try it with a website launch.</p>
+          <Link to={currentUser ? "/dashboard" : "/login"}>
+            {currentUser ? "Back to Dashboard" : "Get Started"}<span aria-hidden="true"> →</span>
+          </Link>
+        </div>
+        <ExampleBoard />
+      </Hero>
+      <LaunchGuide />
+    </main>
   );
 }

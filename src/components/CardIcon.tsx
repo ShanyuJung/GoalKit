@@ -2,6 +2,7 @@ import styled from "styled-components";
 
 // 以 16 × 16 的整數座標繪製，避免圖示邊緣模糊。
 const paths = {
+  comment: "M1 1h14v11H8l-5 4v-4H1zm2 2v7h2v2l2-2h6V3zM5 5h6v1H5zm0 2h4v1H5z",
   description: "M1 2h14v2H1zm0 5h11v2H1zm0 5h8v2H1z",
   todo: "M2 1h8v2H3v10h10V9h2v5h-1v1H2v-1H1V2h1z M5 7h2v1h1V7h2V5h2V3h3v2h-2v2h-2v2H9v2H7V9H5z",
   check: "M1 7h3v2h2V8h2V6h2V4h2V2h3v3h-2v2h-2v2H9v2H7v2H5v-2H3V9H1z",

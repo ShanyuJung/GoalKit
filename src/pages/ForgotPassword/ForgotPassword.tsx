@@ -1,66 +1,39 @@
-import { useRef, useState } from "react";
+import { useRef, useState, type FormEvent } from "react";
 import { useAuth } from "../../contexts/AuthContext";
+import AuthPage from "../../components/input/AuthPage";
 import AuthInput from "../../components/input/AuthInput";
-import { LoginRoute } from "../../components/route/PrivateRoute";
+import { Form, SubmitButton, StyledLink, Text } from "../../components/input/AuthStyles";
 
-import {
-  Wrapper, Card, CardTitle, Form, SubmitButton, StyledLink, Text, ErrorMessageWrapper,
-} from "../../components/input/AuthStyles";
-
-const ForgotPassword = () => {
+export default function ForgotPassword() {
   const emailRef = useRef<HTMLInputElement>(null);
   const { resetPassword } = useAuth();
-  const [isLoading, setIsLoading] = useState<boolean>(false);
-  const [errorMessage, setErrorMessage] = useState<string>("");
-  const [message, setMessage] = useState<string>("");
+  const [status, setStatus] = useState<"idle" | "loading" | "sent" | "error">("idle");
+  const loading = status === "loading";
 
-  const submitHandler = async (event: React.SyntheticEvent) => {
+  const submit = async (event: FormEvent) => {
     event.preventDefault();
-    if (isLoading) return;
-
-    const email = emailRef.current?.value || "";
-
+    if (loading) return;
+    setStatus("loading");
     try {
-      setErrorMessage("");
-      setMessage("");
-      setIsLoading(true);
-      await resetPassword(email);
-      setMessage("Please, check your inbox for password reset letter.");
+      await resetPassword(emailRef.current!.value.trim());
+      setStatus("sent");
     } catch {
-      setErrorMessage("Failed to reset password.");
+      setStatus("error");
+      emailRef.current?.focus();
     }
-    setIsLoading(false);
   };
 
   return (
-    <LoginRoute>
-      <Wrapper>
-        <Card>
-          <CardTitle>Reset password</CardTitle>
-          {message || errorMessage ? null : (
-            <div>Enter your email to receive a reset link.</div>
-          )}
-          {message !== "" && <div role="status">{message}</div>}
-          {errorMessage !== "" && (
-            <ErrorMessageWrapper>{errorMessage}</ErrorMessageWrapper>
-          )}
-          <Form onSubmit={submitHandler}>
-            <AuthInput labelText="Email" type="email" ref={emailRef} />
-            <SubmitButton disabled={isLoading}>Send reset email</SubmitButton>
-          </Form>
-          <StyledLink to="/login">
-            Back to Login
-          </StyledLink>
-          <Text>
-            {"Don't have an account? "}
-            <StyledLink to="/signup">
-              Signup
-            </StyledLink>
-          </Text>
-        </Card>
-      </Wrapper>
-    </LoginRoute>
+    <AuthPage title="Reset password" intro="Enter your email to receive a reset link.">
+      <Form onSubmit={submit} aria-busy={loading}>
+        <AuthInput labelText="Email" type="email" autoComplete="email" ref={emailRef}
+          readOnly={loading} onChange={() => setStatus("idle")}
+          error={status === "error" ? "Could not send the link. Check your email and try again." : ""} />
+        {status === "sent" && <div role="status">Check your inbox and spam folder for a reset link.</div>}
+        <SubmitButton aria-disabled={loading}>{loading ? "Sending…" : "Send reset email"}</SubmitButton>
+      </Form>
+      <StyledLink to="/login">Back to Login</StyledLink>
+      <Text>New to GoalKit? <StyledLink to="/signup">Signup</StyledLink></Text>
+    </AuthPage>
   );
-};
-
-export default ForgotPassword;
+}
