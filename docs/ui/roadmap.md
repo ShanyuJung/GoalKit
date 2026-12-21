@@ -1,6 +1,6 @@
 # GoalKit UI 改版待辦
 
-規劃於 2026-12-17，最後核對於 2026-12-22。**#89 至 #100 共 12 支 PR 已依序合入 `develop`。** P0 至 P3、最近瀏覽、個人任務摘要、自訂工作區封面及卡片優先級已完成整合驗收。卡片留言數已在本機完成，尚未送出 PR。
+規劃於 2026-12-17，最後核對於 2026-12-22。**P0 至 P3 與五項後續功能均已完成實作與本機驗收。** 本輪涵蓋 #89 至 #101，卡片留言數由 [#101](https://github.com/ShanyuJung/GoalKit/pull/101) 整合至 `develop`。正式發布與上線驗收另列於文末。
 
 功能勾選代表已實作並通過本機驗證。下表列出 rebase 後的對應提交，合併與正式部署進度見[整合與發布](#整合與發布)。
 
@@ -19,7 +19,7 @@
 | 個人任務摘要 | [#98](https://github.com/ShanyuJung/GoalKit/pull/98) `c274121`、`84bd95a` | [跨工作區任務與權限驗收](tasks/README.md)、個人資料編輯後的焦點還原 |
 | 自訂工作區封面 | [#99](https://github.com/ShanyuJung/GoalKit/pull/99) `568fa87` | [三款圖案與帳號切換驗收](covers/README.md) |
 | 卡片優先級 | [#100](https://github.com/ShanyuJung/GoalKit/pull/100) `553e4e1` | [卡片標示、組合篩選與跨欄驗收](priority/README.md) |
-| 卡片留言數 | 本機分支 `codex/card-comments` | [留言計數、雙帳號同步與刪除驗收](comments/README.md) |
+| 卡片留言數 | [#101](https://github.com/ShanyuJung/GoalKit/pull/101) `37627c9`、`9f79af0` | [留言計數、雙帳號同步與刪除驗收](comments/README.md) |
 
 ## 跨頁驗收結果
 
@@ -75,7 +75,7 @@
 
 ## 後續功能與成本評估
 
-五項功能均已完成本機驗收。前四項已整合至 `develop`，卡片留言數另列於發布清單。
+下列五項功能的驗收範圍與 Firebase 讀寫成本分別列於各項紀錄及下表。
 
 - [x] **最近瀏覽**　Dashboard 依帳號顯示本機最近三筆工作區或看板。只儲存 ID，以伺服器確認的清單取得目前名稱、移除失效捷徑。已有清除、帳號切換、撤權、重試和三款風格的[畫面與測試紀錄](recent/README.md)。
 - [x] **個人任務摘要**　從 Dashboard 的 My tasks 選取跨工作區看板，查看指派給本人、當地今日到期且未完成、已勾選完成三種清單，支援直接開啟卡片與單獨重試失敗看板。已驗證跨日、缺少期限、多人指派、部分讀取失敗及撤權，詳見[畫面與測試紀錄](tasks/README.md)。
@@ -105,5 +105,10 @@
 - [x] **PR**　#89 至 #100 依序合入 `develop`。每次合併後以最新的 `develop` 為基準整理下一支分支，逐一核對差異、GitHub 審查狀態及 Vercel 預覽結果。
 - [x] **整合驗收**　合併後的 `develop`（`99b9536`）依[專案驗證步驟](../../README.md#驗證)通過 `npm run check:push`（含 125 項單元測試）、22 項 Firestore 規則測試與 25 項 Chrome 測試。
 - [x] **卡片留言數本機驗收**　分支以 `99b9536` 為基準，`a56c25e` 通過 `npm run check:push`（含 129 項單元測試）、26 項 Firestore 規則測試與 27 項 Chrome 測試，涵蓋雙帳號同時送出、作者刪除權限與清單刪除後的留言清理。
-- [ ] **卡片留言數整合**　向 `develop` 送出 PR，審查通過並合併後再跑整合測試。
-- [ ] **正式部署**　另由 `develop` 向 `main` 發 PR。依發布範圍核對[卡片優先級](../git-flow-and-spark-recovery.md#卡片優先級發布順序)與[卡片留言](../git-flow-and-spark-recovery.md#卡片留言發布順序)的規則，先發布 Firestore 規則，再發布前端。部署後於正式站確認帳號、看板、圖表與工作區流程並記錄結果。
+- [x] **卡片留言數 PR**　[#101](https://github.com/ShanyuJung/GoalKit/pull/101) 以 `develop` 為目標。合併後核對檔案與通過檢查的版本一致，並重跑單元、規則與瀏覽器測試。
+
+### 正式發布與上線驗收
+
+- [ ] **發布 PR**　由 `develop` 向 `main` 發 PR，核對 Vercel 正式分支與環境變數，確認合併是否會觸發自動部署。
+- [ ] **正式部署**　暫停編輯，依[卡片優先級](../git-flow-and-spark-recovery.md#卡片優先級發布順序)與[卡片留言](../git-flow-and-spark-recovery.md#卡片留言發布順序)的發布順序，先發布 Firestore 規則，再發布前端。若合併會自動部署前端，須在合併前發布規則。請成員重新載入舊分頁後再恢復操作。
+- [ ] **正式站驗收**　依[雙帳號驗收步驟](../../README.md#正式站驗收)確認帳號、工作區、看板、聊天及撤權。另核對圖表、卡片優先級、留言同步及刪除權限，記錄驗收結果。
