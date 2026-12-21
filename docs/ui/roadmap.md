@@ -1,28 +1,29 @@
 # GoalKit UI 改版待辦
 
-規劃於 2026-12-17，最後核對於 2026-12-20。**P0 至 P3 的主要介面已完成本機驗收。** 後續五項功能中，「最近瀏覽」、「個人任務摘要」與「自訂工作區封面」已送出草稿 PR，「卡片優先級」已在本機實作。尚待開發的是卡片留言數。PR 審查、整合後回歸與正式部署分開追蹤。
+規劃於 2026-12-17，最後核對於 2026-12-22。**#89 至 #100 共 12 支 PR 已依序合入 `develop`。** P0 至 P3、最近瀏覽、個人任務摘要、自訂工作區封面及卡片優先級已完成整合驗收。卡片留言數已在本機完成，尚未送出 PR。
 
-本頁的勾選代表該項已有實作與本機驗證紀錄。本機驗收範圍與限制列在下方。所有 PR 都以 `develop` 為目標，核對時仍為草稿，尚未合併或部署。
+功能勾選代表已實作並通過本機驗證。下表列出 rebase 後的對應提交，合併與正式部署進度見[整合與發布](#整合與發布)。
 
 ## 核對範圍
 
-| 階段 | 草稿 PR 與提交 | 可查閱的紀錄 |
+| 階段 | PR 與提交 | 可查閱的紀錄 |
 | --- | --- | --- |
-| 規劃與設計稿 | [#89](https://github.com/ShanyuJung/GoalKit/pull/89)、[#90](https://github.com/ShanyuJung/GoalKit/pull/90) `0e2629c` | [三款互動設計稿](https://github.com/ShanyuJung/GoalKit/blob/0e2629c005113eead510591898f2f0b56fbf8427/docs/ui/style-preview/index.html)，下載後可離線比較 |
-| P0 風格切換 | [#91](https://github.com/ShanyuJung/GoalKit/pull/91) `c358938`、`b9a55b8` | [共用樣式](https://github.com/ShanyuJung/GoalKit/blob/b9a55b84297222cdab2450981bcd7bb25ca57b26/src/theme.css)、鍵盤與偏好保存測試 |
-| P0 看板與卡片 | [#92](https://github.com/ShanyuJung/GoalKit/pull/92) `cfa7fc9`、`70e86ba` | 三款風格、窄螢幕、舊版與升級後的看板 |
-| P1 工作區總覽與首頁 | [#93](https://github.com/ShanyuJung/GoalKit/pull/93) `c01aa7c`、`e89b63a` | 工作區建立與捷徑、首頁範例互動 |
-| P2 動畫與圖表 | [#94](https://github.com/ShanyuJung/GoalKit/pull/94) `f8d2ad8`、`4768cc8`、`e24651a`、`6005c14` | [改版對照與工期重現步驟](https://github.com/ShanyuJung/GoalKit/blob/ea85594791b74f63e1feda5741eba1bcb78be1d0/docs/ui/progress/README.md)（`ea85594`） |
-| P3 帳號與其他頁面 | [#95](https://github.com/ShanyuJung/GoalKit/pull/95) `5d35038`、`0569411`、`80f7129`、`90596f3` | [六頁對照與撤權驗收](https://github.com/ShanyuJung/GoalKit/blob/5ac77981743e0460f10e33854fd6b679bce40de5/docs/ui/account/README.md)（`5ac7798`） |
-| 跨頁驗收 | [#96](https://github.com/ShanyuJung/GoalKit/pull/96) `3c72fee` | [七組前後對照](acceptance/README.md)與兩項修正 |
-| 最近瀏覽 | [#97](https://github.com/ShanyuJung/GoalKit/pull/97) `2d924be` | [三款風格與撤權驗收](recent/README.md) |
-| 個人任務摘要 | [#98](https://github.com/ShanyuJung/GoalKit/pull/98) `edb12d6` | [跨工作區任務與權限驗收](tasks/README.md) |
-| 自訂工作區封面 | [#99](https://github.com/ShanyuJung/GoalKit/pull/99) `8a7beb2` | [三款圖案與帳號切換驗收](covers/README.md) |
-| 卡片優先級 | 本機分支 `codex/card-priority` | [卡片標示、組合篩選與跨欄驗收](priority/README.md) |
+| 規劃與設計稿 | [#89](https://github.com/ShanyuJung/GoalKit/pull/89)、[#90](https://github.com/ShanyuJung/GoalKit/pull/90) `3e8ddbb` | [三款互動設計稿](https://github.com/ShanyuJung/GoalKit/blob/3e8ddbb558d9d547f39bfbc06fd36151f98f07d1/docs/ui/style-preview/index.html)，下載後可離線比較 |
+| P0 風格切換 | [#91](https://github.com/ShanyuJung/GoalKit/pull/91) `fb21a4d`、`130e229` | [共用樣式](https://github.com/ShanyuJung/GoalKit/blob/130e229e48cb47234a6c80ee467361cba61cfe53/src/theme.css)、鍵盤與偏好保存測試 |
+| P0 看板與卡片 | [#92](https://github.com/ShanyuJung/GoalKit/pull/92) `c8cf6ef`、`bf53b54` | 三款風格、窄螢幕、舊版與升級後的看板 |
+| P1 工作區總覽與首頁 | [#93](https://github.com/ShanyuJung/GoalKit/pull/93) `26fdf5a`、`523435c` | 工作區建立與捷徑、首頁範例互動 |
+| P2 動畫與圖表 | [#94](https://github.com/ShanyuJung/GoalKit/pull/94) `240c952`、`777697d`、`95293a5`、`0061ec8` | [改版對照與工期重現步驟](https://github.com/ShanyuJung/GoalKit/blob/1b105752d595ebcc20a5b98d8f13e0de2840ce40/docs/ui/progress/README.md)（`1b10575`） |
+| P3 帳號與其他頁面 | [#95](https://github.com/ShanyuJung/GoalKit/pull/95) `2e705d0`、`80a8d2e`、`4bcc6ee`、`4451b76` | [六頁對照與撤權驗收](https://github.com/ShanyuJung/GoalKit/blob/bf13e131d9c667d488d367f82f8c1244af8df223/docs/ui/account/README.md)（`bf13e13`） |
+| 跨頁驗收 | [#96](https://github.com/ShanyuJung/GoalKit/pull/96) `941df21` | [七組前後對照](acceptance/README.md)與兩項修正 |
+| 最近瀏覽 | [#97](https://github.com/ShanyuJung/GoalKit/pull/97) `4d6eeb5` | [三款風格與撤權驗收](recent/README.md) |
+| 個人任務摘要 | [#98](https://github.com/ShanyuJung/GoalKit/pull/98) `c274121`、`84bd95a` | [跨工作區任務與權限驗收](tasks/README.md)、個人資料編輯後的焦點還原 |
+| 自訂工作區封面 | [#99](https://github.com/ShanyuJung/GoalKit/pull/99) `568fa87` | [三款圖案與帳號切換驗收](covers/README.md) |
+| 卡片優先級 | [#100](https://github.com/ShanyuJung/GoalKit/pull/100) `553e4e1` | [卡片標示、組合篩選與跨欄驗收](priority/README.md) |
+| 卡片留言數 | 本機分支 `codex/card-comments` | [留言計數、雙帳號同步與刪除驗收](comments/README.md) |
 
 ## 跨頁驗收結果
 
-[前後對照與測試紀錄](acceptance/README.md) 收錄七組比較、檢查步驟、測試尺寸和六類文字的對比數據。本批接續 #89 和 #95，兩項修正為 `472c1b8`、`9528331`，回歸測試見 `3fcbbb6`。
+[前後對照與測試紀錄](acceptance/README.md) 收錄七組比較、檢查步驟、測試尺寸和六類文字的對比數據。本批接續 #89 和 #95，兩項修正為 `96e7eb3`、`d3efee1`，回歸測試見 `b7046ab`。
 
 - [x] **P0 切換風格時保留工作狀態。** 在深色看板篩選、水平與垂直捲動、編輯未送出的描述，切換三款風格後草稿、結果與捲動位置皆保留。重整後仍套用所選風格與深色。切換期間未觀察到新增 Firestore 查詢、監聽變更或寫入。
 - [x] **P0 拖曳失敗與觸控。** 新舊看板都已測試跨欄圖層、鍵盤操作、觸控選單和交易遭拒。關閉警告後聚焦原卡片。逐欄核對還原順序、清除拖曳標記並重整再驗。
@@ -74,7 +75,7 @@
 
 ## 後續功能與成本評估
 
-勾選代表已有可操作的功能。以下未勾選項目的範圍和預設值是建議，仍待開發及驗收。
+五項功能均已完成本機驗收。前四項已整合至 `develop`，卡片留言數另列於發布清單。
 
 - [x] **最近瀏覽**　Dashboard 依帳號顯示本機最近三筆工作區或看板。只儲存 ID，以伺服器確認的清單取得目前名稱、移除失效捷徑。已有清除、帳號切換、撤權、重試和三款風格的[畫面與測試紀錄](recent/README.md)。
 - [x] **個人任務摘要**　從 Dashboard 的 My tasks 選取跨工作區看板，查看指派給本人、當地今日到期且未完成、已勾選完成三種清單，支援直接開啟卡片與單獨重試失敗看板。已驗證跨日、缺少期限、多人指派、部分讀取失敗及撤權，詳見[畫面與測試紀錄](tasks/README.md)。
@@ -97,10 +98,12 @@
 
 ## 整合與發布
 
-- [x] **本機**　#96 的驗收基準為 97 項單元測試及 21 項瀏覽器測試。接續開發的[最近瀏覽](recent/README.md)在 `784a488` 通過 `npm run check:push`（ESLint、TypeScript、102 項單元測試及嚴格建置）、20 項 Firestore 規則測試和 22 項 Chrome 測試。
-- [x] **個人任務摘要**　`879d708` 通過 ESLint、TypeScript、113 項單元測試、嚴格建置、21 項 Firestore 模擬器測試及 23 項 Chrome 測試。
-- [x] **自訂工作區封面**　`ad740d0` 通過 `npm run check:push`（ESLint、TypeScript、116 項單元測試及嚴格建置）及 24 項 Chrome 測試。未變更 Firestore 規則。
-- [x] **卡片優先級**　`141abff` 通過 ESLint、TypeScript、125 項單元測試、嚴格建置、22 項 Firestore 模擬器測試與 25 項 Chrome 測試。正式上線須[先發布 Firestore 規則，再發布前端](../git-flow-and-spark-recovery.md#卡片優先級發布順序)。
-- [ ] **PR**　#89 文件與 #90 設計稿可獨立審查。程式分支逐批包含前一批變更，依 #91 → #92 → #93 → #94 → #95 → #96 → #97 → #98 → #99 順序審查。驗收分支接續 #89 與 #95，合併前確認差異範圍。
-- [ ] **整合驗收**　在合併後的 `develop` 依[專案測試說明](../../README.md#驗證)重跑 `npm run check`、`npm test`、`npm run build` 與 `npm test --prefix tests/browser`，核對新舊看板及上述已修正的情境。
-- [ ] **正式部署**　驗收後另由 `develop` 向 `main` 發 PR。部署後再於正式站確認帳號、看板、圖表與工作區流程並記錄結果。
+- [x] **本機**　#96 的驗收基準為 97 項單元測試及 21 項瀏覽器測試。接續開發的[最近瀏覽](recent/README.md)在 `d34a926` 通過 `npm run check:push`（ESLint、TypeScript、102 項單元測試及嚴格建置）、20 項 Firestore 規則測試和 22 項 Chrome 測試。
+- [x] **個人任務摘要**　`a729cdb` 通過 ESLint、TypeScript、113 項單元測試、嚴格建置、21 項 Firestore 模擬器測試及 23 項 Chrome 測試。
+- [x] **自訂工作區封面**　`53eafe4` 通過 `npm run check:push`（ESLint、TypeScript、116 項單元測試及嚴格建置）及 24 項 Chrome 測試。未變更 Firestore 規則。
+- [x] **卡片優先級**　`315f5a5` 通過 ESLint、TypeScript、125 項單元測試、嚴格建置、22 項 Firestore 模擬器測試與 25 項 Chrome 測試。正式上線須[先發布 Firestore 規則，再發布前端](../git-flow-and-spark-recovery.md#卡片優先級發布順序)。
+- [x] **PR**　#89 至 #100 依序合入 `develop`。每次合併後以最新的 `develop` 為基準整理下一支分支，逐一核對差異、GitHub 審查狀態及 Vercel 預覽結果。
+- [x] **整合驗收**　合併後的 `develop`（`99b9536`）依[專案驗證步驟](../../README.md#驗證)通過 `npm run check:push`（含 125 項單元測試）、22 項 Firestore 規則測試與 25 項 Chrome 測試。
+- [x] **卡片留言數本機驗收**　分支以 `99b9536` 為基準，`a56c25e` 通過 `npm run check:push`（含 129 項單元測試）、26 項 Firestore 規則測試與 27 項 Chrome 測試，涵蓋雙帳號同時送出、作者刪除權限與清單刪除後的留言清理。
+- [ ] **卡片留言數整合**　向 `develop` 送出 PR，審查通過並合併後再跑整合測試。
+- [ ] **正式部署**　另由 `develop` 向 `main` 發 PR。依發布範圍核對[卡片優先級](../git-flow-and-spark-recovery.md#卡片優先級發布順序)與[卡片留言](../git-flow-and-spark-recovery.md#卡片留言發布順序)的規則，先發布 Firestore 規則，再發布前端。部署後於正式站確認帳號、看板、圖表與工作區流程並記錄結果。
