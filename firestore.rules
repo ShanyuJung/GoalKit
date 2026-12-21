@@ -106,7 +106,12 @@ service cloud.firestore {
         && (
           (!('cardIds' in resource.data) && !('cardIds' in request.resource.data)
             && request.resource.data.diff(resource.data).affectedKeys()
-              .hasOnly(['lists', 'tags', 'draggingLists', 'draggingCards']))
+              .hasOnly(['lists', 'tags', 'draggingLists', 'draggingCards', 'legacyRemoval'])
+            && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['legacyRemoval'])
+              || (request.resource.data.lists != resource.data.lists
+                && request.resource.data.legacyRemoval.keys().hasOnly(['listIndex', 'cardIndices'])
+                && request.resource.data.legacyRemoval.listIndex is int
+                && request.resource.data.legacyRemoval.cardIndices is map)))
           || ('cardIds' in resource.data && validCardIndex(request.resource.data)
             && request.resource.data.diff(resource.data).affectedKeys()
               .hasOnly(['boardLists', 'cardIds', 'tags', 'draggingLists', 'draggingCards']))
@@ -123,6 +128,62 @@ service cloud.firestore {
         && request.resource.data.get('draggingLists', []).size() <= 100
         && request.resource.data.get('draggingCards', []) is list
         && request.resource.data.get('draggingCards', []).size() <= 100;
+
+      match /threads/{cardId} {
+        function board() {
+          return get(/databases/$(database)/documents/projects/$(projectId)).data;
+        }
+        function nextBoard() {
+          return getAfter(/databases/$(database)/documents/projects/$(projectId)).data;
+        }
+        function onBoard(data, thread) {
+          return 'cardIds' in data
+            ? cardId in data.cardIds
+            : data.lists[thread.listIndex].cards[thread.cardIndex].id == cardId;
+        }
+        function validComment(comment) {
+          return comment.keys().hasOnly(['author', 'text', 'time'])
+            && comment.author == request.auth.uid && comment.time == request.time
+            && comment.text is string && comment.text.size() <= 1000 && comment.text.trim().size() > 0;
+        }
+        function validChange(old, thread) {
+          let id = thread.changed;
+          let items = thread.items;
+          return thread.keys().hasOnly(['items', 'changed', 'listIndex', 'cardIndex'])
+            && id is string && id.matches('[A-Za-z0-9_-]{1,128}')
+            && thread.listIndex is int && thread.cardIndex is int
+            && items is map && items.size() > 0 && items.size() <= 50
+            && items.diff(old).affectedKeys() == [id].toSet()
+            && ((!(id in old) && validComment(items[id]))
+              || (!(id in items) && old[id].author == request.auth.uid))
+            && onBoard(nextBoard(), thread);
+        }
+        // Legacy lists are nested. Verify the exact removal against both snapshots,
+        // rather than trusting the coordinates provided by the client.
+        function removedFromLists(before, after) {
+          let i = after.legacyRemoval.listIndex;
+          let list = before.lists[i];
+          let card = list.cards[after.legacyRemoval.cardIndices[cardId]];
+          return card.id == cardId && (
+            after.lists == before.lists.removeAll([list])
+            || (after.lists.size() == before.lists.size()
+              && after.lists[i].id == list.id
+              && after.lists[i].cards == list.cards.removeAll([card])
+              && after.lists.removeAll([after.lists[i]]) == before.lists.removeAll([list])));
+        }
+        function removedCard(before, after) {
+          return 'cardIds' in before
+            ? cardId in before.cardIds && !(cardId in after.cardIds)
+            : !('cardIds' in after) && removedFromLists(before, after);
+        }
+        allow get: if workspaceAccess(board().workspaceID);
+        allow list: if workspaceAccess(board().workspaceID) && request.query.limit <= 401;
+        allow create: if workspaceAccess(board().workspaceID) && validChange({}, request.resource.data);
+        allow update: if workspaceAccess(board().workspaceID) && validChange(resource.data.items, request.resource.data);
+        allow delete: if workspaceAccess(board().workspaceID) && (resource == null
+          || (resource.data.items.size() == 1 && resource.data.items.values()[0].author == request.auth.uid)
+          || removedCard(board(), nextBoard()));
+      }
 
       match /cards/{cardId} {
         function project() {

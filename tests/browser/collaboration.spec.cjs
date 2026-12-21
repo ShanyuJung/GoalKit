@@ -314,6 +314,112 @@ async function withLaunchBoard(page, run) {
   }
 }
 
+test("card comments survive simultaneous posts, upgrade and reload, with author-only deletion", async ({ page, browser, baseURL }, testInfo) => {
+  const suffix = randomUUID();
+  const app = initializeApp({ apiKey: projectId, projectId, appId: "1:123:web:goalkit-browser" }, suffix);
+  const guest = await browser.newPage({ baseURL });
+  try {
+    const user = await createAccount(app, "Jamie", suffix);
+    await withLaunchBoard(page, async ({ workspace, owner, board }) => {
+      await updateDoc(workspace, { members: [owner.uid, user.uid] });
+      await signIn(guest, user.email);
+      await guest.goto(page.url());
+      await page.reload();
+      const card = client => client.locator('[data-rbd-draggable-id="landing"]');
+      const box = client => client.getByRole("textbox", { name: "Add a comment" });
+      const send = client => client.getByRole("button", { name: "Post comment" });
+      const close = client => client.getByRole("button", { name: "Close card" });
+      const thread = doc(board, "threads", "landing");
+      await page.getByRole("button", { name: "Visual style" }).click();
+      await page.getByRole("radio", { name: "Soft" }).check();
+      await page.keyboard.press("Escape");
+      for (const client of [page, guest]) {
+        await card(client).click();
+        await box(client).fill("   ");
+        await expect(send(client)).toBeDisabled();
+      }
+      const question = "Can we check the checkout flow on mobile?";
+      const reply = "I’ll test the payment screen at 320 px.";
+      await box(page).fill(question);
+      await box(guest).fill(reply);
+      await Promise.all([send(page).click(),send(guest).click()]);
+      for (const client of [page, guest]) {
+        await expect(client.getByText(question)).toBeVisible();
+        await expect(client.getByText(reply)).toBeVisible();
+        await expect(client.getByRole("button", { name: "Delete comment" })).toHaveCount(1);
+        await expect(box(client)).toHaveValue("");
+      }
+      await page.screenshot({ path: testInfo.outputPath("comments-detail.png") });
+      await close(page).click();
+      await expect(close(page)).toHaveCount(0);
+      await expect(card(page).getByRole("img", { name: "2 comments" })).toBeVisible();
+      await page.screenshot({ path: testInfo.outputPath("comments-board.png") });
+      await page.getByRole("button", { name: "Board actions" }).click();
+      await page.getByRole("button", { name: "Upgrade card storage" }).click();
+      await expect.poll(async () => (await getDocFromServer(board)).data().cardIds).toContain("landing");
+      await page.reload();
+      await expect(card(page).getByRole("img", { name: "2 comments" })).toBeVisible();
+      await guest.setViewportSize({ width: 320, height: 740 });
+      await guest.emulateMedia({ colorScheme: "dark", reducedMotion: "reduce" });
+      await guest.locator("#overlays").getByRole("button", { name: "Visual style" }).click();
+      await guest.locator("#overlays").getByRole("radio", { name: "Pixel" }).check();
+      await guest.keyboard.press("Escape");
+      await box(guest).scrollIntoViewIfNeeded();
+      const panel = guest.getByRole("region", { name: /Comments/ });
+      expect(await panel.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
+      await panel.scrollIntoViewIfNeeded();
+      await guest.screenshot({ path: testInfo.outputPath("comments-mobile.png") });
+      await panel.getByRole("button", { name: "Delete comment" }).click();
+      await panel.getByRole("button", { name: "Cancel" }).click();
+      await expect(guest.getByText(reply)).toBeVisible();
+      await panel.getByRole("button", { name: "Delete comment" }).click();
+      await panel.getByRole("button", { name: "Delete", exact: true }).click();
+      await expect(card(page).getByRole("img", { name: "1 comment" })).toBeVisible();
+      await expect(guest.getByText(reply)).toHaveCount(0);
+      await expect(guest.getByText(question)).toBeVisible();
+      await updateDoc(workspace, { members: [owner.uid] });
+      await card(page).click();
+      await box(page).fill("Ready for review.");
+      await send(page).click();
+      await expect(page.getByText("Ready for review.")).toBeVisible();
+      await expect(guest.getByText(question)).toHaveCount(0);
+      await expect(guest.getByText("Ready for review.")).toHaveCount(0);
+      await page.getByRole("button", { name: "Card actions" }).click();
+      await page.getByRole("button", { name: "Delete Card" }).click();
+      await page.getByRole("button", { name: "Yes, delete it!" }).click();
+      await expect.poll(async () => (await getDocFromServer(thread)).exists()).toBe(false);
+      await expect(card(page)).toHaveCount(0);
+    });
+  } finally {
+    await Promise.all([guest.close(),deleteApp(app)]);
+  }
+});
+
+test("card comments disappear on last deletion and legacy list removal", async ({ page }) => {
+  await withLaunchBoard(page, async ({ board }) => {
+    const thread = doc(board,"threads","landing");
+    const card = page.locator('[data-rbd-draggable-id="landing"]');
+    await card.click();
+    const post = async () => {
+      await page.getByLabel("Add a comment").fill("Release notes");
+      await page.getByRole("button", { name: "Post comment" }).click();
+      await expect(page.getByText("Release notes")).toBeVisible();
+    };
+    await post();
+    await page.getByRole("button", { name: "Delete comment" }).click();
+    await page.getByRole("button", { name: "Delete", exact: true }).click();
+    await expect.poll(async () => (await getDocFromServer(thread)).exists()).toBe(false);
+    await expect(card.getByLabel("1 comment")).toHaveCount(0);
+    await post();
+    await page.getByRole("button", { name: "Close card" }).click();
+    await page.getByRole("button", { name: "List actions: To do" }).click();
+    await page.getByRole("button", { name: "Delete list" }).click();
+    await page.getByRole("button", { name: "Yes, delete it!" }).click();
+    await expect.poll(async () => (await getDocFromServer(thread)).exists()).toBe(false);
+    await expect(card).toHaveCount(0);
+  });
+});
+
 test("last check celebrates after closing the card and respects reduced motion", async ({ page }) => {
   await withLaunchBoard(page, async ({ board, lists }) => {
     const last = lists[0].cards[1];

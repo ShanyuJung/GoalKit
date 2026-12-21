@@ -12,6 +12,7 @@ import trashIcon from "../../../assets/trash-svgrepo-com.svg?react";
 import moveIcon from "../../../assets/move-arrows-svgrepo-com.svg?react";
 import { CardInterface, CardPriority, ListInterface, MemberInterface } from "../../../types";
 import { isCardPriority } from "../cardFields";
+import type { BoardComments } from "../useBoardComments";
 
 const Container = styled.div`
   position: relative;
@@ -253,6 +254,7 @@ interface Props {
   activeDragID?: string;
   keyword: string;
   priority: CardPriority | "all";
+  threads: BoardComments["threads"];
 }
 
 const List = ({
@@ -273,6 +275,7 @@ const List = ({
   activeDragID,
   keyword,
   priority,
+  threads,
 }: Props) => {
   const [isShowModal, setIsShowModal] = useState<boolean>(false);
   const navigate = useNavigate();
@@ -298,7 +301,7 @@ const List = ({
   const checkDeleteListHandler = () => {
     showAlert({
       titleText: "Confirm to delete selected list",
-      text: "You won't be able to revert this!",
+      text: "This list, its cards and their comments will be permanently deleted.",
       icon: "warning",
       showCancelButton: true,
       cancelButtonColor: "#658da6b4",
@@ -450,6 +453,7 @@ const List = ({
                       <Card
                         key={card.id}
                         cardInfo={card}
+                        commentCount={threads?.get(card.id)?.length}
                         tags={tags}
                         members={members}
                         draggingCards={draggingCards}

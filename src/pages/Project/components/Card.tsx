@@ -158,12 +158,13 @@ const Moving = styled.span`
 
 interface Props {
   cardInfo: CardInterface;
+  commentCount?: number;
   tags?: { id: string; colorCode: string; title: string }[];
   members: MemberInterface[];
   draggingCards: { cardID: string; displayName: string }[] | undefined;
 }
 
-const Card: React.FC<Props> = ({ cardInfo, tags, members, draggingCards }) => {
+const Card: React.FC<Props> = ({ cardInfo, tags, members, draggingCards, commentCount }) => {
   const { time, complete, todo = [] } = cardInfo;
   const now = useCurrentTime();
   const selected = tags?.filter(tag => cardInfo.tagsIDs?.includes(tag.id)) ?? [];
@@ -211,6 +212,11 @@ const Card: React.FC<Props> = ({ cardInfo, tags, members, draggingCards }) => {
           </Dates>
         )}
         {cardInfo.description && <Row role="img" aria-label="Has description"><CardIcon name="description" /></Row>}
+        {!!commentCount && (
+          <Row role="img" aria-label={`${commentCount} comment${commentCount === 1 ? "" : "s"}`}>
+            <CardIcon name="comment" />{commentCount}
+          </Row>
+        )}
         {todo.length > 0 && (
           <Summary>
             <CardIcon name="todo" />

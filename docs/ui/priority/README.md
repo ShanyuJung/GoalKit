@@ -35,7 +35,7 @@
 
 ## 本機驗收
 
-版本 `427417e`、`a047049`、`141abff`。執行方式見[專案驗證步驟](../../../README.md#驗證)。使用 Chrome 與本機 Firebase 模擬器，手機尺寸由瀏覽器模擬。
+版本 `f34da68`、`381fb5d`、`315f5a5`。執行方式見[專案驗證步驟](../../../README.md#驗證)。使用 Chrome 與本機 Firebase 模擬器，手機尺寸由瀏覽器模擬。
 
 - [欄位驗證](../../../src/pages/Project/cardFields.test.ts)與[規則測試](../../../tests/security/rules.test.cjs)涵蓋四種合法值、未知等級、錯誤型別，以及非成員與撤權後的寫入。
 - [篩選測試](../../../src/pages/Project/components/CardFilter.test.tsx)驗證清除單一條件與焦點回復。[卡片詳情測試](../../../src/pages/Project/components/detail/CardDetail.test.tsx)驗證舊卡片預設值及選取後的交易。

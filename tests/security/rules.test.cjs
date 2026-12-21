@@ -50,6 +50,101 @@ after(async () => {
 });
 const dbFor = uid => env.authenticatedContext(uid, {email: `${uid}@example.test`}).firestore();
 
+const comment = (author, text = "Review this") => ({ author, text, time: serverTimestamp() });
+const thread = (id, entry) => ({ listIndex: 0, cardIndex: 0, changed: id, items: { [id]: entry } });
+const legacyList = {id:'list',title:'Todo',cards:[{id:'task',title:'Plan'}, {id:'other',title:'Ship'}]};
+
+test('card threads validate the parent, author, content, server time and single-entry changes', async () => {
+  const db = dbFor('member');
+  const board = doc(db,'projects/pa');
+  const ref = doc(board,'threads/task');
+  const first = thread('one', comment('member'));
+  await assertFails(setDoc(ref, first));
+  await updateDoc(board, {lists:[legacyList]});
+  for (const payload of [
+    {...first, commentCount:1}, {...first, cardIndex:1}, thread('one', comment('owner')),
+    thread('one', comment('member', '   ')), thread('one', comment('member','a'.repeat(1001))),
+    thread('one', {...comment('member'), time:new Date(1)}),
+    thread('one', {...comment('member'), extra:1}),
+    {...first, items:{one:comment('member'),two:comment('member')}},
+  ]) await assertFails(setDoc(ref, payload));
+  await assertSucceeds(setDoc(ref, first));
+  await assertFails(setDoc(ref, thread('one', comment('member','replacement'))));
+  const other = doc(dbFor('owner'),ref.path);
+  await assertFails(deleteDoc(other));
+  await assertSucceeds(updateDoc(other, {changed:'two','items.two':comment('owner')}));
+  await assertFails(deleteDoc(ref));
+  await assertFails(setDoc(other, {...thread('two', comment('owner')),changed:'one'}));
+  const saved = (await getDoc(ref)).data();
+  await assertFails(setDoc(other, {...saved,changed:'one',items:{two:saved.items.two}}));
+  await assertSucceeds(setDoc(ref, {...saved,changed:'one',items:{two:saved.items.two}}));
+  await assertSucceeds(deleteDoc(other));
+});
+
+test('threads require membership for bounded reads and writes, including after revocation', async () => {
+  const owner = dbFor('owner');
+  const board = doc(owner,'projects/pa');
+  await updateDoc(board, {lists:[legacyList]});
+  const ref = doc(board,'threads/task');
+  await setDoc(ref, thread('one', comment('owner')));
+  const member = dbFor('member');
+  await assertSucceeds(getDocs(query(collection(member,'projects/pa/threads'),limit(401))));
+  await assertFails(getDocs(collection(member,'projects/pa/threads')));
+  await assertFails(getDocs(query(collection(member,'projects/pa/threads'),limit(402))));
+  await updateDoc(doc(owner,'workspaces/a'),{members:['owner']});
+  for (const user of ['member','outsider']) {
+    const denied = doc(dbFor(user),ref.path);
+    await assertFails(getDoc(denied));
+    await assertFails(getDocs(query(denied.parent,limit(401))));
+    await assertFails(updateDoc(denied,{changed:'two','items.two':comment(user)}));
+    await assertFails(deleteDoc(denied));
+  }
+});
+
+test('removing a legacy card or its list permits cleanup of only the matching thread', async () => {
+  const member = dbFor('member');
+  const board = doc(member,'projects/pa');
+  const ref = doc(board,'threads/task');
+  const legacyRemoval = {listIndex:0,cardIndices:{task:0}};
+  const remove = lists => {
+    const batch = writeBatch(member);
+    batch.update(board,{lists,legacyRemoval});
+    batch.delete(ref);
+    return batch.commit();
+  };
+  for (const lists of [[], [{...legacyList,cards:legacyList.cards.slice(1)}]]) {
+    await updateDoc(board,{lists:[legacyList]});
+    await setDoc(doc(dbFor('owner'),ref.path),thread('one',comment('owner')));
+    await assertFails(remove([{...legacyList,cards:[legacyList.cards[0]]}]));
+    await assertSucceeds(remove(lists));
+    deepStrictEqual((await getDoc(ref)).exists(),false);
+  }
+});
+
+test('upgraded threads follow card IDs, enforce the cap and support atomic card cleanup', async () => {
+  const owner = dbFor('owner');
+  const board = doc(owner,'projects/pa');
+  const ref = doc(board,'threads/task');
+  const upgrade = writeBatch(owner);
+  upgrade.update(board,{lists:[],boardLists:['todo:To do'],cardIds:['task']});
+  upgrade.set(doc(board,'cards/task'),{id:'task',title:'Plan',listId:'todo',position:0});
+  await upgrade.commit();
+  await assertFails(setDoc(doc(board,'threads/missing'),thread('one',comment('owner'))));
+  await setDoc(ref,thread('one',comment('owner')));
+  await env.withSecurityRulesDisabled(async context => {
+    const items = Object.fromEntries(Array.from({length:50},(_,i)=>[String(i),comment('owner')]));
+    await updateDoc(doc(context.firestore(),ref.path),{items});
+  });
+  await assertFails(updateDoc(ref,{changed:'more','items.more':comment('owner')}));
+  const member = dbFor('member');
+  const batch = writeBatch(member);
+  batch.update(doc(member,board.path),{cardIds:[]});
+  batch.delete(doc(member,'projects/pa/cards/task'));
+  batch.delete(doc(member,ref.path));
+  await assertSucceeds(batch.commit());
+  await assertFails(setDoc(ref,thread('one',comment('owner'))));
+});
+
 test('card documents validate main fields, date ranges and every encoded list entry', async () => {
   const owner = dbFor('owner');
   const member = dbFor('member');
