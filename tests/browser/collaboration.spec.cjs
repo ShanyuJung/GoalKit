@@ -219,15 +219,17 @@ test("dashboard supports first creation, workspace counts and direct board links
   const app = initializeApp({ apiKey: projectId, projectId, appId: "1:123:web:goalkit-browser" }, suffix);
   try {
     const owner = await createAccount(app, "Alex", suffix);
+    await updateProfile(getAuth(app).currentUser, { displayName: "Alexandra Montgomery-Williams".repeat(2) });
     const db = getFirestore(app);
     connectFirestoreEmulator(db, "127.0.0.1", 8088);
     await page.emulateMedia({ reducedMotion: "reduce", colorScheme: "light" });
     await signIn(page, owner.email);
     await page.setViewportSize({ width: 320, height: 680 });
     const create = page.getByRole("button", { name: "Create New Workspace" });
-    await expect(create).toBeInViewport();
+    await expect(create).toBeInViewport({ ratio: 1 });
     await create.click();
     await expect(page.getByLabel("New workspace", { exact: true })).toBeFocused();
+    await expect(page.getByRole("button", { name: "Add new workspace" })).toBeInViewport({ ratio: 1 });
     await page.keyboard.press("Escape");
     await expect(create).toBeFocused();
     await create.click();
@@ -251,9 +253,15 @@ test("dashboard supports first creation, workspace counts and direct board links
       for (const [width, height] of [[320, 740], [740, 360], [1440, 900]]) {
         await page.setViewportSize({ width, height });
         await page.emulateMedia({ colorScheme: width === 320 ? "dark" : "light" });
-        await checkThemes(page, width);
+        const groups = page.getByRole("radiogroup", { name: "Workspace groups" });
+        await checkThemes(page, width, {
+          create, active: groups.locator("label").first(), inactive: groups.locator("label").last(),
+          count: groups.locator("span").first(),
+        });
         const main = page.getByRole("main");
         await expect(main).toBeVisible();
+        await expect(create).toBeInViewport({ ratio: 1 });
+        await expect(groups).toBeInViewport({ ratio: 1 });
         expect(await main.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
         await page.screenshot({ path: testInfo.outputPath(`Dashboard-${style}-${width}.png`) });
       }
@@ -262,6 +270,78 @@ test("dashboard supports first creation, workspace counts and direct board links
     await expect(page.getByRole("heading", { name: "Website launch" })).toBeVisible();
   } finally {
     await deleteApp(app);
+  }
+});
+
+test("dashboard keeps workspace actions in view with 15 workspaces", async ({ page }, testInfo) => {
+  const suffix = randomUUID();
+  const config = { apiKey: projectId, projectId, appId: "1:123:web:goalkit-browser" };
+  const app = initializeApp(config, suffix);
+  const hostApp = initializeApp(config, "host-" + suffix);
+  try {
+    const owner = await createAccount(app, "Alex", suffix);
+    const host = await createAccount(hostApp, "Jamie", suffix);
+    const names = ["Design studio", "Product team", "Marketing", "Personal lab", "Customer research",
+      "Editorial", "Engineering", "Photography", "Events", "Hiring", "Travel",
+      "Community", "Brand studio", "Operations", "Partnerships"];
+    const db = getFirestore(app);
+    const hostDb = getFirestore(hostApp);
+    for (const store of [db, hostDb]) connectFirestoreEmulator(store, "127.0.0.1", 8088);
+    const ids = names.map((_, index) => suffix + "-" + String(index).padStart(2, "0"));
+    await Promise.all(names.map(async (title, index) => {
+      const shared = index >= 11;
+      const uid = shared ? host.uid : owner.uid;
+      const id = ids[index];
+      const ref = doc(shared ? hostDb : db, "workspaces", id);
+      await setDoc(ref, { id, title, owner: uid, members: [uid], projects: [] });
+      if (shared) await updateDoc(ref, { members: [uid, owner.uid] });
+    }));
+    await page.emulateMedia({ reducedMotion: "reduce", colorScheme: "light" });
+    await signIn(page, owner.email);
+    await expect(page.getByText("15 workspaces · 0 projects")).toBeVisible();
+    const mine = page.getByRole("radio", { name: "My workspaces 11" });
+    const shared = page.getByRole("radio", { name: "Shared with me 4" });
+    const create = page.getByRole("button", { name: "Create New Workspace" });
+    const recent = page.getByRole("region", { name: "Recently viewed" });
+    for (const visits of [0, 3]) {
+      if (visits) {
+        await page.evaluate(({ uid, ids }) => localStorage.setItem("goalkit.recent." + uid,
+          JSON.stringify(ids.map(workspaceID => ({ workspaceID })))), { uid: owner.uid, ids: ids.slice(0, visits) });
+        await page.reload();
+        await expect(recent.getByRole("link")).toHaveCount(visits);
+      }
+      for (const [width, height] of [[1366, 768], [390, 844]]) {
+        await page.setViewportSize({ width, height });
+        await page.mouse.move(1, 1);
+        await expect(mine).toBeChecked();
+        await page.screenshot({ path: testInfo.outputPath(`overview-${width}-${visits}.png`) });
+        await expect(create).toBeInViewport({ ratio: 1 });
+        await expect(shared).toBeInViewport({ ratio: 1 });
+        await shared.check();
+        await expect(page.getByRole("article")).toHaveCount(4);
+        await expect(page.getByRole("article").first()).toBeInViewport();
+        await expect(recent.getByRole("link")).toHaveCount(visits);
+        if (width === 390 && visits) {
+          await page.screenshot({ path: testInfo.outputPath("shared-recent.png") });
+        }
+        await create.click();
+        await expect(page.getByLabel("New workspace", { exact: true })).toBeFocused();
+        const cancel = page.getByRole("button", { name: "Cancel creation" });
+        await expect(cancel).toBeInViewport({ ratio: 1 });
+        if (width === 390 && !visits) {
+          await page.screenshot({ path: testInfo.outputPath("create.png") });
+        }
+        await cancel.click();
+        await expect(create).toBeFocused();
+        await expect(shared).toBeChecked();
+        await shared.press("ArrowLeft");
+        await expect(mine).toBeChecked();
+        await mine.blur();
+        await expect(page.getByRole("article")).toHaveCount(11);
+      }
+    }
+  } finally {
+    await Promise.all([deleteApp(app), deleteApp(hostApp)]);
   }
 });
 
