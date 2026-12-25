@@ -1,3 +1,4 @@
+import { useRef, useState } from "react";
 import { Link } from "react-router";
 import styled from "styled-components";
 import assistant from "../../../assets/assistant.svg";
@@ -8,11 +9,11 @@ import { useAuth } from "../../../contexts/AuthContext";
 import { useWorkspaceCover } from "../../../utils/workspaceCover";
 import type { WorkspaceInterface } from "../../../types";
 import NewWorkspace from "./NewWorkspace";
-import { useRef } from "react";
 import RecentVisits from "./RecentVisits";
 import type { RecentLink } from "../../../utils/recentVisits";
 
 const Overview = styled.main`
+  container-type: inline-size;
   max-width: 1376px;
   margin: auto;
   padding: clamp(16px, 3.5vw, 48px);
@@ -20,35 +21,97 @@ const Overview = styled.main`
     display: flex;
     align-items: center;
     gap: 10px;
-    margin: 32px 0 16px;
-    font-size: 20px;
+    margin: 0 0 14px;
+    font-size: 18px;
     letter-spacing: -0.02em;
   }
-  h2 span {
-    padding: 3px 8px;
-    font: 600 14px var(--mono);
-    border-radius: var(--control-radius);
-    color: var(--muted);
-    background: var(--panel);
-  }
+  section + section { margin-top: 26px; }
   p { margin: 0; line-height: 1.6; color: var(--muted); }
 `;
 
 const Welcome = styled.section`
   position: relative;
-  overflow: hidden;
-  padding: clamp(22px, 3vw, 42px) 43% clamp(22px, 3vw, 42px) clamp(20px, 3vw, 40px);
+  display: flex;
+  align-items: center;
+  gap: 28px;
+  padding: clamp(24px, 4cqw, 40px) 34% clamp(24px, 4cqw, 40px) clamp(18px, 4cqw, 40px);
   border-radius: var(--panel-radius);
   background: var(--tint);
-  h1 { margin: 0 0 10px; font-size: var(--page-title); letter-spacing: -0.04em; overflow-wrap: anywhere; }
+  h1 {
+    margin: 0 0 6px;
+    font-size: var(--page-title);
+    letter-spacing: -0.04em;
+    overflow-wrap: anywhere;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
   p { color: var(--ink); }
-  svg { display: block; width: min(44%, 560px); top: auto; bottom: 0; }
+  > svg { display: block; width: 34%; top: auto; bottom: 0; border-bottom-right-radius: inherit; }
   html:not([data-style="pixel"]) & .steps { display: none; }
-  img { width: clamp(52px, 5vw, 78px); position: absolute; bottom: 14%; right: 9%; }
-  @media (max-width: 620px) {
-    padding: 20px 18px min(27vw, 112px);
-    svg { width: min(100%, 400px); }
-    img { width: 44px; bottom: 10px; }
+  img { width: clamp(44px, 6cqw, 76px); position: absolute; bottom: 8%; right: 4%; }
+  @media (max-width: 1240px) {
+    flex-direction: column;
+    align-items: start;
+    gap: 16px;
+    padding-right: 22%;
+    > svg { width: 45%; }
+  }
+  @media (max-width: 540px) {
+    padding: 18px;
+    h1 { font-size: 22px; }
+    p { font-size: var(--text-body); }
+    > svg { width: 38%; }
+    img { width: 36px; right: 16%; }
+  }
+  @media (max-width: 360px) {
+    > svg { visibility: hidden; }
+    img { width: 32px; right: 12px; bottom: 24px; }
+  }
+  @media (min-width: 540px) and (max-height: 450px) {
+    flex-direction: row;
+    align-items: center;
+    padding: 14px 18px;
+    > svg, img { visibility: hidden; }
+  }
+`;
+
+const Groups = styled.div`
+  display: flex;
+  gap: 24px;
+  margin: 16px 0 22px;
+  border-bottom: 1px solid var(--line);
+  label {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 48px;
+    padding: 8px 4px;
+    color: var(--muted);
+    font-weight: 600;
+    cursor: pointer;
+  }
+  input { position: absolute; opacity: 0; inset: 0; width: 100%; height: 100%; margin: 0; cursor: pointer; }
+  span {
+    background: var(--panel);
+    padding: 3px 7px;
+    font: 600 var(--text-small) var(--mono);
+    border-radius: var(--control-radius);
+  }
+  label:hover, label:has(:checked) { color: var(--accent); }
+  label:has(:checked) {
+    &::after { content: ""; position: absolute; inset: auto 0 -1px; border-bottom: 3px solid; }
+    span { background: var(--tint); }
+  }
+  label:has(:focus-visible) { outline: 3px solid var(--accent); outline-offset: 2px; }
+  @media (max-width: 540px) {
+    margin: 10px 0 18px;
+    gap: 6px;
+    label { flex: 1; font-size: var(--text-body); padding-inline: 0; gap: 5px; }
+    span { padding-inline: 5px; }
   }
 `;
 
@@ -149,40 +212,51 @@ interface Props {
 
 export default function WorkspaceOverview({ name, owned, guest, onCreate, recent, onClearRecent }: Props) {
   const headingRef = useRef<HTMLHeadingElement>(null);
+  const [group, setGroup] = useState<"mine" | "shared">();
+  const mine = group ? group === "mine" : owned.length > 0 || guest.length === 0;
+  const visible = mine ? owned : guest;
+  const groupTitle = mine ? "My workspaces" : "Shared with me";
   const rooms = [...owned, ...guest];
   const total = rooms.reduce((sum, room) => sum + (room.projects?.length ?? 0), 0);
-  const personal = <>
-    <h2>My workspaces {owned.length > 0 && <span>{owned.length}</span>}</h2>
-    <Grid>
-      {owned.map(room => <WorkspaceCard key={room.id} room={room} />)}
-      <NewWorkspace onSubmit={onCreate} />
-    </Grid>
-  </>;
+  const hasRecent = recent && recent.length > 0 && !!onClearRecent;
   return (
     <Overview>
       <Welcome>
-        <h1 ref={headingRef} tabIndex={-1}>{rooms.length ? `Welcome back, ${name}!` : `Welcome, ${name}!`}</h1>
-        <p>{rooms.length ? `${count(rooms.length, "workspace")} · ${count(total, "project")}`
-          : "Create your first workspace to start a project with your team."}</p>
+        <div>
+          <h1 ref={headingRef} tabIndex={-1}>{rooms.length ? `Welcome back, ${name}!` : `Welcome, ${name}!`}</h1>
+          <p>{rooms.length ? `${count(rooms.length, "workspace")} · ${count(total, "project")}`
+            : "Create your first workspace to start a project with your team."}</p>
+        </div>
         <Landscape />
         <img src={assistant} alt="" />
+        <NewWorkspace onSubmit={onCreate} />
       </Welcome>
-      {recent && recent.length > 0 && onClearRecent && (
+      <Groups role="radiogroup" aria-label="Workspace groups">
+        <label>
+          <input type="radio" name="workspace-group" checked={mine} onChange={() => setGroup("mine")} />
+          My workspaces <span>{owned.length}</span>
+        </label>
+        <label>
+          <input type="radio" name="workspace-group" checked={!mine} onChange={() => setGroup("shared")} />
+          Shared with me <span>{guest.length}</span>
+        </label>
+      </Groups>
+      {hasRecent && (
         <RecentVisits links={recent} onClear={() => {
           headingRef.current?.focus();
           onClearRecent();
         }} />
       )}
-      {owned.length > 0 && personal}
-      {guest.length > 0 && <>
-        <h2>Shared with me <span>{guest.length}</span></h2>
-        <Grid>{guest.map(room => <WorkspaceCard key={room.id} room={room} />)}</Grid>
-      </>}
-      {!owned.length && personal}
-      {!guest.length && <>
-        <h2>Shared with me</h2>
-        <p>To join a workspace, share your Member ID from Profile with its owner.</p>
-      </>}
+      <section aria-label={groupTitle}>
+        {hasRecent && <h2>{groupTitle}</h2>}
+        {visible.length ? (
+          <Grid>{visible.map(room => <WorkspaceCard key={room.id} room={room} />)}</Grid>
+        ) : mine ? (
+          guest.length > 0 && <p>You don’t own any workspaces yet.</p>
+        ) : (
+          <p>To join a workspace, share your Member ID from Profile with its owner.</p>
+        )}
+      </section>
     </Overview>
   );
 }
