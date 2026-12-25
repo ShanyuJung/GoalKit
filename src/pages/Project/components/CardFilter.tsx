@@ -1,6 +1,8 @@
 import { TextField } from "../../../components/Controls";
 import type { CardPriority } from "../../../types";
-import { PrioritySelect } from "./Priority";
+import { PriorityLabel, PrioritySelect } from "./Priority";
+import { CardIcon } from "../../../components/CardIcon";
+import type { filterCards } from "../filterCards";
 import { useRef, useState } from "react";
 import styled from "styled-components";
 import { useOnClickOutside } from "../../../utils/hooks";
@@ -112,6 +114,71 @@ const WarningText = styled.div`
   color: var(--muted);
 `;
 
+const Results = styled.div`
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  font-size: var(--text-small);
+  font-weight: 600;
+  button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    min-height: 36px;
+    padding: 4px 8px;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--control-radius);
+    font: inherit;
+    cursor: pointer;
+  }
+  > button {
+    background: transparent;
+    border-color: transparent;
+    color: var(--accent);
+    white-space: nowrap;
+  }
+  button:hover { border-color: var(--accent); background: var(--tint); }
+  @media (max-width: 1050px) {
+    order: 1;
+    flex-basis: 100%;
+    gap: 6px;
+  }
+  @media (max-width: 680px) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 4px;
+    > button { grid-area: 1 / 2; }
+  }
+`;
+
+const Conditions = styled.div`
+  display: flex;
+  gap: 6px;
+  min-width: 0;
+  button {
+    background: var(--tint);
+    color: var(--ink);
+    min-width: 0;
+    flex: none;
+    white-space: nowrap;
+  }
+  svg { flex: none; }
+  button[title] { flex-shrink: 1; max-width: 24ch; }
+  button > span { overflow: hidden; text-overflow: ellipsis; }
+  @media (max-width: 680px) { grid-area: 2 / 1 / 3 / -1; }
+`;
+
+const Count = styled.span`
+  font-size: var(--text-small);
+  color: var(--muted);
+  b { color: var(--apricot); }
+  b + small { margin-left: 8px; }
+  small { font: 600 var(--text-small) var(--mono); white-space: nowrap; }
+`;
+
 const DropdownInputWrapper = styled.div`
   position: relative;
   display: grid;
@@ -133,13 +200,23 @@ interface Props {
   setKeyword: (keyword: string) => void;
   priority: CardPriority | "all";
   setPriority: (value: CardPriority | "all") => void;
+  results: Omit<ReturnType<typeof filterCards>, "byList">;
 }
 
-const CardFilter: React.FC<Props> = ({ keyword, setKeyword, priority, setPriority }) => {
+const CardFilter: React.FC<Props> = ({ keyword, setKeyword, priority, setPriority, results }) => {
   const [isToggle, setIsToggle] = useState<boolean>(false);
   const ref = useRef(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
-  const active = !!keyword || priority !== "all";
+  const inputRef = useRef<HTMLInputElement>(null);
+  const { active, matched, total, invalid } = results;
+  const query = keyword.trim();
+  const message = invalid ? "Invalid pattern" : !total ? "No cards yet" : !matched ? "No matching cards" : "";
+  const count = (
+    <Count role="status">
+      {message && <b>{message} </b>}
+      {active && <small>{matched} / {total}{!message && " shown"}</small>}
+    </Count>
+  );
 
   useOnClickOutside(ref, () => setIsToggle(false));
 
@@ -156,7 +233,9 @@ const CardFilter: React.FC<Props> = ({ keyword, setKeyword, priority, setPriorit
         <DropdownInputWrapper>
           <DropdownInputLabel htmlFor="board-filter">Key word</DropdownInputLabel>
           <DropdownInput
+            ref={inputRef}
             id="board-filter"
+            aria-invalid={invalid}
             type="text"
             value={keyword}
             onChange={(e) => {
@@ -164,23 +243,29 @@ const CardFilter: React.FC<Props> = ({ keyword, setKeyword, priority, setPriorit
             }}
           />
           {keyword && (
-            <ClearKeywordButton aria-label="Clear keyword" onClick={() => setKeyword("")}>
+            <ClearKeywordButton aria-label="Clear keyword" onClick={() => {
+              setKeyword("");
+              inputRef.current?.focus();
+            }}>
               <CloseIcon />
             </ClearKeywordButton>
           )}
         </DropdownInputWrapper>
 
         <PrioritySelect filter value={priority} onChange={setPriority} />
-        <WarningText>
-          Clear the filter to drag cards again.
-        </WarningText>
+        {active && <WarningText>
+          {count}
+          <div>Clear all filters to drag cards and lists again.</div>
+        </WarningText>}
       </DropdownChildrenWrapper>
     );
   };
 
-  return (
+  return (<>
     <Container ref={ref} onKeyDown={event => {
-      if (event.key === "Escape" && isToggle) close();
+      if (event.key === "Escape" && isToggle && !event.nativeEvent.isComposing) close();
+    }} onBlur={event => {
+      if (event.relatedTarget && !event.currentTarget.contains(event.relatedTarget)) setIsToggle(false);
     }}>
       <Wrapper
         ref={triggerRef}
@@ -194,18 +279,35 @@ const CardFilter: React.FC<Props> = ({ keyword, setKeyword, priority, setPriorit
         <FilterIcon />
         <FilterTitle>Filter</FilterTitle>
       </Wrapper>
-      {active && !isToggle && (
-        <IconButton aria-label="Clear filter" onClick={() => {
-          setKeyword("");
-          setPriority("all");
-          triggerRef.current?.focus();
-        }}>
-          <CloseIcon />
-        </IconButton>
-      )}
       {isToggle && dropdownContent()}
     </Container>
-  );
+    {!active && !total && count}
+    {active && !isToggle && (
+      <Results role="group" aria-label="Active filters">
+        {count}
+        <Conditions>
+          {query && (
+            <button type="button" title={query} aria-label={`Remove keyword: ${query}`}
+              onClick={() => { setKeyword(""); close(); }}>
+              <span>“{query}”</span><CardIcon name="close" />
+            </button>
+          )}
+          {priority !== "all" && (
+            <button type="button" aria-label={`Remove priority: ${priority}`}
+              onClick={() => { setPriority("all"); close(); }}>
+              <PriorityLabel level={priority} />
+              <CardIcon name="close" />
+            </button>
+          )}
+        </Conditions>
+        <button type="button" aria-label="Clear all filters" onClick={() => {
+          setKeyword("");
+          setPriority("all");
+          close();
+        }}>Clear all</button>
+      </Results>
+    )}
+  </>);
 };
 
 export default CardFilter;

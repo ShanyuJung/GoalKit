@@ -613,6 +613,72 @@ test("card details and scheduled tasks fit desktop, portrait and landscape scree
   });
 });
 
+test("board filters distinguish no matches from an empty board", async ({ page }, testInfo) => {
+  await withLaunchBoard(page, async ({ board, lists }) => {
+    const trigger = page.getByRole("button", { name: "Filter Criteria" });
+    const keyword = page.getByLabel("Key word");
+    const priority = page.getByRole("combobox", { name: "Priority" });
+    const card = { id: "copy", title: "Approve homepage copy", priority: "high", complete: true };
+    const columns = [{ ...lists[0], cards: [] }, { ...lists[2], cards: [card] }];
+    await updateDoc(board, { lists: columns });
+    await expect(page.getByRole("progressbar", { name: "Board completion" })).toHaveAttribute("aria-valuenow", "100");
+    const handle = page.locator('[data-rbd-drag-handle-draggable-id="copy"]');
+    const active = page.getByRole("group", { name: "Active filters" });
+    const clear = page.getByRole("button", { name: "Clear all filters" });
+    await trigger.click();
+    await keyword.fill("   ");
+    await expect(page.getByText(/drag cards and lists/)).toHaveCount(0);
+    await expect(handle).toHaveCount(1);
+    await keyword.fill("checkout");
+    await priority.selectOption("high");
+    await priority.press("Escape");
+    await expect(trigger).toBeFocused();
+    await expect(active).toContainText("No matching cards");
+    await expect(active).toContainText("0 / 1");
+    await expect(page.getByText("Board · 1 / 1 complete")).toBeVisible();
+    await expect(page.locator('[data-rbd-draggable-id="copy"]')).toHaveCount(0);
+    for (const [width, height] of [[1366, 768], [390, 844], [320, 568], [740, 360]]) {
+      await page.setViewportSize({ width, height });
+      await page.mouse.move(1, 1);
+      await expect(clear).toBeInViewport({ ratio: 1 });
+      await expect(active.getByRole("button", { name: /Remove keyword/ })).toBeInViewport({ ratio: 1 });
+      await expect(active.getByRole("button", { name: /Remove priority/ })).toBeInViewport({ ratio: 1 });
+      expect(await active.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
+      await page.screenshot({ path: testInfo.outputPath(`no-match-${width}.png`) });
+    }
+    await page.setViewportSize({ width: 390, height: 844 });
+    await active.getByRole("button", { name: "Remove keyword: checkout" }).press("Enter");
+    await expect(trigger).toBeFocused();
+    await expect(active).toContainText("1 / 1 shown");
+    await expect(handle).toHaveCount(0);
+    await expect(page.getByText(card.title)).toBeVisible();
+    await trigger.click();
+    await keyword.fill("approve");
+    await keyword.press("Escape");
+    await active.getByRole("button", { name: /Remove priority/ }).press("Enter");
+    await expect(active).toContainText("approve");
+    await expect(active).toContainText("1 / 1 shown");
+    await updateDoc(board, { lists: [{ ...columns[0], cards: [lists[0].cards[0]] }, columns[1]] });
+    await expect(active).toContainText("1 / 2 shown");
+    await clear.press("Enter");
+    await expect(trigger).toBeFocused();
+    await expect(handle).toHaveCount(1);
+    await expect(page.locator('[data-rbd-drag-handle-draggable-id="todo"]')).toHaveCount(1);
+    await expect(active).toHaveCount(0);
+    await page.setViewportSize({ width: 320, height: 568 });
+    await trigger.click();
+    await keyword.fill("Long keyword ".repeat(12));
+    await priority.selectOption("medium");
+    await priority.press("Escape");
+    await expect(clear).toBeInViewport({ ratio: 1 });
+    expect(await active.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
+    await clear.click();
+    await updateDoc(board, { lists: [] });
+    await expect(page.getByText("No cards yet")).toBeVisible();
+    await expect(page.getByText("No matching cards")).toHaveCount(0);
+  });
+});
+
 test("priority badges, editing and filters work in all three styles", async ({ page }, testInfo) => {
   await withLaunchBoard(page, async ({ board, lists }) => {
     lists[0].cards[0].priority = "high";
@@ -649,7 +715,12 @@ test("priority badges, editing and filters work in all three styles", async ({ p
       await expect(landing).toHaveCount(0);
       await expect(page.getByText("Write the launch email")).toBeVisible();
       await priority.press("Escape");
-      await page.getByRole("button", { name: "Clear filter" }).click();
+      const clear = page.getByRole("button", { name: "Clear all filters" });
+      const active = page.getByRole("group", { name: "Active filters" });
+      await expect(active).toContainText("3 / 6 shown");
+      await checkThemes(page, width, { clear, count: active.getByRole("status"),
+        priority: active.getByRole("button", { name: /Remove priority/ }) });
+      await clear.click();
       await expect(landing).toHaveAttribute("data-rbd-drag-handle-draggable-id", "landing");
       await landing.press("Enter");
       await expect(priority).toHaveValue("high");
@@ -978,7 +1049,7 @@ for (const upgraded of [false, true]) test(`two members can edit and move a card
     await expect(editorPage.getByText("Edited while dragging", { exact: true })).toHaveCount(0);
     await keyword.press("Escape");
     await expect(keyword).toHaveCount(0);
-    await editorPage.getByRole("button", { name: "Clear filter" }).click();
+    await editorPage.getByRole("button", { name: "Clear all filters" }).click();
     await expect(keyword).toHaveCount(0);
     await expect(editorPage.locator('[data-rbd-drag-handle-draggable-id="moving"]')).toHaveCount(1);
     await expect(filteredList.getByText("2", { exact: true })).toBeVisible();

@@ -1,7 +1,8 @@
 import BoardActions from "./components/BoardActions";
 import { rememberVisit } from "../../utils/recentVisits";
 import BoardProgress from "./components/BoardProgress";
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, type Dispatch, type SetStateAction } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type Dispatch, type SetStateAction } from "react";
+import { filterCards } from "./filterCards";
 import {
   useNavigate,
   useParams,
@@ -202,7 +203,8 @@ const ProjectBoard = ({ currentUser, response, isShowSidebar, setIsShowSidebar }
   const members = canAccess && roster?.workspace === response ? roster.profiles : [];
   const [keyword, setKeyword] = useState<string>("");
   const [priority, setPriority] = useState<CardPriority | "all">("all");
-  const isFiltered = Boolean(keyword.trim()) || priority !== "all";
+  const results = useMemo(() => filterCards(lists, keyword, priority), [lists, keyword, priority]);
+  const boardReady = isExist && isPermission && project?.id === projectID;
 
   const saveBoardAction = async (action: BoardAction) => {
     if (!projectID) return false;
@@ -379,7 +381,7 @@ const ProjectBoard = ({ currentUser, response, isShowSidebar, setIsShowSidebar }
                       index={index}
                       isDragDisabled={activeDragID !== list.id && (
                         isLoading ||
-                        isFiltered ||
+                        results.active ||
                         project?.draggingLists?.some(
                           (draggingList) => draggingList.listID === list.id
                         ) ||
@@ -408,11 +410,10 @@ const ProjectBoard = ({ currentUser, response, isShowSidebar, setIsShowSidebar }
                             deleteList={deleteListHandler}
                             lists={lists}
                             moveAllCardsHandler={moveAllCardsHandler}
-                            isFilter={isFiltered}
+                            isFilter={results.active}
                             isSaving={isLoading}
                             activeDragID={activeDragID}
-                            keyword={keyword}
-                            priority={priority}
+                            displayCards={results.byList[index]}
                             threads={comments.threads}
                           />
                         </div>
@@ -465,10 +466,12 @@ const ProjectBoard = ({ currentUser, response, isShowSidebar, setIsShowSidebar }
               <TitleWrapper>
                 {isPermission && project?.id === projectID && project?.title}
               </TitleWrapper>
-              {isPermission && project?.id === projectID && <BoardProgress lists={lists} cardOpen={cardID !== undefined} />}
+              {boardReady && <BoardProgress lists={lists} cardOpen={cardID !== undefined} filtered={results.active} />}
             </Overview>
             <SubNavbar>
-              <CardFilter keyword={keyword} setKeyword={setKeyword} priority={priority} setPriority={setPriority} />
+              {isPermission && isExist === undefined && <span role="status">Loading board…</span>}
+              {boardReady && <CardFilter keyword={keyword} setKeyword={setKeyword} priority={priority}
+                setPriority={setPriority} results={results} />}
               <WorkspaceMembers members={isPermission ? members : []} />
               {isPermission && project && !project.cardIds && response?.owner === currentUser?.uid && (
                 <BoardActions upgrading={upgrading} onUpgrade={upgradeCards} />
@@ -481,7 +484,7 @@ const ProjectBoard = ({ currentUser, response, isShowSidebar, setIsShowSidebar }
                 onDragEnd={onDragEndHandler}
                 onDragStart={onDragStartHandler}
               >
-                {isExist && isPermission && project?.id === projectID && renderProjectBoard()}
+                {boardReady && renderProjectBoard()}
                 {isExist === false && (
                   <ErrorText>Project is not exist.</ErrorText>
                 )}
