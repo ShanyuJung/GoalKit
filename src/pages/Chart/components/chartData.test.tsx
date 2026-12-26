@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import GanttChart from "./GanttChart";
 import OwnerDistribution from "./ProgressChart/OwnerDistributionChart";
@@ -29,23 +29,47 @@ vi.mock("recharts", () => ({
   Legend: () => null,
 }));
 
-test("甘特圖可切換五種刻度與表頭", () => {
+function observeChartWidth() {
+  let resize: (entries: { contentRect: { width: number } }[]) => void;
+  vi.stubGlobal("ResizeObserver", class {
+    constructor(callback: typeof resize) { resize = callback; }
+    observe() { resize([{ contentRect: { width: 1000 } }]); }
+    disconnect() {}
+  });
+  return (width: number) => act(() => resize([{ contentRect: { width } }]));
+}
+
+test("甘特圖隨可用寬度收合任務表，保留時間刻度及桌機的手動選擇", () => {
+  const resize = observeChartWidth();
   const lists = [{ id: "list", title: "List", cards: [
     { id: "a", title: "A", time: { start: 1, deadline: 86400001 } },
   ] }];
   render(<GanttChart lists={lists} />);
   const chart = screen.getByRole("list");
   expect(screen.getByRole("radio", { name: "Day" })).toBeChecked();
-  for (const [name, width] of Object.entries({ Week: 120, Month: 180, Year: 360, "Half Day": 45, Day: 45 })) {
+  for (const [name, width] of Object.entries({ Week: 120, Month: 180, Year: 360, "Half Day": 68, Day: 56 })) {
     fireEvent.click(screen.getByRole("radio", { name }));
     expect(chart).toHaveAttribute("data-scale", name);
     expect(chart).toHaveAttribute("data-width", String(width));
   }
-  fireEvent.click(screen.getByRole("checkbox", { name: "Show Header" }));
+  const toggle = () => screen.getByRole("checkbox", { name: "Show task list" });
+  expect(toggle()).toBeChecked();
+  fireEvent.click(screen.getByRole("radio", { name: "Week" }));
+  resize(380);
+  expect(screen.getByRole("button", { name: "Show task list" })).toBeVisible();
+  expect(chart).toHaveAttribute("data-header", "");
+  resize(970);
+  expect(chart).toHaveAttribute("data-header", "155px");
+  fireEvent.click(toggle());
+  resize(650);
+  resize(970);
+  expect(toggle()).not.toBeChecked();
+  expect(chart).toHaveAttribute("data-scale", "Week");
   expect(chart).toHaveAttribute("data-header", "");
 });
 
 test("the Gantt chart clears scheduled tasks when the board loses its final list", () => {
+  observeChartWidth();
   const lists = [{ id: "list", title: "To do", cards: [{
     id: "card", title: "Scheduled card", time: { start: Date.UTC(2026, 11, 13), deadline: Date.UTC(2026, 11, 14) },
   }] }];

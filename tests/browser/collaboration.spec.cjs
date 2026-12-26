@@ -581,6 +581,104 @@ test("progress summary and long labels fit all styles without page overflow", as
   });
 });
 
+test("timeline keeps dates legible and tasks accessible on resize", async ({ page }, testInfo) => {
+  await withLaunchBoard(page, async ({ board, lists }) => {
+    const day = n => new Date(2026, 8, n, 12).getTime();
+    const cards = [
+      { id: "content", title: "Review homepage copy", time: { start: day(21), deadline: day(24) }, complete: true },
+      { id: "layout", title: "Design checkout flow", time: { start: day(23), deadline: day(30) } },
+      { id: "publish", title: "Publish release notes", time: { start: day(30), deadline: day(35) } },
+    ];
+    await updateDoc(board, { lists: [{ ...lists[0], cards }] });
+    await page.setViewportSize({ width: 1366, height: 768 });
+    await page.getByRole("link", { name: "Gantt Chart" }).click();
+    const calendar = page.locator("svg .calendar");
+    await expect(calendar).toBeVisible();
+    const show = page.getByRole("checkbox", { name: "Show task list" });
+    const open = page.getByRole("button", { name: "Show task list" });
+    await expect(show).toBeChecked();
+    await expect(page.getByText("Review homepage copy").first()).toBeVisible();
+    const scale = name => page.getByRole("radio", { name, exact: true });
+    for (const [name, tick] of [["Half Day", "Wed, 30 September"], ["Week", "W39"],
+      ["Month", "October"], ["Year", "2027"], ["Day", "Wed, 30"]]) {
+      await scale(name).check();
+      await expect(calendar.getByText(tick, { exact: true }).first()).toBeAttached();
+      const gaps = await calendar.evaluate(el => {
+        const gaps = [];
+        for (const selector of [":scope > text", ".calendarTop text"]) {
+          const boxes = Array.from(el.querySelectorAll(selector), label => label.getBoundingClientRect())
+            .sort((a, b) => a.left - b.left);
+          for (let i = 1; i < boxes.length; i++) gaps.push(boxes[i].left - boxes[i - 1].right);
+        }
+        return gaps;
+      });
+      expect(gaps.length).toBeGreaterThan(0);
+      expect(Math.min(...gaps), name).toBeGreaterThanOrEqual(4);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(1366);
+    }
+    const firstBar = page.locator("svg .bar rect").first();
+    const tick = calendar.getByText("Mon, 21", { exact: true });
+    const center = await tick.evaluate(el => el.getBoundingClientRect().x + el.getBoundingClientRect().width / 2);
+    const bar = await firstBar.boundingBox();
+    expect(Math.abs(bar.x + bar.width / 6 - center)).toBeLessThan(1);
+    await page.mouse.move(1, 1);
+    await page.screenshot({ path: testInfo.outputPath("timeline-1366.png") });
+    await page.setViewportSize({ width: 390, height: 844 });
+    await expect(open).toBeVisible();
+    await expect(tick).toBeInViewport({ ratio: 1 });
+    await expect(firstBar).toBeInViewport({ ratio: 1 });
+    await page.screenshot({ path: testInfo.outputPath("timeline-390.png") });
+    await page.setViewportSize({ width: 1000, height: 768 });
+    await expect(open).toBeVisible();
+    await page.getByRole("button", { name: "Collapse sidebar" }).click();
+    await expect(show).toBeChecked();
+    await page.getByRole("button", { name: "Expand sidebar" }).click();
+    await expect(open).toBeVisible();
+    await page.setViewportSize({ width: 1366, height: 768 });
+    await expect(show).toBeChecked();
+    await show.uncheck();
+    await page.setViewportSize({ width: 390, height: 844 });
+    await expect(open).toBeVisible();
+    await page.setViewportSize({ width: 1366, height: 768 });
+    await expect(show).not.toBeChecked();
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.reload();
+    await expect(open).toBeVisible();
+    await expect(tick).toBeInViewport({ ratio: 1 });
+    await scale("Half Day").check();
+    await expect(calendar.getByText("Wed, 30 September")).toBeAttached();
+    const timeline = page.getByRole("region", { name: "Gantt timeline" });
+    await open.focus();
+    await page.keyboard.press("Tab");
+    await expect(timeline.locator('div[tabindex="0"]').first()).toBeFocused();
+    await page.keyboard.press("ArrowRight");
+    const offset = () => calendar.evaluate(el => el.parentElement.parentElement.scrollLeft);
+    await expect.poll(offset).toBeGreaterThan(0);
+    await page.keyboard.press("Tab");
+    await page.keyboard.press("Tab");
+    await expect(timeline.locator(".bar [tabindex]").nth(1)).toBeFocused();
+    const position = await offset();
+    await open.press("Enter");
+    const dialog = page.getByRole("dialog", { name: "Task list" });
+    await expect(dialog.getByRole("listitem")).toHaveCount(3);
+    await expect(dialog.locator('[aria-current="true"]')).toContainText("Design checkout flow");
+    await expect(dialog).toContainText(/21.*24 Sept? 2026/);
+    await page.screenshot({ path: testInfo.outputPath("task-list.png") });
+    await page.setViewportSize({ width: 740, height: 390 });
+    await dialog.getByRole("button", { name: "Back to timeline" }).click();
+    await expect(dialog).toBeHidden();
+    await expect(open).toBeFocused();
+    await expect(scale("Half Day")).toBeChecked();
+    expect(await offset()).toBe(position);
+    await open.click();
+    await expect(dialog.locator('[aria-current="true"]')).toContainText("Design checkout flow");
+    await page.keyboard.press("Escape");
+    await expect(dialog).toBeHidden();
+    await expect(open).toBeFocused();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(740);
+  });
+});
+
 test("card details and scheduled tasks fit desktop, portrait and landscape screens", async ({ page }) => {
   await withLaunchBoard(page, async () => {
     for (const view of ["Board", "Gantt Chart"]) {
@@ -597,6 +695,9 @@ test("card details and scheduled tasks fit desktop, portrait and landscape scree
           await checkThemes(page, width, {}, async () => {
             if (view === "Gantt Chart") {
               await expect(page.getByRole("radiogroup", { name: "Time scale" })).toBeInViewport();
+              const control = page.getByRole(width === 1440 ? "checkbox" : "button", { name: "Show task list" });
+              await expect(control).toBeInViewport({ ratio: 1 });
+              await expect(page.locator("svg .calendar > text").first()).toBeInViewport({ ratio: 1 });
               return;
             }
             await page.locator('[data-rbd-draggable-id="landing"]').press("Enter");
