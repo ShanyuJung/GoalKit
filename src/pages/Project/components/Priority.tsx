@@ -29,11 +29,15 @@ const Badge = styled.span`
   font-weight: 650;
 `;
 
+export function PriorityLabel({ level }: { level: CardPriority }) {
+  return <><Signal level={level} />{labels[level]}{level !== "none" && " priority"}</>;
+}
+
 export function PriorityBadge({ level }: { level?: CardPriority }) {
   if (!isCardPriority(level) || level === "none") return null;
   return (
     <Badge style={{ "--priority-color": colors[level] } as React.CSSProperties}>
-      <Signal level={level} />{labels[level]} priority
+      <PriorityLabel level={level} />
     </Badge>
   );
 }

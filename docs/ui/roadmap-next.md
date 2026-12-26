@@ -1,6 +1,6 @@
 # GoalKit 下一階段 UI 待辦
 
-2026-12-22 檢視[正式站](https://goalkit-phi.vercel.app/)，版本 [`9de4b65`](https://github.com/ShanyuJung/GoalKit/commit/9de4b6573265f0ede23586ad87291562319fab4a)。**已完成 1 / 14 項本機驗收**，下一項為 02 看板篩選與空結果。[上一階段](roadmap.md)的驗收紀錄另存。
+2026-12-22 檢視[正式站](https://goalkit-phi.vercel.app/)，版本 [`9de4b65`](https://github.com/ShanyuJung/GoalKit/commit/9de4b6573265f0ede23586ad87291562319fab4a)。**已完成 2 / 14 項本機驗收**，下一批為 03、04 甘特圖日期間距與窄螢幕任務表。[上一階段](roadmap.md)的驗收紀錄另存。
 
 建議第一個 PR 先改 Dashboard。工作區一多，建立與切換工作區的入口會被卡片推到好幾個畫面之外。接著處理容易被誤認為資料消失的看板篩選，以及日期難以辨讀的甘特圖。三款風格都保留，共用相同的資訊順序與操作位置。
 
@@ -27,7 +27,7 @@
 
 ### 02　看板篩選與空結果
 
-- [ ] 收起篩選面板後，仍顯示生效的關鍵字、優先級、符合張數與「清除全部」。只在篩選生效時說明拖曳限制。
+- [x] 收起篩選面板後，仍顯示生效的關鍵字、優先級、符合張數與「清除全部」。只在篩選生效時說明拖曳限制。[前後對照與本機驗收](board-filters/README.md)
 
 **現況**　在有 1 張已完成卡片的看板開啟 Filter，尚未選條件就看到清除篩選才能拖曳的提示。輸入不符合的字詞並收起面板，手機上只剩綠色 Filter 和 ×，欄內像空看板，頂端仍顯示 100%。
 
@@ -104,4 +104,5 @@
 
 | 本機驗收 | PR 與合併 | 正式部署與複驗 |
 | --- | --- | --- |
-| 2026-12-25　01 [Dashboard 主要操作](dashboard-actions/README.md)通過 | 尚未建立實作 PR | 尚未部署本輪變更 |
+| 2026-12-25　01 [Dashboard 主要操作](dashboard-actions/README.md)通過 | [#106](https://github.com/ShanyuJung/GoalKit/pull/106) 已合併至 `develop`（`424c748`） | 尚未發布至 `main` |
+| 2026-12-25　02 [看板篩選與空結果](board-filters/README.md)通過 | 本機分支 `codex/board-filter-results`，尚未發 PR | 尚未發布至 `main` |
