@@ -1,6 +1,6 @@
 # GoalKit 下一階段 UI 待辦
 
-2026-12-22 檢視[正式站](https://goalkit-phi.vercel.app/)，版本 [`9de4b65`](https://github.com/ShanyuJung/GoalKit/commit/9de4b6573265f0ede23586ad87291562319fab4a)。**已完成 2 / 14 項本機驗收**，下一批為 03、04 甘特圖日期間距與窄螢幕任務表。[上一階段](roadmap.md)的驗收紀錄另存。
+2026-12-22 檢視[正式站](https://goalkit-phi.vercel.app/)，版本 [`9de4b65`](https://github.com/ShanyuJung/GoalKit/commit/9de4b6573265f0ede23586ad87291562319fab4a)。**已完成 4 / 14 項本機驗收**，P0 四項均已實作。下一項為 P1－05 工作區與看板搜尋。[上一階段](roadmap.md)的驗收紀錄另存。
 
 建議第一個 PR 先改 Dashboard。工作區一多，建立與切換工作區的入口會被卡片推到好幾個畫面之外。接著處理容易被誤認為資料消失的看板篩選，以及日期難以辨讀的甘特圖。三款風格都保留，共用相同的資訊順序與操作位置。
 
@@ -35,7 +35,7 @@
 
 ### 03　甘特圖日期間距
 
-- [ ] 依標籤寬度調整刻度，優先試用星期、日期分兩行的排法，保留同一畫面能比較的天數。
+- [x] 依標籤寬度調整刻度。套件沒有自訂日期標籤的插槽，採單行加寬，保留原生格線與工期條對齊。[跨月刻度對照與量測](gantt/README.md)
 
 **現況**　Day 模式每天只有 45 px，`Wed, 16` 約寬 49 px，與前一天 `Tue, 15` 的文字邊界重疊約 2 px。桌機和手機都能重現，手機三款風格的日期都過密。
 
@@ -43,7 +43,7 @@
 
 ### 04　甘特圖縮窄後的任務表
 
-- [ ] 將 `Show Header` 改為能表達用途的 `Show task list`。隨可用寬度調整左側任務表，手機可另開清單查名稱與起訖日。
+- [x] 將 `Show Header` 改為能表達用途的 `Show task list`。隨可用寬度調整左側任務表，手機可另開清單查名稱與起訖日。[手機對照與操作驗收](gantt/README.md)
 
 **現況**　直接在 390 px 載入時預設收合，第一個日期約在 x = 25 px。從 1366 px 保持預設設定縮到 390 px，左側三欄仍占 465 px，第一個日期約在 x = 490 px，整段時間軸都在畫面外。
 
@@ -105,4 +105,5 @@
 | 本機驗收 | PR 與合併 | 正式部署與複驗 |
 | --- | --- | --- |
 | 2026-12-25　01 [Dashboard 主要操作](dashboard-actions/README.md)通過 | [#106](https://github.com/ShanyuJung/GoalKit/pull/106) 已合併至 `develop`（`424c748`） | 尚未發布至 `main` |
-| 2026-12-25　02 [看板篩選與空結果](board-filters/README.md)通過 | 本機分支 `codex/board-filter-results`，尚未發 PR | 尚未發布至 `main` |
+| 2026-12-25　02 [看板篩選與空結果](board-filters/README.md)通過 | [#107](https://github.com/ShanyuJung/GoalKit/pull/107) 已合併至 `develop`（`a74d0ce`） | 尚未發布至 `main` |
+| 2026-12-27　03、04 [甘特圖日期間距與窄螢幕任務表](gantt/README.md)通過 | 本機分支 `codex/gantt-responsive-timeline`，尚未發 PR | 尚未發布至 `main` |

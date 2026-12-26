@@ -1,5 +1,6 @@
-import { useMemo, useState } from "react";
-import { Checkbox } from "../../../components/Controls";
+import { useLayoutEffect, useMemo, useRef, useState } from "react";
+import { ActionButton, Checkbox } from "../../../components/Controls";
+import { SidebarIcon } from "../../../components/layout/sidebar/SidebarIcon";
 import styled from "styled-components";
 import { Gantt, type GanttProps, type Task, ViewMode } from "gantt-task-react";
 import { ListInterface } from "../../../types";
@@ -14,6 +15,8 @@ const Wrapper = styled.div`
   width: 100%;
   padding: 60px 20px 0;
   min-width: 0;
+  @media (max-width: 540px) { padding: 54px 12px 0; }
+  @media (max-height: 450px) { padding-top: 48px; }
 `;
 
 const ChartWrapper = styled.div`
@@ -29,9 +32,12 @@ const ChartWrapper = styled.div`
     transform: translateX(6px);
   }
   .calendar > text { font-variant-numeric: tabular-nums; }
+  [tabindex="0"]:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
   width: 100%;
   padding: 20px;
   overflow-x: auto;
+  @media (max-width: 540px) { padding: 12px; }
+  @media (max-height: 450px) { padding-block: 8px; }
 `;
 
 const TaskRow = styled.div`
@@ -86,10 +92,16 @@ const TaskTooltip: GanttProps["TooltipContent"] = ({ task }) => (
   </Tooltip>
 );
 
+const taskCellWidth = 155;
+const dayWidth = 56;
+// 左側三欄之外，至少保留六個日刻度給時間軸。
+const sideBySideWidth = 3 * taskCellWidth + 6 * dayWidth;
+const dates = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric" });
+
 // en-GB 的「Wed, 30 September」跨兩個半日欄，「Wed, 30」佔一個日欄。
 const modes = [
   { value: ViewMode.HalfDay, width: 68 },
-  { value: ViewMode.Day, width: 56 },
+  { value: ViewMode.Day, width: dayWidth },
   { value: ViewMode.Week, width: 120 },
   { value: ViewMode.Month, width: 180 },
   { value: ViewMode.Year, width: 360 },
@@ -98,9 +110,16 @@ const modes = [
 const ChartDashboardWrapper = styled.div`
   display: flex;
   flex-wrap: wrap;
-  gap: 12px;
+  gap: 8px 16px;
   align-items: center;
   font-size: 14px;
+  > button { display: flex; align-items: center; gap: 8px; min-height: 44px; }
+  > small { margin-left: auto; font-size: var(--text-small); color: var(--muted); }
+  @media (max-width: 540px) {
+    gap: 8px;
+    > small { flex: 1; min-width: 110px; text-align: right; }
+  }
+  @media (max-height: 450px) { > small { display: none; } }
 
   label {
     display: flex;
@@ -119,6 +138,7 @@ const Scale = styled.div`
   background: var(--panel);
 
   label { position: relative; flex: auto; }
+  @media (max-width: 540px) { width: 100%; }
   @media (max-width: 360px) { font-size: 12px; }
   input {
     position: absolute;
@@ -146,13 +166,90 @@ const Scale = styled.div`
   }
 `;
 
+const Sheet = styled.dialog`
+  width: min(460px, 100% - 24px);
+  max-height: 85dvh;
+  padding: 0 16px;
+  background: var(--surface);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: var(--panel-radius);
+  box-shadow: var(--shadow);
+  &::backdrop { background: rgb(10 20 35 / 45%); }
+  form {
+    position: sticky;
+    top: 0;
+    padding: 12px 0;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: var(--surface);
+    border-bottom: 1px solid var(--line);
+  }
+  h2 { margin: 0; font-size: 18px; }
+  button { min-height: 44px; }
+  ul { margin: 0; padding: 0; list-style: none; }
+  li {
+    padding: 14px 8px;
+    display: grid;
+    gap: 4px;
+    overflow-wrap: anywhere;
+    border-bottom: 1px solid var(--line);
+    scroll-margin-top: 70px;
+  }
+  li[aria-current] { background: var(--tint); box-shadow: inset 3px 0 var(--accent); }
+  li:last-child { border: none; }
+  li span { font-size: var(--text-body); color: var(--muted); }
+`;
+
+function CompactTasks({ tasks, selected }: { tasks: Task[]; selected?: string }) {
+  const dialogRef = useRef<HTMLDialogElement>(null);
+  const currentRef = useRef<HTMLLIElement>(null);
+  return <>
+    <ActionButton type="button" aria-haspopup="dialog" onClick={() => {
+      dialogRef.current?.showModal();
+      currentRef.current?.scrollIntoView({ block: "nearest" });
+    }}>
+      <SidebarIcon name="tasks" />Show task list
+    </ActionButton>
+    <Sheet ref={dialogRef} aria-labelledby="task-list-heading">
+      <form method="dialog">
+        <h2 id="task-list-heading">Task list</h2>
+        <ActionButton>Back to timeline</ActionButton>
+      </form>
+      <ul>
+        {tasks.map(task => (
+          <li key={task.id} ref={selected === task.id ? currentRef : undefined}
+            aria-current={selected === task.id || undefined}>
+            <strong>{task.name}</strong>
+            <span>{dates.formatRange(task.start, task.end)}</span>
+          </li>
+        ))}
+      </ul>
+    </Sheet>
+  </>;
+}
+
 interface Props {
   lists: ListInterface[];
 }
 
 const GanttChart: React.FC<Props> = ({ lists }) => {
   const [scale, setScale] = useState(modes[1]);
-  const [isHeader, setIsHeader] = useState(() => window.innerWidth > 808);
+  const chartRef = useRef<HTMLDivElement>(null);
+  const [compact, setCompact] = useState(true);
+  const [showTasks, setShowTasks] = useState(true);
+  const [selected, setSelected] = useState<string>();
+
+  useLayoutEffect(() => {
+    const element = chartRef.current;
+    if (!element) return;
+    const observer = new ResizeObserver(([entry]) => {
+      setCompact(entry.contentRect.width < sideBySideWidth);
+    });
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, []);
 
   const tasks = useMemo(() => {
     const newTasks: Task[] = [];
@@ -199,6 +296,12 @@ const GanttChart: React.FC<Props> = ({ lists }) => {
     });
   }, [lists]);
 
+  const range = useMemo(() => {
+    if (!tasks.length) return "";
+    const end = tasks.reduce((last, task) => task.end > last ? task.end : last, tasks[0].end);
+    return dates.formatRange(tasks[0].start, end);
+  }, [tasks]);
+
   const renderDisplayChart = () => {
     if (tasks.length === 0) {
       return (
@@ -218,7 +321,8 @@ const GanttChart: React.FC<Props> = ({ lists }) => {
         fontSize="13px"
         locale="en-GB"
         viewMode={scale.value}
-        listCellWidth={isHeader ? "155px" : ""}
+        listCellWidth={!compact && showTasks ? `${taskCellWidth}px` : ""}
+        onSelect={(task, active) => setSelected(active ? task.id : undefined)}
         columnWidth={scale.width}
       />
     );
@@ -242,13 +346,24 @@ const GanttChart: React.FC<Props> = ({ lists }) => {
               </label>
             ))}
           </Scale>
-          <label>
-            <Checkbox checked={isHeader} onChange={event => setIsHeader(event.target.checked)} />
-            Show Header
-          </label>
+          {tasks.length > 0 && (compact ? (
+            <CompactTasks tasks={tasks} selected={selected} />
+          ) : (
+            <label>
+              <Checkbox checked={showTasks} onChange={event => setShowTasks(event.target.checked)} />
+              Show task list
+            </label>
+          ))}
+          {range && <small>{range}</small>}
         </ChartDashboardWrapper>
       </Wrapper>
-      <ChartWrapper data-scale={scale.value}>{renderDisplayChart()}</ChartWrapper>
+      <ChartWrapper ref={chartRef} data-scale={scale.value} role="region" aria-label="Gantt timeline"
+        onKeyDownCapture={event => {
+          // 套件會攔截所有按鍵，讓 Tab 保留瀏覽器原有的焦點導覽。
+          if (event.key === "Tab") event.stopPropagation();
+        }}>
+        {renderDisplayChart()}
+      </ChartWrapper>
     </Container>
   );
 };
