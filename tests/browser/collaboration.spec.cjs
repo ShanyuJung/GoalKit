@@ -581,6 +581,48 @@ test("progress summary and long labels fit all styles without page overflow", as
   });
 });
 
+test("timeline keeps dates legible and tasks accessible on resize", async ({ page }, testInfo) => {
+  await withLaunchBoard(page, async ({ board, lists }) => {
+    const day = n => new Date(2026, 8, n, 12).getTime();
+    const cards = [
+      { id: "content", title: "Review homepage copy", time: { start: day(21), deadline: day(24) }, complete: true },
+      { id: "layout", title: "Design checkout flow", time: { start: day(23), deadline: day(30) } },
+      { id: "publish", title: "Publish release notes", time: { start: day(30), deadline: day(35) } },
+    ];
+    await updateDoc(board, { lists: [{ ...lists[0], cards }] });
+    await page.setViewportSize({ width: 1366, height: 768 });
+    await page.getByRole("link", { name: "Gantt Chart" }).click();
+    const calendar = page.locator("svg .calendar");
+    await expect(calendar).toBeVisible();
+    await expect(page.getByText("Review homepage copy").first()).toBeVisible();
+    const scale = name => page.getByRole("radio", { name, exact: true });
+    for (const [name, tick] of [["Half Day", "Wed, 30 September"], ["Week", "W39"],
+      ["Month", "October"], ["Year", "2027"], ["Day", "Wed, 30"]]) {
+      await scale(name).check();
+      await expect(calendar.getByText(tick, { exact: true }).first()).toBeAttached();
+      const gaps = await calendar.evaluate(el => {
+        const gaps = [];
+        for (const selector of [":scope > text", ".calendarTop text"]) {
+          const boxes = Array.from(el.querySelectorAll(selector), label => label.getBoundingClientRect())
+            .sort((a, b) => a.left - b.left);
+          for (let i = 1; i < boxes.length; i++) gaps.push(boxes[i].left - boxes[i - 1].right);
+        }
+        return gaps;
+      });
+      expect(gaps.length).toBeGreaterThan(0);
+      expect(Math.min(...gaps), name).toBeGreaterThanOrEqual(4);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(1366);
+    }
+    const firstBar = page.locator("svg .bar rect").first();
+    const tick = calendar.getByText("Mon, 21", { exact: true });
+    const center = await tick.evaluate(el => el.getBoundingClientRect().x + el.getBoundingClientRect().width / 2);
+    const bar = await firstBar.boundingBox();
+    expect(Math.abs(bar.x + bar.width / 6 - center)).toBeLessThan(1);
+    await page.mouse.move(1, 1);
+    await page.screenshot({ path: testInfo.outputPath("timeline-1366.png") });
+  });
+});
+
 test("card details and scheduled tasks fit desktop, portrait and landscape screens", async ({ page }) => {
   await withLaunchBoard(page, async () => {
     for (const view of ["Board", "Gantt Chart"]) {

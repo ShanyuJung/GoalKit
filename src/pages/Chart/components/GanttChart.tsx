@@ -22,6 +22,13 @@ const ChartWrapper = styled.div`
   .gridBody .rows rect:nth-child(even) { fill: var(--panel); }
   .gridBody line, .calendar line, .calendar rect { stroke: var(--line); }
   svg text { fill: var(--ink); }
+  /* 半天與週刻度的文字起點在格線上，向右留白以免首字被裁掉。 */
+  &[data-scale="Half Day"] .calendar > text,
+  &[data-scale="Week"] .calendar > text {
+    text-anchor: start;
+    transform: translateX(6px);
+  }
+  .calendar > text { font-variant-numeric: tabular-nums; }
   width: 100%;
   padding: 20px;
   overflow-x: auto;
@@ -79,9 +86,10 @@ const TaskTooltip: GanttProps["TooltipContent"] = ({ task }) => (
   </Tooltip>
 );
 
+// en-GB 的「Wed, 30 September」跨兩個半日欄，「Wed, 30」佔一個日欄。
 const modes = [
-  { value: ViewMode.HalfDay, width: 45 },
-  { value: ViewMode.Day, width: 45 },
+  { value: ViewMode.HalfDay, width: 68 },
+  { value: ViewMode.Day, width: 56 },
   { value: ViewMode.Week, width: 120 },
   { value: ViewMode.Month, width: 180 },
   { value: ViewMode.Year, width: 360 },
@@ -208,6 +216,7 @@ const GanttChart: React.FC<Props> = ({ lists }) => {
         TooltipContent={TaskTooltip}
         rowHeight={40}
         fontSize="13px"
+        locale="en-GB"
         viewMode={scale.value}
         listCellWidth={isHeader ? "155px" : ""}
         columnWidth={scale.width}
@@ -239,7 +248,7 @@ const GanttChart: React.FC<Props> = ({ lists }) => {
           </label>
         </ChartDashboardWrapper>
       </Wrapper>
-      <ChartWrapper>{renderDisplayChart()}</ChartWrapper>
+      <ChartWrapper data-scale={scale.value}>{renderDisplayChart()}</ChartWrapper>
     </Container>
   );
 };

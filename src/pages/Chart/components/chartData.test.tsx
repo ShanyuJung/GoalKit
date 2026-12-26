@@ -36,7 +36,7 @@ test("甘特圖可切換五種刻度與表頭", () => {
   render(<GanttChart lists={lists} />);
   const chart = screen.getByRole("list");
   expect(screen.getByRole("radio", { name: "Day" })).toBeChecked();
-  for (const [name, width] of Object.entries({ Week: 120, Month: 180, Year: 360, "Half Day": 45, Day: 45 })) {
+  for (const [name, width] of Object.entries({ Week: 120, Month: 180, Year: 360, "Half Day": 68, Day: 56 })) {
     fireEvent.click(screen.getByRole("radio", { name }));
     expect(chart).toHaveAttribute("data-scale", name);
     expect(chart).toHaveAttribute("data-width", String(width));
