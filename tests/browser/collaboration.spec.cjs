@@ -273,6 +273,110 @@ test("dashboard supports first creation, workspace counts and direct board links
   }
 });
 
+test("dashboard search reaches every board across workspace groups", async ({ page }, testInfo) => {
+  const suffix = randomUUID();
+  const config = { apiKey: projectId, projectId, appId: "1:123:web:goalkit-browser" };
+  const app = initializeApp(config, suffix);
+  const hostApp = initializeApp(config, "host-" + suffix);
+  try {
+    const alex = await createAccount(app, "Alex", suffix);
+    const host = await createAccount(hostApp, "Jamie", suffix);
+    const db = getFirestore(app);
+    const hostDb = getFirestore(hostApp);
+    for (const store of [db, hostDb]) connectFirestoreEmulator(store, "127.0.0.1", 8088);
+    const rooms = [
+      ["Design studio", "Website redesign", "Brand guidelines", "Research", "Typography", "Photography",
+        "Illustrations", "Design system", "Motion", "Icons", "Templates", "Testing", "Summer launch"],
+      ["Product team", "Roadmap", "Sprint planning"], ["Marketing", "Campaigns", "Newsletter"],
+      ["Personal lab", "Sketches", "Reading list"], ["Customer research", "Interviews", "Insights"],
+      ["Editorial", "Stories", "Archive"], ["Engineering", "Backlog", "Releases"],
+      ["Photography", "Locations", "Portraits"], ["Events", "Workshops", "Meetups"],
+      ["Hiring", "Interviews", "Onboarding"], ["Travel", "Ideas"],
+      ["Community", "Summer launch"], ["Brand studio"], ["Operations"], ["Partnerships".repeat(3)],
+    ];
+    const ids = rooms.map((_, i) => suffix + "-" + String(i).padStart(2, "0"));
+    await Promise.all(rooms.map(async ([title, ...boards], i) => {
+      const shared = i >= 11;
+      const owner = shared ? host.uid : alex.uid;
+      const store = shared ? hostDb : db;
+      const id = ids[i];
+      const ref = doc(store, "workspaces", id);
+      await setDoc(ref, { id, title, owner, members: [owner], projects: [] });
+      const projects = boards.map((title, index) => ({ title, id: id + "-" + index }));
+      await Promise.all(projects.map(project =>
+        setDoc(doc(store, "projects", project.id), { ...project, workspaceID: id, lists: [] })));
+      await updateDoc(ref, { projects, members: shared ? [owner, alex.uid] : [owner] });
+    }));
+    await page.emulateMedia({ reducedMotion: "reduce", colorScheme: "light" });
+    await signIn(page, alex.email);
+    await expect(page.getByText("15 workspaces · 32 projects")).toBeVisible();
+    const search = page.getByRole("searchbox", { name: "Search workspaces and boards" });
+    const more = page.getByRole("link", { name: /\+10 more in Design studio/ });
+    const mine = page.getByRole("radio", { name: "My workspaces 11" });
+    const shared = page.getByRole("radio", { name: "Shared with me 4" });
+    const results = page.getByRole("list", { name: "Search results" });
+    const design = results.getByRole("link", { name: /Summer launch.*Design studio/ });
+    const community = results.getByRole("link", { name: /Summer launch.*Community/ });
+    for (const [width, height] of [[1366, 768], [390, 844]]) {
+      await page.setViewportSize({ width, height });
+      await page.mouse.move(1, 1);
+      await expect(more).toBeInViewport({ ratio: 1 });
+      await page.screenshot({ path: testInfo.outputPath(`overview-${width}.png`) });
+      await shared.check();
+      await search.fill("Summer");
+      await expect(design).toHaveAttribute("href", `/workspace/${ids[0]}/project/${ids[0]}-11`);
+      await expect(community).toHaveAttribute("href", `/workspace/${ids[11]}/project/${ids[11]}-0`);
+      await expect(page.getByText("2 results")).toBeVisible();
+      await page.screenshot({ path: testInfo.outputPath(`results-${width}.png`) });
+      await search.press("Escape");
+      await expect(shared).toBeChecked();
+      await mine.check();
+    }
+    await more.click();
+    await expect(page).toHaveURL(new RegExp("/workspace/" + ids[0] + "$"));
+    await expect(page.getByText("Summer launch", { exact: true }).first()).toBeVisible();
+    await page.goBack();
+    await page.setViewportSize({ width: 320, height: 740 });
+    await search.fill("partnerships");
+    await expect(results.getByRole("link")).toHaveCount(1);
+    expect(await results.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
+    await search.fill("no such board");
+    await expect(page.getByText("0 results")).toBeVisible();
+    await page.getByRole("button", { name: "Clear search" }).click();
+    await expect(search).toBeFocused();
+    await expect(page.getByRole("region", { name: "Recently viewed" })).toBeVisible();
+    await search.fill("Studio");
+    await expect(results.getByRole("link")).toHaveCount(2);
+    await search.fill("Summer");
+    await expect(community).toBeVisible();
+    await updateDoc(doc(hostDb, "workspaces", ids[11]), { members: [host.uid] });
+    await expect(community).toHaveCount(0);
+    await expect(page.getByText("1 result")).toBeVisible();
+    for (const style of ["Classic", "Pixel", "Soft"]) {
+      await page.getByRole("button", { name: "Visual style" }).click();
+      await page.getByRole("radio", { name: style }).check();
+      await page.keyboard.press("Escape");
+      for (const [width, height] of [[320, 740], [740, 360], [1366, 768]]) {
+        await page.setViewportSize({ width, height });
+        await checkThemes(page, width, {
+          search, title: design.locator("strong"), context: design.locator("small"),
+        }, async () => {
+          expect(await page.getByRole("main").evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
+        });
+      }
+    }
+    await search.focus();
+    await search.press("Tab");
+    await expect(page.getByRole("button", { name: "Clear search" })).toBeFocused();
+    await page.keyboard.press("Tab");
+    await expect(design).toBeFocused();
+    await page.keyboard.press("Enter");
+    await expect(page.getByRole("heading", { name: "Summer launch" })).toBeVisible();
+  } finally {
+    await Promise.all([deleteApp(app), deleteApp(hostApp)]);
+  }
+});
+
 test("dashboard keeps workspace actions in view with 15 workspaces", async ({ page }, testInfo) => {
   const suffix = randomUUID();
   const config = { apiKey: projectId, projectId, appId: "1:123:web:goalkit-browser" };
