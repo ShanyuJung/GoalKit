@@ -1,6 +1,6 @@
 # GoalKit 下一階段 UI 待辦
 
-2026-12-22 檢視[正式站](https://goalkit-phi.vercel.app/)，版本 [`9de4b65`](https://github.com/ShanyuJung/GoalKit/commit/9de4b6573265f0ede23586ad87291562319fab4a)。**已完成 4 / 14 項本機驗收**，P0 四項均已實作。下一項為 P1－05 工作區與看板搜尋。[上一階段](roadmap.md)的驗收紀錄另存。
+2026-12-22 檢視[正式站](https://goalkit-phi.vercel.app/)，版本 [`9de4b65`](https://github.com/ShanyuJung/GoalKit/commit/9de4b6573265f0ede23586ad87291562319fab4a)。**已完成 5 / 14 項本機驗收**，P0 四項均已合併至 `develop`。下一項為 P1－06 My tasks 分組、搜尋與已選清單。[上一階段](roadmap.md)的驗收紀錄另存。
 
 建議第一個 PR 先改 Dashboard。工作區一多，建立與切換工作區的入口會被卡片推到好幾個畫面之外。接著處理容易被誤認為資料消失的看板篩選，以及日期難以辨讀的甘特圖。三款風格都保留，共用相同的資訊順序與操作位置。
 
@@ -51,7 +51,7 @@
 
 ## P1　減少找任務與讀圖的成本
 
-- [ ] **05　工作區與看板搜尋、完整清單入口**
+- [x] **05　工作區與看板搜尋、完整清單入口**　[前後對照與本機驗收](workspace-search/README.md)
 
   **現況**　Dashboard 有 15 個工作區、32 個看板。含 12 個看板的工作區只列出 2 個捷徑。
 
@@ -106,4 +106,5 @@
 | --- | --- | --- |
 | 2026-12-25　01 [Dashboard 主要操作](dashboard-actions/README.md)通過 | [#106](https://github.com/ShanyuJung/GoalKit/pull/106) 已合併至 `develop`（`424c748`） | 尚未發布至 `main` |
 | 2026-12-25　02 [看板篩選與空結果](board-filters/README.md)通過 | [#107](https://github.com/ShanyuJung/GoalKit/pull/107) 已合併至 `develop`（`a74d0ce`） | 尚未發布至 `main` |
-| 2026-12-27　03、04 [甘特圖日期間距與窄螢幕任務表](gantt/README.md)通過 | 本機分支 `codex/gantt-responsive-timeline`，尚未發 PR | 尚未發布至 `main` |
+| 2026-12-27　03、04 [甘特圖日期間距與窄螢幕任務表](gantt/README.md)通過 | [#108](https://github.com/ShanyuJung/GoalKit/pull/108) 已合併至 `develop`（`7981264`） | 尚未發布至 `main` |
+| 2026-12-27　05 [工作區與看板搜尋、完整清單入口](workspace-search/README.md)通過 | 本機分支 `codex/workspace-board-search`，尚未發 PR | 尚未發布至 `main` |

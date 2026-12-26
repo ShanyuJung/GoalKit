@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { type ReactNode, useRef, useState } from "react";
 import { Link } from "react-router";
 import styled from "styled-components";
 import assistant from "../../../assets/assistant.svg";
@@ -10,6 +10,7 @@ import { useWorkspaceCover } from "../../../utils/workspaceCover";
 import type { WorkspaceInterface } from "../../../types";
 import NewWorkspace from "./NewWorkspace";
 import RecentVisits from "./RecentVisits";
+import WorkspaceDirectory from "./WorkspaceDirectory";
 import type { RecentLink } from "../../../utils/recentVisits";
 
 const Overview = styled.main`
@@ -80,8 +81,7 @@ const Welcome = styled.section`
 const Groups = styled.div`
   display: flex;
   gap: 24px;
-  margin: 16px 0 22px;
-  border-bottom: 1px solid var(--line);
+  align-self: stretch;
   label {
     position: relative;
     display: flex;
@@ -108,7 +108,6 @@ const Groups = styled.div`
   }
   label:has(:focus-visible) { outline: 3px solid var(--accent); outline-offset: 2px; }
   @media (max-width: 540px) {
-    margin: 10px 0 18px;
     gap: 6px;
     label { flex: 1; font-size: var(--text-body); padding-inline: 0; gap: 5px; }
     span { padding-inline: 5px; }
@@ -168,6 +167,8 @@ const Room = styled.article`
     font-weight: 550;
   }
   p ~ a:last-child { padding-bottom: 0; }
+  a[data-more] { color: var(--accent); font-weight: 650; justify-content: space-between; }
+  a[data-more]:hover { text-decoration: underline; }
   svg { color: var(--mark); flex: none; }
   a span { white-space: nowrap; text-overflow: ellipsis; overflow: hidden; }
 `;
@@ -182,6 +183,8 @@ function WorkspaceCard({ room }: { room: WorkspaceInterface }) {
   const { cover } = useWorkspaceCover(currentUser?.uid, id);
   const initials = title.trim().split(/\s+/).slice(0, 2).map(word => Array.from(word)[0]).join("");
   const path = `/workspace/${id}`;
+  const shortcuts = projects.slice(0, 2);
+  const remaining = projects.length - shortcuts.length;
   return (
     <Room>
       <Link to={path}>
@@ -191,18 +194,24 @@ function WorkspaceCard({ room }: { room: WorkspaceInterface }) {
         <strong>{title}</strong>
       </Link>
       <p>{count(projects.length, "project")} · {count(members.length, "member")}</p>
-      {projects.slice(0, 2).map(project => (
+      {shortcuts.map(project => (
         <Link key={project.id} to={`${path}/project/${project.id}`}>
           <CardIcon name="todo" />
           <span title={project.title}>{project.title}</span>
         </Link>
       ))}
+      {remaining > 0 && (
+        <Link data-more to={path} aria-label={`+${remaining} more in ${title} · View all boards`}>
+          +{remaining} more <span aria-hidden="true">View all boards →</span>
+        </Link>
+      )}
     </Room>
   );
 }
 
 interface Props {
   name: string;
+  pending?: ReactNode;
   owned: WorkspaceInterface[];
   guest: WorkspaceInterface[];
   onCreate: (title: string) => void;
@@ -210,9 +219,12 @@ interface Props {
   onClearRecent?: () => void;
 }
 
-export default function WorkspaceOverview({ name, owned, guest, onCreate, recent, onClearRecent }: Props) {
+export default function WorkspaceOverview({ name, pending, owned, guest, onCreate, recent, onClearRecent }: Props) {
   const headingRef = useRef<HTMLHeadingElement>(null);
   const [group, setGroup] = useState<"mine" | "shared">();
+  const [search, setSearch] = useState("");
+  // 重新驗證成員資格時只保留使用者的操作狀態，不顯示先前的名稱或捷徑。
+  if (pending) return <>{pending}</>;
   const mine = group ? group === "mine" : owned.length > 0 || guest.length === 0;
   const visible = mine ? owned : guest;
   const groupTitle = mine ? "My workspaces" : "Shared with me";
@@ -231,32 +243,35 @@ export default function WorkspaceOverview({ name, owned, guest, onCreate, recent
         <img src={assistant} alt="" />
         <NewWorkspace onSubmit={onCreate} />
       </Welcome>
-      <Groups role="radiogroup" aria-label="Workspace groups">
-        <label>
-          <input type="radio" name="workspace-group" checked={mine} onChange={() => setGroup("mine")} />
-          My workspaces <span>{owned.length}</span>
-        </label>
-        <label>
-          <input type="radio" name="workspace-group" checked={!mine} onChange={() => setGroup("shared")} />
-          Shared with me <span>{guest.length}</span>
-        </label>
-      </Groups>
-      {hasRecent && (
-        <RecentVisits links={recent} onClear={() => {
-          headingRef.current?.focus();
-          onClearRecent();
-        }} />
-      )}
-      <section aria-label={groupTitle}>
-        {hasRecent && <h2>{groupTitle}</h2>}
-        {visible.length ? (
-          <Grid>{visible.map(room => <WorkspaceCard key={room.id} room={room} />)}</Grid>
-        ) : mine ? (
-          guest.length > 0 && <p>You don’t own any workspaces yet.</p>
-        ) : (
-          <p>To join a workspace, share your Member ID from Profile with its owner.</p>
+      <WorkspaceDirectory owned={owned} guest={guest} value={search} onChange={setSearch} groups={
+        <Groups role="radiogroup" aria-label="Workspace groups">
+          <label>
+            <input type="radio" name="workspace-group" checked={mine} onChange={() => setGroup("mine")} />
+            My workspaces <span>{owned.length}</span>
+          </label>
+          <label>
+            <input type="radio" name="workspace-group" checked={!mine} onChange={() => setGroup("shared")} />
+            Shared with me <span>{guest.length}</span>
+          </label>
+        </Groups>
+      }>
+        {hasRecent && (
+          <RecentVisits links={recent} onClear={() => {
+            headingRef.current?.focus();
+            onClearRecent();
+          }} />
         )}
-      </section>
+        <section aria-label={groupTitle}>
+          {hasRecent && <h2>{groupTitle}</h2>}
+          {visible.length ? (
+            <Grid>{visible.map(room => <WorkspaceCard key={room.id} room={room} />)}</Grid>
+          ) : mine ? (
+            guest.length > 0 && <p>You don’t own any workspaces yet.</p>
+          ) : (
+            <p>To join a workspace, share your Member ID from Profile with its owner.</p>
+          )}
+        </section>
+      </WorkspaceDirectory>
     </Overview>
   );
 }
