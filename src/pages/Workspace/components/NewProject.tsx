@@ -1,81 +1,83 @@
-import { PrimaryButton } from "../../../components/Controls";
-import { CreateTile, CreateButton, CreateForm, CreateTitle, NameField } from "../../../components/layout/CollectionStyles";
-import React, { useRef, useState } from "react";
-import { useOnClickOutside } from "../../../utils/hooks";
+import { type FormEvent, useRef, useState } from "react";
 import styled from "styled-components";
-import { showAlert } from "../../../utils/showAlert";
-import closeIcon from "../../../assets/close-svgrepo-com.svg?react";
+import { ActionButton, PrimaryButton, TextField } from "../../../components/Controls";
+import { CardIcon } from "../../../components/CardIcon";
 
-const CloseButton = styled(closeIcon)`
-  width: 26px;
-  height: 26px;
-  position: absolute;
-  top: 14px;
-  right: 12px;
-  cursor: pointer;
+const Create = styled(PrimaryButton)`
+  display: inline-flex;
+  gap: 8px;
+  align-items: center;
+  min-height: 44px;
+  @media (max-width: 360px) { padding-inline: 12px; }
+`;
 
-  path {
-    fill: var(--muted);
-  }
-
-  &:hover {
-    path {
-      fill: var(--ink);
-    }
-  }
+const Dialog = styled.dialog`
+  width: min(400px, 100% - 24px);
+  max-height: 92dvh;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--panel-radius);
+  color: var(--ink);
+  padding: 20px;
+  box-shadow: var(--shadow);
+  &::backdrop { background: #10152d99; }
+  form { display: grid; gap: 12px; }
+  h2 { margin: 0 0 4px; }
+  label { font-size: var(--text-body); font-weight: 600; }
+  input { width: 100%; min-height: 44px; font-size: 16px; }
+  small { color: var(--muted); }
+  [role="alert"] { color: var(--error); }
+  footer { display: flex; gap: 8px; justify-content: flex-end; margin-top: 6px; }
+  button { min-height: 44px; }
 `;
 
 interface Props {
-  onSubmit: (newWorkspaceTitle: string) => void;
+  onSubmit: (title: string) => void;
+  busy: boolean;
 }
 
-const NewProject = ({ onSubmit }: Props) => {
-  const textRef = useRef<HTMLTextAreaElement>(null);
-  const ref = useRef(null);
-  const [isEdit, setIsEdit] = useState<boolean>(false);
+export default function NewProject({ onSubmit, busy }: Props) {
+  const dialogRef = useRef<HTMLDialogElement>(null);
+  const fieldRef = useRef<HTMLInputElement>(null);
+  const [invalid, setInvalid] = useState(false);
 
-  useOnClickOutside(ref, () => setIsEdit(false));
-
-  const editHandler = () => {
-    setIsEdit((prevIsEdit) => !prevIsEdit);
-  };
-
-  const onSubmitHandler = (event: React.FormEvent) => {
+  function submit(event: FormEvent) {
     event.preventDefault();
-    if (!textRef.current?.value.trim()) {
-      showAlert(
-        "Invalid Project name",
-        "Project name must contain at least one characters.",
-        "warning"
-      );
+    const title = fieldRef.current?.value.trim() ?? "";
+    if (!title || title.length > 30) {
+      setInvalid(true);
+      fieldRef.current?.focus();
       return;
     }
-    if (textRef.current.value.trim().length > 30) {
-      showAlert(
-        "Invalid project name",
-        "Project name must not contain over 30 characters.",
-        "warning"
-      );
-      return;
-    }
-    onSubmit(textRef.current?.value.trim() || "");
-    textRef.current.value = "";
-    setIsEdit(false);
-  };
+    dialogRef.current?.close();
+    onSubmit(title);
+  }
 
   return (
-    <CreateTile ref={ref} $isEdit={isEdit}>
-      <CreateButton onClick={editHandler}>Create New Project</CreateButton>
-      {isEdit && (
-        <CreateForm onSubmit={onSubmitHandler}>
-          <CreateTitle htmlFor="new-project">New project</CreateTitle>
-          <CloseButton onClick={() => setIsEdit(false)} />
-          <NameField id="new-project" placeholder="Type project name ..." ref={textRef} />
-          <PrimaryButton>Add new project</PrimaryButton>
-        </CreateForm>
-      )}
-    </CreateTile>
+    <>
+      <Create type="button" disabled={busy} aria-haspopup="dialog" onClick={() => {
+        setInvalid(false);
+        fieldRef.current?.form?.reset();
+        dialogRef.current?.showModal();
+        fieldRef.current?.focus();
+      }}>
+        <CardIcon name="plus" />New board
+      </Create>
+      <Dialog ref={dialogRef} aria-labelledby="new-board-title">
+        <form onSubmit={submit}>
+          <h2 id="new-board-title">New board</h2>
+          <label htmlFor="new-board-name">Board name</label>
+          <TextField id="new-board-name" ref={fieldRef} aria-invalid={invalid}
+            aria-describedby="board-name-hint" onChange={() => setInvalid(false)} />
+          <small id="board-name-hint" role={invalid ? "alert" : undefined}>
+            {invalid ? "Enter a board name between 1 and 30 characters." : "Up to 30 characters."}
+          </small>
+          <footer>
+            <ActionButton type="button" onClick={() => dialogRef.current?.close()}>Cancel</ActionButton>
+            <PrimaryButton type="submit" disabled={busy}>Create board</PrimaryButton>
+          </footer>
+        </form>
+      </Dialog>
+    </>
   );
-};
-
-export default NewProject;
+}

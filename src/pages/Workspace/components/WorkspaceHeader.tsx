@@ -4,6 +4,7 @@ import { CardIcon } from "../../../components/CardIcon";
 import { ActionButton, PrimaryButton } from "../../../components/Controls";
 import CoverArt from "../../../components/layout/CoverArt";
 import Landscape from "../../../components/layout/Landscape";
+import { SidebarIcon } from "../../../components/layout/sidebar/SidebarIcon";
 import { covers, useWorkspaceCover, type Cover } from "../../../utils/workspaceCover";
 
 const Banner = styled.div`
@@ -12,34 +13,76 @@ const Banner = styled.div`
   align-items: center;
   position: relative;
   overflow: hidden;
-  margin: 24px clamp(20px, 4vw, 60px) 32px;
+  margin: 24px var(--workspace-gutter) 24px;
   border-radius: var(--panel-radius);
   background: var(--tint);
-  > div { min-width: 0; padding: 22px 24px; }
-  h1 { margin: 0 0 14px; font-size: var(--page-title); letter-spacing: -0.04em; overflow-wrap: anywhere; }
-  button { display: inline-flex; align-items: center; gap: 8px; }
+  > div { min-width: 0; padding: 20px 26px 14px; }
+  small {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    font-size: 12px;
+    font-weight: 650;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+    color: var(--ink);
+  }
+  small svg { width: 16px; height: 16px; }
+  h1 { margin: 6px 0; font-size: var(--page-title); letter-spacing: -0.035em; overflow-wrap: anywhere; }
+  button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 44px;
+    min-width: 44px;
+    margin-left: -8px;
+    padding: 8px;
+    gap: 8px;
+    border: 0;
+    background: transparent;
+    font-size: var(--text-small);
+    color: var(--ink);
+    &:enabled:hover { background: var(--surface); }
+  }
   p { margin: 10px 0 0; font-size: var(--text-body); }
   &[data-cover="default"] {
     > svg { width: 42%; top: auto; bottom: 0; }
     html:is([data-style="pixel"], [data-style="soft"]) & > div { padding-right: 43%; }
-    html:not([data-style="pixel"], [data-style="soft"]) & { background: none; }
-    html:not([data-style="pixel"], [data-style="soft"]) & > div { padding: 8px 0; }
   }
   &:not([data-cover="default"]) {
     grid-template-columns: minmax(0, 1fr) min(54%, 620px);
-    > svg { height: 100%; max-height: 216px; }
+    > svg { height: 100%; max-height: 184px; }
   }
   @media (max-width: 600px) {
-    margin-block: 16px 24px;
-    > div { padding: 16px; }
+    margin-block: 16px;
+    > div {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      align-items: center;
+      gap: 4px 8px;
+      padding: 14px 12px 14px 16px;
+    }
+    h1 { grid-column: 1; margin: 0; }
+    button { grid-area: 1 / 2 / 3; margin: 0; }
+    button span { display: none; }
+    p { grid-column: 1 / -1; }
     &:not([data-cover="default"]) {
       grid-template-columns: 100%;
-      > svg { grid-row: 1; height: auto; }
+      > svg { grid-row: 1; height: min(28vw, 124px); }
     }
     html:is([data-style="pixel"], [data-style="soft"]) &[data-cover="default"] > div {
-      padding: 16px 16px min(27vw, 108px);
+      padding: 14px 12px 64px 16px;
     }
-    &[data-cover="default"] > svg { width: min(100%, 360px); }
+    &[data-cover="default"] > svg { width: min(100%, 250px); }
+  }
+  @media (max-height: 450px) and (min-width: 601px) {
+    margin-block: 10px;
+    > div { padding: 12px 16px; }
+    &[data-cover="default"] > div { padding-right: 70px; }
+    h1 { font-size: 22px; margin: 0; }
+    button { position: absolute; right: 10px; top: 10px; background: var(--surface); }
+    button span { display: none; }
+    &:not([data-cover="default"]) > svg { max-height: 88px; }
   }
 `;
 
@@ -105,13 +148,14 @@ export default function WorkspaceHeader({ uid, workspaceID, title }: Props) {
   return <>
     <Banner data-cover={cover}>
       <div>
+        <small><SidebarIcon name="workspace" />Workspace</small>
         <h1>{title}</h1>
-        <ActionButton aria-haspopup="dialog" onClick={() => {
+        <ActionButton aria-label="Change cover" title="Change cover" aria-haspopup="dialog" onClick={() => {
           setDraft(cover);
           dialogRef.current?.showModal();
           dialogRef.current?.querySelector<HTMLInputElement>(`input[value="${cover}"]`)?.focus();
         }}>
-          <CardIcon name="edit" /> Change cover
+          <CardIcon name="edit" /><span>Change cover</span>
         </ActionButton>
         {isTemporary && <p role="status">Couldn’t save to this browser. This change lasts until you reload this tab.</p>}
       </div>

@@ -1,5 +1,5 @@
 import { ActionButton } from "../../components/Controls";
-import { Grid, Tile, TileTitle } from "../../components/layout/CollectionStyles";
+import BoardDirectory from "./components/BoardDirectory";
 import WorkspaceHeader from "./components/WorkspaceHeader";
 import { useEffect, useRef, useState } from "react";
 import {
@@ -25,7 +25,6 @@ import { MemberPanel } from "../../components/MemberStyles";
 import { useWorkspaceMembers } from "./useWorkspaceMembers";
 import { useAuth } from "../../contexts/AuthContext";
 import ChatRoom from "./components/ChatRoom";
-import NewProject from "./components/NewProject";
 import { PrivateRoute } from "../../components/route/PrivateRoute";
 import SidebarButton from "../../components/layout/sidebar/SidebarButton";
 import WorkspaceSidebar from "./components/WorkspaceSidebar";
@@ -40,6 +39,7 @@ const Wrapper = styled.div`
 `;
 
 const ProjectsWrapper = styled.div<{ isShowSidebar: boolean }>`
+  --workspace-gutter: clamp(16px, 4vw, 60px);
   min-width: 0;
   height: calc(100dvh - 70px);
   flex-grow: 1;
@@ -104,7 +104,7 @@ const Workspace = () => {
     if (currentUser?.uid !== ownerID) {
       showAlert(
         "Permission Error!",
-        "Only workspace owner can create new project.",
+        "Only the workspace owner can create boards.",
         "warning"
       );
 
@@ -129,43 +129,16 @@ const Workspace = () => {
         title: projectTitle,
       };
       await updateDoc(docRef, { projects: arrayUnion(newObj) });
-      showAlert("Succeed!", "Build new project succeed!", "success");
+      showAlert("Board created", "Your new board is ready.", "success");
       navigate(`/workspace/${workspaceID}`);
     } catch {
       showAlert(
-        "Failed to create project!",
+        "Could not create board",
         "Please check your internet connection and try again later",
         "warning"
       );
     }
     setIsLoading(false);
-  };
-
-  const renderProjectList = () => {
-    return (
-      <>
-        {isPermission && (
-          <Grid>
-            <NewProject onSubmit={newProjectHandler} />
-            {projects.length > 0 &&
-              projects.map((project) => {
-                return (
-                  <Tile
-                    key={project.id}
-                    onClick={() => {
-                      navigate(
-                        `/workspace/${workspaceID}/project/${project.id}`
-                      );
-                    }}
-                  >
-                    <TileTitle>{project.title}</TileTitle>
-                  </Tile>
-                );
-              })}
-          </Grid>
-        )}
-      </>
-    );
   };
 
   return (
@@ -198,7 +171,10 @@ const Workspace = () => {
               {loadError && <ActionButton onClick={() => navigate(0)}>Retry</ActionButton>}{" "}
               <ActionButton onClick={() => navigate("/dashboard")}>Back to Dashboard</ActionButton>
             </ErrorText>
-          ) : contentType === "project" ? renderProjectList() : (
+          ) : contentType === "project" ? (
+            <BoardDirectory key={JSON.stringify([workspaceID, userID])} projects={projects}
+              busy={isLoading} onCreate={userID === ownerID ? newProjectHandler : undefined} />
+          ) : (
             <Members key={JSON.stringify([workspaceID, userID])} workspaceID={workspaceID} ownerID={response.owner}
               userID={userID} members={members} error={memberError} retry={retry} />
           )}
