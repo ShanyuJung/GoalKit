@@ -947,6 +947,98 @@ test("priority badges, editing and filters work in all three styles", async ({ p
   });
 });
 
+test("mobile list navigation follows scrolling, keyboard jumps and card drops", async ({ page }, testInfo) => {
+  await withLaunchBoard(page, async ({ board, lists }) => {
+    const columns = [
+      { id: "ideas", title: "Ideas", cards: [] },
+      { ...lists[0], cards: [lists[0].cards[1]] },
+      { ...lists[1], cards: [{ id: "draft", title: "Review the landing page" }] },
+      { id: "review", title: "Waiting for accessibility and design review", cards: [] },
+      { ...lists[2], cards: [lists[2].cards[1]] },
+    ];
+    await updateDoc(board, { lists: columns });
+    const column = id => page.locator(`[data-rbd-droppable-id="${id}"]`);
+    await expect(column("ideas")).toBeVisible();
+    const nav = page.getByRole("navigation", { name: "Board lists" });
+    const jump = nav.getByRole("combobox", { name: "Jump to list" });
+    const next = nav.getByRole("button", { name: "Next list" });
+    const previous = nav.getByRole("button", { name: "Previous list" });
+    const position = async index => {
+      await expect(jump).toHaveValue(columns[index].id);
+      await expect(nav.getByText(`${index + 1}/5`)).toBeVisible();
+      await expect(column(columns[index].id).locator("button").first()).toBeInViewport();
+    };
+    await expect(nav).toBeHidden();
+    for (const [width, height] of [[390, 844], [740, 360]]) {
+      await page.setViewportSize({ width, height });
+      await page.mouse.move(1, 1);
+      await expect(nav).toBeInViewport({ ratio: 1 });
+      await expect(previous).toBeDisabled();
+      await expect(column("ideas").getByText("Ideas", { exact: true })).toBeInViewport();
+      await page.screenshot({ path: testInfo.outputPath(`board-${width}.png`) });
+      await jump.selectOption("done");
+      await position(4);
+      await expect(next).toBeDisabled();
+      await previous.click();
+      await position(3);
+      await jump.press("Home");
+      await position(0);
+    }
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.mouse.move(200, 420);
+    await page.mouse.wheel(320, 0);
+    await position(1);
+    await jump.press("ArrowDown");
+    await position(2);
+    await next.click();
+    await position(3);
+    await jump.selectOption("todo");
+    await position(1);
+    const card = page.locator('[data-rbd-drag-handle-draggable-id="email"]');
+    await card.press("Space");
+    await expect(jump).toBeDisabled();
+    await page.keyboard.press("ArrowRight");
+    await expect(column("active")).toHaveCSS("outline-style", "dashed");
+    await page.keyboard.press("Space");
+    await expect(column("active").getByText("Write the launch email")).toBeVisible();
+    await expect(jump).toBeEnabled();
+    await expect(card).toBeFocused();
+    await expect(card).toBeInViewport({ ratio: 1 });
+    await position(2);
+    await card.press("Space");
+    await expect(jump).toBeDisabled();
+    await page.keyboard.press("ArrowLeft");
+    await expect(column("todo")).toHaveCSS("outline-style", "dashed");
+    await page.keyboard.press("Escape");
+    await expect(jump).toBeEnabled();
+    await expect(card).toBeFocused();
+    await expect(card).toBeInViewport({ ratio: 1 });
+    await position(2);
+    await page.screenshot({ path: testInfo.outputPath("drop-390.png") });
+    await jump.selectOption("done");
+    await position(4);
+    await page.setViewportSize({ width: 740, height: 360 });
+    await position(4);
+    await page.setViewportSize({ width: 320, height: 680 });
+    await position(4);
+    await previous.click();
+    await position(3);
+    for (const style of ["Classic", "Pixel", "Soft"]) {
+      await page.getByRole("button", { name: "Visual style" }).click();
+      await page.getByRole("radio", { name: style }).check();
+      await page.keyboard.press("Escape");
+      await checkThemes(page, 320, { jump, count: nav.getByText("4/5") });
+      await position(3);
+      await expect(nav).toBeInViewport({ ratio: 1 });
+      expect(await nav.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
+      await page.screenshot({ path: testInfo.outputPath(`long-${style}.png`) });
+    }
+    await updateDoc(board, { lists: [columns[0]] });
+    await expect(nav).toHaveCount(0);
+    await expect(column("ideas")).toBeInViewport();
+  });
+});
+
 test("card metadata and progress fit narrow boards in all three styles", async ({ page }, testInfo) => {
   await withLaunchBoard(page, async ({ board, workspace, lists, owner }) => {
     const longTitle = "Review mobile checkout screens with the accessibility and design teams before launch";
@@ -1503,6 +1595,41 @@ test("theme follows the system or persists an explicit choice across reloads", a
 
 test.describe("touch menus and failed card moves", () => {
   test.use({ hasTouch: true });
+  test("mobile list navigation tracks a touch swipe and never pulls a dragged card back", async ({ page }) => {
+    await withLaunchBoard(page, async ({ board }) => {
+      await page.setViewportSize({ width: 390, height: 844 });
+      const jump = page.getByRole("combobox", { name: "Jump to list" });
+      const session = await page.context().newCDPSession(page);
+      const touch = (type, x, y) => session.send("Input.dispatchTouchEvent", {
+        type, touchPoints: type === "touchEnd" ? [] : [{ x, y }],
+      });
+      await touch("touchStart", 320, 780);
+      for (let x = 300; x >= 40; x -= 20) await touch("touchMove", x, 780);
+      // 讓手指在放開前停下，避免慣性滑動跨過第二欄。
+      await page.waitForTimeout(150);
+      await touch("touchEnd");
+      await expect(jump).toHaveValue("active");
+      await page.getByRole("button", { name: "Previous list" }).tap();
+      await expect(jump).toHaveValue("todo");
+      const handle = page.locator('[data-rbd-draggable-id="landing"]');
+      const box = await handle.boundingBox();
+      const y = box.y + box.height / 2;
+      await touch("touchStart", 180, y);
+      await expect(jump).toBeDisabled();
+      await touch("touchMove", 378, y);
+      await expect(jump).toHaveValue("active");
+      await touch("touchMove", 190, y);
+      const target = page.locator('[data-rbd-droppable-id="active"]');
+      await expect(target).toHaveAttribute("data-drop-target", "true");
+      await touch("touchEnd");
+      await expect(jump).toBeEnabled();
+      await expect(target.locator('[data-rbd-draggable-id="landing"]')).toHaveCount(1);
+      await expect(jump).toHaveValue("active");
+      await expect.poll(async () => (await getDocFromServer(board)).data().lists[1].cards.some(c => c.id === "landing")).toBe(true);
+      await session.detach();
+    });
+  });
+
   for (const upgraded of [false, true]) test(`restore the synced order on a ${upgraded ? "validated" : "legacy"} board`, async ({ page }) => {
     await withLaunchBoard(page, async ({ board, lists }) => {
       if (upgraded) {
