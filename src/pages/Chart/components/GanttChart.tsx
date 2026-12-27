@@ -122,7 +122,7 @@ const dayWidth = 56;
 // 左側三欄之外，至少保留六個日刻度給時間軸。
 const sideBySideWidth = 3 * taskCellWidth + 6 * dayWidth;
 
-// en-GB 的「Wed, 30 September」跨兩個半日欄，「Wed, 30」佔一個日欄。
+// 半天模式的星期與月日跨兩欄，日模式的星期與日佔一欄。
 const modes = [
   { value: ViewMode.HalfDay, width: 68 },
   { value: ViewMode.Day, width: dayWidth },
@@ -268,6 +268,24 @@ const GanttChart: React.FC<Props> = ({ lists }) => {
   const [compact, setCompact] = useState(true);
   const [showTasks, setShowTasks] = useState(true);
   const [selected, setSelected] = useState<string>();
+
+  useLayoutEffect(() => {
+    const chart = chartRef.current;
+    if (!chart || scale.value !== ViewMode.HalfDay) return;
+    // 套件固定以「Wed, 30 September」組合半天刻度，且在資料變動後重建 SVG。
+    // 只調整該層的文字，保留原始格線、標籤座標和鍵盤導覽。
+    const formatTicks = () => {
+      for (const label of chart.querySelectorAll(".calendarTop text")) {
+        const text = label.firstChild;
+        const parts = text?.nodeValue?.match(/^([A-Za-z]+), (\d{1,2}) ([A-Za-z]+)$/);
+        if (text && parts) text.nodeValue = `${parts[1]}, ${parts[3].slice(0, 3)} ${parts[2]}`;
+      }
+    };
+    formatTicks();
+    const observer = new MutationObserver(formatTicks);
+    observer.observe(chart, { childList: true, subtree: true });
+    return () => observer.disconnect();
+  }, [scale.value]);
 
   useLayoutEffect(() => {
     const element = chartRef.current;

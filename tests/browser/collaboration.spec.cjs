@@ -813,6 +813,12 @@ for (const timezoneId of ["Asia/Taipei", "America/Los_Angeles"]) {
         await bar.hover();
         await expect(page.getByRole("tooltip")).toContainText(range);
         await expect(page.getByRole("tooltip")).toContainText("Duration: 1 h");
+        await page.getByRole("radio", { name: "Half Day", exact: true }).check();
+        const ticks = page.locator("svg .calendarTop");
+        await expect(ticks.getByText("Thu, Dec 31", { exact: true })).toBeAttached();
+        await expect(ticks.getByText("Fri, Jan 1", { exact: true })).toBeAttached();
+        await page.mouse.move(1, 1);
+        await page.screenshot({ path: testInfo.outputPath("half-day.png") });
         await page.setViewportSize({ width: 320, height: 568 });
         await page.getByRole("button", { name: "Show task list" }).click();
         const dialog = page.getByRole("dialog", { name: "Task list" });
@@ -863,7 +869,7 @@ test("timeline keeps dates legible and tasks accessible on resize", async ({ pag
     await expect(show).toBeChecked();
     await expect(page.getByText("Review homepage copy").first()).toBeVisible();
     const scale = name => page.getByRole("radio", { name, exact: true });
-    for (const [name, tick] of [["Half Day", "Wed, 30 September"], ["Week", "W39"],
+    for (const [name, tick] of [["Half Day", "Wed, Sep 30"], ["Week", "W39"],
       ["Month", "October"], ["Year", "2027"], ["Day", "Wed, 30"]]) {
       await scale(name).check();
       await expect(calendar.getByText(tick, { exact: true }).first()).toBeAttached();
@@ -910,7 +916,7 @@ test("timeline keeps dates legible and tasks accessible on resize", async ({ pag
     await expect(open).toBeVisible();
     await expect(tick).toBeInViewport({ ratio: 1 });
     await scale("Half Day").check();
-    await expect(calendar.getByText("Wed, 30 September")).toBeAttached();
+    await expect(calendar.getByText("Wed, Sep 30")).toBeAttached();
     const timeline = page.getByRole("region", { name: "Gantt timeline" });
     await open.focus();
     await page.keyboard.press("Tab");
