@@ -1821,7 +1821,8 @@ test("visual styles work with keyboard, narrow screens and independent light pre
   await expect(example).toHaveCSS("border-radius", "24px");
   await expect(root).toHaveCSS("background-color", "rgb(30, 27, 48)");
   expect(await root.evaluate(el => el.scrollWidth)).toBe(320);
-  await page.getByText(/Plan projects, assign tasks/).click();
+  // 在矮螢幕上，展開的風格選單會遮住首頁簡介。點選選單下方的範例標題。
+  await example.getByText("Website launch", { exact: true }).click();
   await expect(trigger).toHaveAttribute("aria-expanded", "false");
   await page.goto("/login");
   await expect(root).toHaveAttribute("data-style", "soft");
