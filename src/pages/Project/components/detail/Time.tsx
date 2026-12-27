@@ -3,11 +3,10 @@ import { ActionButton, PrimaryButton } from "../../../../components/Controls";
 import { DateTimeField, parseSchedule } from "../../../../components/DateTimeField";
 import { FormEvent, useEffect, useId, useRef } from "react";
 import { useCurrentTime } from "../../../../utils/useCurrentTime";
+import { isScheduleDate, scheduleRange } from "../../../../utils/scheduleDates";
 import styled from "styled-components";
 import { showAlert } from "../../../../utils/showAlert";
 import { CardIcon } from "../../../../components/CardIcon";
-
-const dates = new Intl.DateTimeFormat("en-US", { dateStyle: "medium", timeZone: "UTC" });
 
 const Form = styled.form`
   display: flex;
@@ -62,8 +61,8 @@ const Time: React.FC<Props> = ({
   useEffect(() => {
     if (isEdit) formRef.current?.scrollIntoView?.({ block: "nearest" });
   }, [isEdit]);
-  const range = curStart !== undefined && curDeadline !== undefined && new Date(curStart) <= new Date(curDeadline)
-    ? `${dates.formatRange(curStart, curDeadline)} UTC` : undefined;
+  const range = isScheduleDate(curStart) && isScheduleDate(curDeadline) && curStart <= curDeadline
+    ? scheduleRange(curStart, curDeadline) : undefined;
   const timeCheckboxColor = isComplete
     ? "var(--accent)"
     : curDeadline && curDeadline < now ? "var(--error)" : "var(--apricot)";

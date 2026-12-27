@@ -774,9 +774,86 @@ test("progress summary and long labels fit all styles without page overflow", as
   });
 });
 
+for (const timezoneId of ["Asia/Taipei", "America/Los_Angeles"]) {
+  test.describe(timezoneId, () => {
+    test.use({ timezoneId });
+    test("shared schedule across midnight keeps local Due today", async ({ page }, testInfo) => {
+      await withLaunchBoard(page, async ({ board, lists }) => {
+        const card = lists[0].cards[0];
+        card.title = "Publish release notes";
+        card.time = { start: Date.UTC(2026, 11, 31, 23), deadline: Date.UTC(2027, 0, 1) };
+        await updateDoc(board, { lists: [{ ...lists[0], cards: [card] }] });
+        await page.setViewportSize({ width: 390, height: 844 });
+        const item = page.locator('[data-rbd-draggable-id="landing"]');
+        await expect(item).toContainText(card.title);
+        const range = /Dec 31, 2026.*Jan 1, 2027 UTC/;
+        await expect(item).toContainText(range);
+        await expect(item.getByTitle(/Due Jan 1, 2027.*00:00 UTC/)).toBeVisible();
+        await page.mouse.move(1, 1);
+        await page.screenshot({ path: testInfo.outputPath("board.png") });
+        await item.getByText(card.title).click();
+        const date = page.getByRole("button", { name: "Edit Date" });
+        await expect(date).toContainText(range);
+        await page.screenshot({ path: testInfo.outputPath("detail.png") });
+        await page.getByRole("button", { name: "Close card" }).click();
+        await page.setViewportSize({ width: 1366, height: 768 });
+        await page.getByRole("link", { name: "Gantt Chart" }).click();
+        const row = page.getByTitle(card.title).locator("..");
+        await expect(row).toBeVisible();
+        await expect(row).toContainText("Dec 31, 2026");
+        await expect(row).toContainText("Jan 1, 2027");
+        await expect(page.getByText("From (UTC)", { exact: true })).toBeVisible();
+        await expect(page.getByText("To (UTC)", { exact: true })).toBeVisible();
+        expect(await row.locator("span").evaluateAll(cells => cells.slice(1).every(el => el.scrollWidth <= el.clientWidth))).toBe(true);
+        const bar = page.locator("svg .bar rect").first();
+        await expect(bar).toBeVisible();
+        expect((await bar.boundingBox()).width).toBeCloseTo(56);
+        await page.mouse.move(1, 1);
+        await page.screenshot({ path: testInfo.outputPath("gantt.png") });
+        await bar.hover();
+        await expect(page.getByRole("tooltip")).toContainText(range);
+        await expect(page.getByRole("tooltip")).toContainText("Duration: 1 h");
+        await page.getByRole("radio", { name: "Half Day", exact: true }).check();
+        const ticks = page.locator("svg .calendarTop");
+        await expect(ticks.getByText("Thu, Dec 31", { exact: true })).toBeAttached();
+        await expect(ticks.getByText("Fri, Jan 1", { exact: true })).toBeAttached();
+        await page.mouse.move(1, 1);
+        await page.screenshot({ path: testInfo.outputPath("half-day.png") });
+        await page.setViewportSize({ width: 320, height: 568 });
+        await page.getByRole("button", { name: "Show task list" }).click();
+        const dialog = page.getByRole("dialog", { name: "Task list" });
+        await expect(dialog.getByRole("listitem")).toContainText(range);
+        expect(await dialog.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
+        await page.keyboard.press("Escape");
+        await page.setViewportSize({ width: 1366, height: 768 });
+        await page.getByRole("link", { name: "Progress Chart" }).click();
+        await expect(page.getByRole("progressbar", { name: "Schedule elapsed" })).toBeVisible();
+        await expect(page.locator("time").first().locator("..")).toContainText(range);
+        await page.goto("/dashboard");
+        await page.getByRole("button", { name: "My tasks", exact: true }).click();
+        await page.getByRole("checkbox", { name: /Website launch/ }).check();
+        await page.clock.setFixedTime(new Date("2026-12-31T15:30:00Z"));
+        await page.getByRole("button", { name: "Show tasks" }).click();
+        const results = page.getByRole("list", { name: "Task results" });
+        await expect(results).toContainText(card.title);
+        const taipei = timezoneId === "Asia/Taipei";
+        await expect(page.getByText(/Local time/)).toContainText(timezoneId.replaceAll("_", " "));
+        await expect(results.locator("time")).toHaveText(taipei ? /Jan 1, 2027.*08:00/ : /Dec 31, 2026.*16:00/);
+        await expect(results.locator("time")).toHaveAttribute("datetime", "2027-01-01T00:00:00.000Z");
+        await page.screenshot({ path: testInfo.outputPath("tasks.png") });
+        const today = page.getByRole("button", { name: /Due today/ });
+        await expect(today).toContainText(taipei ? "0" : "1");
+        await today.click();
+        if (taipei) await expect(page.getByText("No open tasks due today.")).toBeVisible();
+        else await expect(results).toContainText(card.title);
+      });
+    });
+  });
+}
+
 test("timeline keeps dates legible and tasks accessible on resize", async ({ page }, testInfo) => {
   await withLaunchBoard(page, async ({ board, lists }) => {
-    const day = n => new Date(2026, 8, n, 12).getTime();
+    const day = n => Date.UTC(2026, 8, n, 12);
     const cards = [
       { id: "content", title: "Review homepage copy", time: { start: day(21), deadline: day(24) }, complete: true },
       { id: "layout", title: "Design checkout flow", time: { start: day(23), deadline: day(30) } },
@@ -792,7 +869,7 @@ test("timeline keeps dates legible and tasks accessible on resize", async ({ pag
     await expect(show).toBeChecked();
     await expect(page.getByText("Review homepage copy").first()).toBeVisible();
     const scale = name => page.getByRole("radio", { name, exact: true });
-    for (const [name, tick] of [["Half Day", "Wed, 30 September"], ["Week", "W39"],
+    for (const [name, tick] of [["Half Day", "Wed, Sep 30"], ["Week", "W39"],
       ["Month", "October"], ["Year", "2027"], ["Day", "Wed, 30"]]) {
       await scale(name).check();
       await expect(calendar.getByText(tick, { exact: true }).first()).toBeAttached();
@@ -839,7 +916,7 @@ test("timeline keeps dates legible and tasks accessible on resize", async ({ pag
     await expect(open).toBeVisible();
     await expect(tick).toBeInViewport({ ratio: 1 });
     await scale("Half Day").check();
-    await expect(calendar.getByText("Wed, 30 September")).toBeAttached();
+    await expect(calendar.getByText("Wed, Sep 30")).toBeAttached();
     const timeline = page.getByRole("region", { name: "Gantt timeline" });
     await open.focus();
     await page.keyboard.press("Tab");
@@ -855,7 +932,7 @@ test("timeline keeps dates legible and tasks accessible on resize", async ({ pag
     const dialog = page.getByRole("dialog", { name: "Task list" });
     await expect(dialog.getByRole("listitem")).toHaveCount(3);
     await expect(dialog.locator('[aria-current="true"]')).toContainText("Design checkout flow");
-    await expect(dialog).toContainText(/21.*24 Sept? 2026/);
+    await expect(dialog).toContainText(/Sep 21.*24, 2026 UTC/);
     await page.screenshot({ path: testInfo.outputPath("task-list.png") });
     await page.setViewportSize({ width: 740, height: 390 });
     await dialog.getByRole("button", { name: "Back to timeline" }).click();
@@ -1577,7 +1654,7 @@ for (const upgraded of [false, true]) test(`two members can edit and move a card
     expect(colors[0]).not.toBe(colors[1]);
     const bar = moverPage.locator("svg .bar text").filter({ hasText: "Edited while dragging" }).locator("..");
     await bar.hover({ timeout: 5000 });
-    await expect(moverPage.getByRole("tooltip")).toContainText("Duration: 4 day(s)");
+    await expect(moverPage.getByRole("tooltip")).toContainText("Duration: 4 days");
     await expect(moverPage.getByRole("tooltip")).toContainText("Progress: 0%");
     expect(problems).toEqual([]);
   } finally {

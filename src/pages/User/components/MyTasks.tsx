@@ -5,6 +5,7 @@ import { CardIcon } from "../../../components/CardIcon";
 import type { WorkspaceInterface } from "../../../types";
 import { firestoreErrorMessage } from "../../../utils/firestoreErrorMessage";
 import { useCurrentTime } from "../../../utils/useCurrentTime";
+import { localDate, localDateTime, utcDateTime } from "../../../utils/scheduleDates";
 import { summarizeTasks, taskBoards, type MyTask, type TaskBoard } from "../myTasks";
 import { readMyTasks } from "../readMyTasks";
 import { Page, Toolbar, Metrics, TaskList, Message } from "./TaskStyles";
@@ -38,7 +39,7 @@ function Results({ tasks }: { tasks: (MyTask & { board: TaskBoard })[] }) {
       </Metrics>
       <Toolbar>
         <h2>{filters.find(item => item.name === filter)?.label}</h2>
-        <small>Local time · {new Date(now).toLocaleDateString()}</small>
+        <small>Local time · {localDate.format(now)} · {localDate.resolvedOptions().timeZone.replaceAll("_", " ")}</small>
       </Toolbar>
       {!shown.length ? <Message role="status">{empty}</Message> : (
         <TaskList aria-label="Task results">
@@ -53,9 +54,9 @@ function Results({ tasks }: { tasks: (MyTask & { board: TaskBoard })[] }) {
                   <span><strong>{task.title}</strong><small>{task.board.workspace} / {task.board.title}</small></span>
                   <span className="status" data-late={overdue}>
                     {task.complete ? "Completed" : overdue ? "Overdue" : task.dueToday ? "Due today" : ""}
-                    {due ? <time dateTime={due.toISOString()}>{due.toLocaleString(undefined, {
-                      dateStyle: "medium", timeStyle: "short",
-                    })}</time> : !task.complete && "No due date"}
+                    {due ? <time dateTime={due.toISOString()} title={`${utcDateTime.format(due)} UTC`}>
+                      {localDateTime.format(due)}
+                    </time> : !task.complete && "No due date"}
                   </span>
                 </Link>
               </li>

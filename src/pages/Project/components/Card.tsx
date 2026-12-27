@@ -2,6 +2,7 @@ import styled from "styled-components";
 import { CardIcon } from "../../../components/CardIcon";
 import { CardInterface, MemberInterface } from "../../../types";
 import { useCurrentTime } from "../../../utils/useCurrentTime";
+import { isScheduleDate, scheduleRange, utcDateTime } from "../../../utils/scheduleDates";
 import { PriorityBadge } from "./Priority";
 
 const Container = styled.div<{ $complete: boolean }>`
@@ -118,6 +119,7 @@ const Details = styled(Row)`
 
 const Dates = styled(Row)<{ $late: boolean; $soon: boolean }>`
   flex-wrap: wrap;
+  font-variant-numeric: tabular-nums;
   color: ${p => p.$late ? "var(--error)" : p.$soon ? "var(--apricot)" : "var(--muted)"};
   strong {
     background: color-mix(in srgb, currentColor 8%, transparent);
@@ -172,12 +174,7 @@ const Card: React.FC<Props> = ({ cardInfo, tags, members, draggingCards, comment
   const done = todo.filter(item => item.isDone).length;
   const dragging = draggingCards?.find(card => card.cardID === cardInfo.id);
 
-  const date = (value: number) => {
-    const day = new Date(value);
-    return `${day.getMonth() + 1}/${day.getDate()}`;
-  };
-
-  const deadline = time?.deadline;
+  const deadline = isScheduleDate(time?.deadline) ? time.deadline : undefined;
   const late = !complete && deadline !== undefined && deadline < now;
   const soon = !complete && !late && deadline !== undefined && deadline - now <= 24 * 60 * 60 * 1000;
 
@@ -205,9 +202,9 @@ const Card: React.FC<Props> = ({ cardInfo, tags, members, draggingCards, comment
       </Row>
       <Details>
         {deadline !== undefined && (
-          <Dates $late={late} $soon={soon} title={new Date(deadline).toLocaleString()}>
+          <Dates $late={late} $soon={soon} title={`Due ${utcDateTime.format(deadline)} UTC`}>
             <CardIcon name="date" />
-            <span>{time?.start !== undefined && `${date(time.start)} – `}{date(deadline)}</span>
+            <span>{scheduleRange(time?.start, deadline, now)}</span>
             {(late || soon) && <strong>{late ? "Overdue" : "Due soon"}</strong>}
           </Dates>
         )}
