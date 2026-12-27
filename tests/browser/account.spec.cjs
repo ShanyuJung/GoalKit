@@ -468,6 +468,133 @@ test("personal tasks combine selected legacy and upgraded boards and remove revo
   }
 });
 
+test("workspace board directory keeps titles and creation within reach", async ({ page }, testInfo) => {
+  const owner = await localAccount("Alex Chen");
+  const member = await localAccount("Jamie Lin");
+  try {
+    const db = localDB(owner.app);
+    const id = randomUUID();
+    const workspace = doc(db, "workspaces", id);
+    const titles = ["Website redesign", "Brand guidelines", "Research", "Typography", "Photography",
+      "Illustrations", "Design system", "Motion", "Icons", "Templates", "Testing", "Summer launch"];
+    const projects = titles.map((title, i) => ({ title, id: id + "-" + i }));
+    await setDoc(workspace, { id, title: "Design studio", owner: owner.uid, members: [owner.uid], projects: [] });
+    await Promise.all(projects.map(project => setDoc(doc(db, "projects", project.id),
+      { ...project, workspaceID: id, lists: [] })));
+    await updateDoc(workspace, { projects, members: [owner.uid, member.uid] });
+    await page.emulateMedia({ reducedMotion: "reduce", colorScheme: "light" });
+    await login(page, owner);
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.getByRole("link", { name: /View all boards/ }).click();
+    const cover = page.getByRole("button", { name: "Change cover" });
+    const create = page.getByRole("button", { name: "New board", exact: true });
+    const list = page.getByRole("list", { name: "Boards" });
+    const links = list.getByRole("link");
+    await expect(links).toHaveCount(12);
+    await expect(links.first()).toHaveAccessibleName(titles[0]);
+    await expect(links.first()).toHaveAttribute("href", `/workspace/${id}/project/${projects[0].id}`);
+    const visible = () => links.evaluateAll(items => items.filter(el => {
+      const rect = el.getBoundingClientRect();
+      return rect.top >= 70 && rect.bottom <= innerHeight && rect.left >= 0 && rect.right <= innerWidth;
+    }).length);
+    const counts = {};
+    const capture = async name => {
+      await page.mouse.move(1, 1);
+      await expect(cover).toBeInViewport({ ratio: 1 });
+      await expect(create).toBeInViewport({ ratio: 1 });
+      await expect.poll(visible, { message: name }).toBeGreaterThanOrEqual(3);
+      counts[name] = await visible();
+      await page.screenshot({ path: testInfo.outputPath(name + ".png") });
+    };
+    await capture("default");
+    await cover.press("Enter");
+    await page.getByRole("radio", { name: "Alpine lake" }).check();
+    await page.getByRole("button", { name: "Save cover" }).click();
+    await expect(page.locator("[data-cover]")).toHaveAttribute("data-cover", "alpine");
+    for (const style of ["Classic", "Pixel", "Soft"]) {
+      await page.getByRole("button", { name: "Visual style" }).click();
+      await page.getByRole("radio", { name: style }).check();
+      await page.keyboard.press("Escape");
+      for (const [width, height] of [[390, 844], [1366, 768], [740, 360], [320, 740]]) {
+        await page.setViewportSize({ width, height });
+        await checkThemes(page, width, {
+          title: page.getByRole("heading", { name: "Design studio" }),
+          mark: list.getByText("WR", { exact: true }), board: links.first(), create,
+        }, async () => {
+          await expect(create).toBeInViewport({ ratio: 1 });
+          await expect(cover).toBeInViewport({ ratio: 1 });
+          await expect(links.first()).toBeInViewport({ ratio: 1 });
+          expect(await list.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
+          if (width === 390) expect(await visible()).toBeGreaterThanOrEqual(3);
+        });
+        if (width === 390 || width === 1366) await capture(style + "-" + width);
+      }
+    }
+    await writeFile(testInfo.outputPath("visible-boards.json"), JSON.stringify(counts));
+    await page.setViewportSize({ width: 390, height: 844 });
+    await create.press("Enter");
+    const dialog = page.getByRole("dialog", { name: "New board" });
+    const input = dialog.getByRole("textbox", { name: "Board name" });
+    await expect(input).toBeFocused();
+    for (const name of ["   ", "x".repeat(31)]) {
+      await input.fill(name);
+      await input.press("Enter");
+      await expect(dialog.getByRole("alert")).toBeVisible();
+      await expect(input).toBeFocused();
+    }
+    await input.press("Escape");
+    await expect(create).toBeFocused();
+    await expect(links).toHaveCount(12);
+    await page.keyboard.press("Tab");
+    await expect(links.first()).toBeFocused();
+    await page.keyboard.press("Enter");
+    await expect(page.getByRole("heading", { name: titles[0] })).toBeVisible();
+    await page.goBack();
+    await create.click();
+    await expect(input).toHaveValue("");
+    await input.fill("  Design review  ");
+    await page.screenshot({ path: testInfo.outputPath("create.png") });
+    await input.press("Enter");
+    await page.getByRole("button", { name: "OK", exact: true }).click();
+    await expect(links).toHaveCount(13);
+    await expect(links.last()).toHaveAccessibleName("Design review");
+    await page.reload();
+    await expect(links).toHaveCount(13);
+    await page.setViewportSize({ width: 1280, height: 850 });
+    const longID = randomUUID();
+    const longWorkspace = doc(db, "workspaces", longID);
+    const longTitle = "WorkspaceNavigationExperiments";
+    const shared = [longTitle, "產品開發進度", "Research", "👩‍💻 設計交付", "Photography", "Illustrations"]
+      .map((title, index) => ({ id: longID + "-" + index, title }));
+    await setDoc(longWorkspace, { id: longID, title: "International design & research studio",
+      owner: owner.uid, members: [owner.uid], projects: [] });
+    await Promise.all(shared.map(project => setDoc(doc(db, "projects", project.id),
+      { ...project, workspaceID: longID, lists: [] })));
+    await updateDoc(longWorkspace, { members: [owner.uid, member.uid], projects: shared });
+    await page.goto("/dashboard");
+    await page.getByRole("button", { name: "Logout" }).click();
+    await page.getByRole("dialog").getByRole("button", { name: "Logout" }).click();
+    await page.waitForURL("**/login");
+    await login(page, member);
+    await page.goto("/workspace/" + longID);
+    await page.setViewportSize({ width: 320, height: 740 });
+    await expect(page.locator("[data-cover]")).toHaveAttribute("data-cover", "default");
+    await expect(create).toHaveCount(0);
+    await expect(links.first()).toHaveAccessibleName(longTitle);
+    await expect(links.nth(1)).toHaveAccessibleName("產品開發進度");
+    await expect(links.nth(3)).toHaveAccessibleName("👩‍💻 設計交付");
+    await expect(links.nth(2)).toBeInViewport({ ratio: 1 });
+    for (const target of [links.first(), page.getByRole("heading", { level: 1 })]) {
+      expect(await target.evaluate(el => el.scrollWidth <= el.clientWidth && el.scrollHeight <= el.clientHeight)).toBe(true);
+    }
+    await page.screenshot({ path: testInfo.outputPath("long.png") });
+    await links.first().click();
+    await expect(page.getByRole("heading", { name: longTitle })).toBeVisible();
+  } finally {
+    await Promise.all([deleteApp(owner.app), deleteApp(member.app)]);
+  }
+});
+
 test("workspace covers support keyboard preview, local persistence and reset", async ({ page }, testInfo) => {
   const owner = await localAccount("Alex Chen");
   const member = await localAccount("Jamie Lin");
