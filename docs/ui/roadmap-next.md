@@ -1,6 +1,6 @@
 # GoalKit 下一階段 UI 待辦
 
-2026-12-22 檢視[正式站](https://goalkit-phi.vercel.app/)，版本 [`9de4b65`](https://github.com/ShanyuJung/GoalKit/commit/9de4b6573265f0ede23586ad87291562319fab4a)。**已完成 6 / 14 項本機驗收**，01 至 05 已合併至 `develop`。下一項為 P1－07 手機看板定位與跳欄。[上一階段](roadmap.md)的驗收紀錄另存。
+2026-12-22 檢視[正式站](https://goalkit-phi.vercel.app/)，版本 [`9de4b65`](https://github.com/ShanyuJung/GoalKit/commit/9de4b6573265f0ede23586ad87291562319fab4a)。**已完成 7 / 14 項本機驗收**，01 至 06 已合併至 `develop`。下一項為 P1－08 手機卡片摘要與留言順序。[上一階段](roadmap.md)的驗收紀錄另存。
 
 建議第一個 PR 先改 Dashboard。工作區一多，建立與切換工作區的入口會被卡片推到好幾個畫面之外。接著處理容易被誤認為資料消失的看板篩選，以及日期難以辨讀的甘特圖。三款風格都保留，共用相同的資訊順序與操作位置。
 
@@ -63,7 +63,7 @@
 
   **調整與驗收**　依工作區分組，可搜尋及只看已選。跨組勾選後變更搜尋仍保留總數。取消不套用，移除失效權限的項目，按下 Show tasks 才讀取已選看板的任務。
 
-- [ ] **07　手機看板定位與跳欄**
+- [x] **07　手機看板定位與跳欄**　[前後對照與本機驗收](mobile-lists/README.md)
 
   **現況**　390 px 下第一欄約占 330 px，第一欄空白時只看得到下一欄邊緣。
 
@@ -108,4 +108,5 @@
 | 2026-12-25　02 [看板篩選與空結果](board-filters/README.md)通過 | [#107](https://github.com/ShanyuJung/GoalKit/pull/107) 已合併至 `develop`（`a74d0ce`） | 尚未發布至 `main` |
 | 2026-12-27　03、04 [甘特圖日期間距與窄螢幕任務表](gantt/README.md)通過 | [#108](https://github.com/ShanyuJung/GoalKit/pull/108) 已合併至 `develop`（`7981264`） | 尚未發布至 `main` |
 | 2026-12-27　05 [工作區與看板搜尋、完整清單入口](workspace-search/README.md)通過 | [#109](https://github.com/ShanyuJung/GoalKit/pull/109) 已合併至 `develop`（`4f8effb`） | 尚未發布至 `main` |
-| 2026-12-27　06 [My tasks 分組、搜尋與已選清單](task-picker/README.md)通過 | 本機分支 `codex/my-tasks-board-picker`，尚未發 PR | 尚未發布至 `main` |
+| 2026-12-27　06 [My tasks 分組、搜尋與已選清單](task-picker/README.md)通過 | [#110](https://github.com/ShanyuJung/GoalKit/pull/110) 已合併至 `develop`（`b6e93bc`） | 尚未發布至 `main` |
+| 2026-12-27　07 [手機看板定位與跳欄](mobile-lists/README.md)通過 | 本機分支 `codex/mobile-board-navigation`，尚未發 PR | 尚未發布至 `main` |
