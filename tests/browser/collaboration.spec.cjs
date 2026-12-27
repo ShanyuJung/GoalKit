@@ -717,6 +717,74 @@ test("last check celebrates after closing the card and respects reduced motion",
   });
 });
 
+test("progress counts separate empty boards, missing values and shared cards", async ({ page }, testInfo) => {
+  await withLaunchBoard(page, async ({ board, lists, workspace, owner }) => {
+    const done = { id: "landing", title: "Publish release notes", complete: true };
+    const update = cards => updateDoc(board, { lists: [{ ...lists[0], cards }] });
+    await update([done]);
+    await page.setViewportSize({ width: 1366, height: 900 });
+    await page.getByRole("link", { name: "Progress Chart" }).click();
+    const summary = page.getByRole("main", { name: "Project progress" });
+    const capture = async name => {
+      await page.mouse.move(1, 1);
+      await page.screenshot({ path: testInfo.outputPath(name + ".png") });
+    };
+    await expect(summary.getByText("1 of 1 complete")).toBeVisible();
+    const status = summary.getByRole("list", { name: "Card status" });
+    await expect(status.getByText("Complete").locator("span")).toHaveText("100%");
+    await expect(summary.getByText("1 unassigned card")).toBeVisible();
+    await expect(summary.getByText("1 untagged card")).toBeVisible();
+    await expect(summary.locator("svg.recharts-surface")).toHaveCount(1);
+    await capture("unassigned");
+    await page.setViewportSize({ width: 320, height: 740 });
+    await checkThemes(page, 320, {
+      unassigned: summary.getByText("1 unassigned card"),
+      hint: summary.getByText(/choose Tags to categorize/),
+    });
+    await summary.getByText("1 untagged card").scrollIntoViewIfNeeded();
+    await expect(summary.getByText("1 unassigned card")).toBeInViewport();
+    expect(await summary.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
+    await capture("mobile");
+    await page.setViewportSize({ width: 1366, height: 900 });
+    await update([]);
+    await expect(summary.getByRole("heading", { name: "No cards yet" })).toBeVisible();
+    await expect(summary.locator("svg.recharts-surface")).toHaveCount(0);
+    await expect(summary.getByText(/unassigned|untagged/)).toHaveCount(0);
+    await capture("empty");
+    const back = summary.getByRole("link", { name: "Go to board" });
+    await page.setViewportSize({ width: 320, height: 568 });
+    await expect(back).toBeInViewport({ ratio: 1 });
+    await page.setViewportSize({ width: 1366, height: 900 });
+    await back.press("Enter");
+    await expect(page).toHaveURL(new RegExp("/project/" + board.id + "$"));
+    await updateDoc(workspace, { members: [owner.uid, "Jamie"] });
+    const shared = { owner: [owner.uid, "Jamie"], tagsIDs: ["design", "web"] };
+    await update([done, { id: "email", title: "Review", ...shared },
+      { id: "design", title: "Design", ...shared },
+      { id: "copy", title: "Write", owner: [owner.uid], tagsIDs: ["copy"] }]);
+    await page.getByRole("link", { name: "Progress Chart" }).click();
+    await expect(summary.getByText("1 of 4 complete")).toBeVisible();
+    const members = summary.getByRole("region", { name: "Member card counts" });
+    const tags = summary.getByRole("region", { name: "Tag card counts" });
+    await expect(members.getByRole("listitem").locator("b")).toHaveText(["3", "2"]);
+    await expect(tags.getByRole("listitem").locator("b")).toHaveText(["2", "2", "1"]);
+    for (const text of ["3 of 4 assigned", "3 of 4 tagged", "1 unassigned", "1 untagged"]) {
+      await expect(summary.getByText(text, { exact: true })).toBeVisible();
+    }
+    await expect(summary.getByText(/Bar totals can exceed/)).toHaveCount(2);
+    await expect(tags.getByRole("listitem").last()).toBeInViewport({ ratio: 1 });
+    await capture("mixed");
+    await update([{ ...done, tagsIDs: ["web"] }]);
+    await expect(members).toHaveCount(0);
+    await expect(summary.getByText("1 unassigned card")).toBeVisible();
+    await expect(tags.getByRole("listitem").locator("b")).toHaveText(["0", "1", "0"]);
+    await update([{ ...done, owner: [owner.uid] }]);
+    await expect(tags).toHaveCount(0);
+    await expect(summary.getByText("1 untagged card")).toBeVisible();
+    await expect(members.getByRole("listitem").locator("b")).toHaveText(["1", "0"]);
+  });
+});
+
 test("progress summary and long labels fit all styles without page overflow", async ({ page }, testInfo) => {
   await withLaunchBoard(page, async ({ board, lists, tags, workspace, owner }) => {
     const longTag = "Accessibility and keyboard navigation";
@@ -741,7 +809,10 @@ test("progress summary and long labels fit all styles without page overflow", as
       await page.keyboard.press("Escape");
       for (const [width, height] of [[1440, 940], [320, 740], [844, 390]]) {
         await page.setViewportSize({ width, height });
-        await checkThemes(page, width);
+        await checkThemes(page, width, {
+          assignments: summary.getByText(/Each card counts once per assigned member/),
+          untagged: summary.getByText("0 untagged", { exact: true }),
+        });
         const sidebar = page.locator("#sidebar");
         if (width > 808) {
           const sidebarBox = await sidebar.boundingBox();
@@ -1618,12 +1689,14 @@ for (const upgraded of [false, true]) test(`two members can edit and move a card
     for (const width of [390, 320]) {
       await moverPage.setViewportSize({ width, height: 844 });
       await expect.poll(() => moverPage.locator("svg.recharts-surface").evaluateAll(svgs =>
-        svgs.length >= 2 && svgs.every(svg => {
+        svgs.length === 1 && svgs.every(svg => {
           const box = svg.getBoundingClientRect();
           return box.width > 0 && box.left >= 0 && box.right <= window.innerWidth;
         })
       )).toBe(true);
       const duration = moverPage.getByText(/choose Set date/);
+      await expect(moverPage.getByText("2 unassigned cards")).toBeVisible();
+      await expect(moverPage.getByText("2 untagged cards")).toBeVisible();
       await expect(duration).toBeInViewport({ ratio: 0.99 });
       const status = moverPage.getByRole("list", { name: "Card status" });
       await expect(status.getByText("Without plan").locator("b")).toHaveText("2");

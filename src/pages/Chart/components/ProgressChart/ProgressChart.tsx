@@ -1,13 +1,14 @@
 import { useMemo } from "react";
+import { Link } from "react-router";
 import styled from "styled-components";
 import type { ListInterface, MemberInterface } from "../../../../types";
 import { boardProgress } from "../../../../utils/boardProgress";
 import { useCurrentTime } from "../../../../utils/useCurrentTime";
 import { CardIcon } from "../../../../components/CardIcon";
+import { PrimaryButton } from "../../../../components/Controls";
 import assistant from "../../../../assets/assistant.svg";
 import TaskDistribution, { taskDistribution } from "./TaskDistributionChart";
-import OwnerDistribution from "./OwnerDistributionChart";
-import TagsDistribution from "./TagDistributionChart";
+import CardDistribution, { countCards } from "./CardDistribution";
 import DurationChart from "./DurationChart";
 
 const Container = styled.main`
@@ -16,14 +17,15 @@ const Container = styled.main`
   color: var(--ink);
 `;
 
-const Wrapper = styled.div`
+const Wrapper = styled.div<{ $compact?: boolean }>`
   --gap: clamp(14px, 1.5vw, 24px);
   max-width: 1360px;
   margin: auto;
   padding: calc(40px + var(--gap)) var(--gap) 32px;
   display: grid;
   gap: var(--gap);
-  grid-template-columns: minmax(286px, 1fr) minmax(0, 1.7fr);
+  grid-template-columns: ${p => p.$compact ? "repeat(2, minmax(0, 1fr))" : "minmax(286px, 1fr) minmax(0, 1.7fr)"};
+  align-items: start;
   @media (min-width: 809px) and (max-width: 1010px), (max-width: 700px) {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -73,25 +75,74 @@ const Metrics = styled.div`
   }
 `;
 
-const Status = styled(Panel)`
-  grid-row: span 2;
+const Status = styled(Panel)<{ $compact: boolean }>`
+  grid-row: ${p => p.$compact ? "auto" : "span 2"};
+  align-self: stretch;
+  @media (min-width: 1011px), (min-width: 701px) and (max-width: 808px) {
+    ${p => p.$compact && `
+      grid-column: 1 / -1;
+      display: grid;
+      grid-template-columns: 1fr 1.7fr;
+      align-items: center;
+      gap: 0 var(--gap);
+      h2 { grid-column: 1 / -1; }
+    `}
+  }
+`;
+
+const Category = styled(Panel)`
+  padding-block: 16px;
+  h2 { margin-bottom: 10px; }
+`;
+
+const EmptyBoard = styled(Panel)`
+  grid-column: 1 / -1;
+  display: grid;
+  justify-items: center;
+  gap: 14px;
+  text-align: center;
+  padding: clamp(28px, 6vw, 72px) 20px;
+  img { width: 72px; image-rendering: pixelated; }
+  h2 { font-size: 22px; margin: 0; }
+  p { max-width: 42ch; line-height: 1.5; font-size: var(--text-body); }
+  a { text-decoration: none; min-height: 44px; display: flex; align-items: center; margin-top: 6px; }
 `;
 
 interface Props {
   lists: ListInterface[];
   tags: { id: string; colorCode: string; title: string }[];
-  members: MemberInterface[];
+  members?: MemberInterface[];
+  memberError?: boolean;
 }
 
-export default function ProgressChart({ lists, tags, members }: Props) {
+export default function ProgressChart({ lists, tags, members, memberError }: Props) {
   const now = useCurrentTime();
   const { total, value, percent } = useMemo(() => boardProgress(lists), [lists]);
   const breakdown = useMemo(() => taskDistribution(lists, now), [lists, now]);
   const overdue = breakdown.overdue.value;
+  const owners = useMemo(() => members && !memberError
+    ? countCards(lists, "owner", members.map(member => ({ id: member.uid, name: member.displayName })))
+    : undefined, [lists, members, memberError]);
+  const labels = useMemo(() => countCards(lists, "tagsIDs",
+    tags.map(tag => ({ id: tag.id, name: tag.title }))), [lists, tags]);
+  const compact = owners?.missing === total && labels.missing === total;
+
+  if (!total) return (
+    <Container aria-label="Project progress">
+      <Wrapper>
+        <EmptyBoard>
+          <img src={assistant} alt="" />
+          <h2>No cards yet</h2>
+          <p>Add a card to this board to track progress, assignments and tags.</p>
+          <PrimaryButton as={Link} to="../.." relative="path">Go to board</PrimaryButton>
+        </EmptyBoard>
+      </Wrapper>
+    </Container>
+  );
 
   return (
     <Container aria-label="Project progress">
-      <Wrapper>
+      <Wrapper $compact={compact}>
         <Metrics>
           <Panel>
             <h2><CardIcon name="check" />Completion</h2>
@@ -109,18 +160,19 @@ export default function ProgressChart({ lists, tags, members }: Props) {
             <DurationChart lists={lists} />
           </Panel>
         </Metrics>
-        <Status>
+        <Status $compact={compact}>
           <h2>Task Distribution</h2>
           <TaskDistribution data={breakdown} total={total} />
         </Status>
-        <Panel>
+        <Category>
           <h2><CardIcon name="owner" />Cards by member</h2>
-          <OwnerDistribution lists={lists} members={members} />
-        </Panel>
-        <Panel>
+          {owners ? <CardDistribution kind="member" counts={owners} total={total} /> :
+            <p role="status">{memberError ? "Member counts unavailable." : "Loading members…"}</p>}
+        </Category>
+        <Category>
           <h2><CardIcon name="tag" />Cards by tag</h2>
-          <TagsDistribution lists={lists} tags={tags} />
-        </Panel>
+          <CardDistribution kind="tag" counts={labels} total={total} />
+        </Category>
       </Wrapper>
     </Container>
   );

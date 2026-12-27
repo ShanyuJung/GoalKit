@@ -128,7 +128,8 @@ const Chart = () => {
         <ProgressChart
           lists={project.lists}
           tags={project.tags || []}
-          members={currentRoster?.profiles ?? []}
+          members={currentRoster?.profiles}
+          memberError={currentRoster?.error}
         />
       );
     }
