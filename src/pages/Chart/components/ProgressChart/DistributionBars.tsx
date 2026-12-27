@@ -66,7 +66,7 @@ export default function DistributionBars({ label, data, color }: Props) {
   return (
     <Plot ref={setPlot}>
       <Scroll ref={viewportRef} role="region" aria-label={label} tabIndex={width > available ? 0 : undefined}>
-        <BarChart width={width} height={132} data={data} margin={{ left: 0, top: 8, right: 0, bottom: 0 }}>
+        <BarChart width={width} height={96} data={data} margin={{ left: 0, top: 8, right: 0, bottom: 0 }}>
           <CartesianGrid vertical={false} stroke="var(--line)" strokeDasharray="4 4" />
           <XAxis dataKey="name" hide />
           <YAxis hide allowDecimals={false} />

@@ -1,6 +1,6 @@
 # GoalKit 下一階段 UI 待辦
 
-2026-12-22 檢視[正式站](https://goalkit-phi.vercel.app/)，版本 [`9de4b65`](https://github.com/ShanyuJung/GoalKit/commit/9de4b6573265f0ede23586ad87291562319fab4a)。**已完成 9 / 14 項本機驗收**，01 至 08 已合併至 `develop`。下一項為 P1－10 進度圖表的空白狀態與計數說明。[上一階段](roadmap.md)的驗收紀錄另存。
+2026-12-22 檢視[正式站](https://goalkit-phi.vercel.app/)，版本 [`9de4b65`](https://github.com/ShanyuJung/GoalKit/commit/9de4b6573265f0ede23586ad87291562319fab4a)。**已完成 10 / 14 項本機驗收**，01 至 09 已合併至 `develop`。下一項為 P2－11 讓工作區與看板一眼可辨。[上一階段](roadmap.md)的驗收紀錄另存。
 
 建議第一個 PR 先改 Dashboard。工作區一多，建立與切換工作區的入口會被卡片推到好幾個畫面之外。接著處理容易被誤認為資料消失的看板篩選，以及日期難以辨讀的甘特圖。三款風格都保留，共用相同的資訊順序與操作位置。
 
@@ -81,7 +81,7 @@
 
   **調整與驗收**　統一日期順序，英文短版可用 `Dec 14`，跨年補年份。明示排程的時區，測試跨年及不同時區的午夜邊界，保留 My tasks 依使用者當地日期判定的行為。
 
-- [ ] **10　進度圖表的空白狀態與計數說明**
+- [x] **10　進度圖表的空白狀態與計數說明**　[前後對照與本機驗收](progress-counts/README.md)
 
   **現況**　1 張已完成且未指派的卡片，在狀態圖占 100%，成員圖卻只呈現 0 與大片空白。
 
@@ -111,4 +111,5 @@
 | 2026-12-27　06 [My tasks 分組、搜尋與已選清單](task-picker/README.md)通過 | [#110](https://github.com/ShanyuJung/GoalKit/pull/110) 已合併至 `develop`（`b6e93bc`） | 尚未發布至 `main` |
 | 2026-12-27　07 [手機看板定位與跳欄](mobile-lists/README.md)通過 | [#111](https://github.com/ShanyuJung/GoalKit/pull/111) 已合併至 `develop`（`378e1a7`） | 尚未發布至 `main` |
 | 2026-12-27　08 [手機卡片摘要與留言順序](mobile-card/README.md)通過 | [#112](https://github.com/ShanyuJung/GoalKit/pull/112) 已合併至 `develop`（`12f3795`） | 尚未發布至 `main` |
-| 2026-12-27　09 [日期格式與時區說明](schedule-dates/README.md)通過 | 本機分支 `codex/schedule-dates`，尚未發 PR | 尚未發布至 `main` |
+| 2026-12-27　09 [日期格式與時區說明](schedule-dates/README.md)通過 | [#113](https://github.com/ShanyuJung/GoalKit/pull/113) 已合併至 `develop`（`86b8eba`） | 尚未發布至 `main` |
+| 2026-12-27　10 [進度圖表的空白狀態與計數說明](progress-counts/README.md)通過 | 本機分支 `codex/progress-counts`，尚未發 PR | 尚未發布至 `main` |
