@@ -309,8 +309,9 @@ const ProjectBoard = ({ currentUser, response, isShowSidebar, setIsShowSidebar }
     // Moving between lists can replace the handle after the library restores focus.
     const request = requestAnimationFrame(() => {
       const movedHandle = findHandle(dropped.id, dropped.destination);
-      if (!activeDragID) dropFocusRef.current = undefined;
+      // Firestore 的拖曳標記可能晚於排序更新才清除，等控制項重新啟用再結束焦點還原。
       if (!movedHandle) return;
+      if (!activeDragID) dropFocusRef.current = undefined;
       const activeElement = document.activeElement;
       if (!activeElement || activeElement === document.body || activeElement === document.documentElement) {
         movedHandle.focus({ preventScroll: true });
@@ -320,7 +321,7 @@ const ProjectBoard = ({ currentUser, response, isShowSidebar, setIsShowSidebar }
       }
     });
     return () => cancelAnimationFrame(request);
-  }, [lists, activeDragID, findHandle]);
+  }, [lists, activeDragID, findHandle, project?.draggingLists, project?.draggingCards]);
 
   useEffect(() => {
     if (!response || !canAccess) return;
