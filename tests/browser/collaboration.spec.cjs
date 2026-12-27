@@ -2,7 +2,7 @@ const { test, expect } = require("@playwright/test");
 const { checkThemes } = require("./appearance.cjs");
 const { initializeApp, deleteApp } = require("firebase/app");
 const { connectAuthEmulator, createUserWithEmailAndPassword, getAuth, updateProfile } = require("firebase/auth");
-const { connectFirestoreEmulator, doc, getDocFromServer, getFirestore, setDoc, updateDoc } = require("firebase/firestore");
+const { connectFirestoreEmulator, doc, getDocFromServer, getFirestore, serverTimestamp, setDoc, updateDoc } = require("firebase/firestore");
 const { randomUUID } = require("node:crypto");
 const { readdir, stat } = require("node:fs/promises");
 const path = require("node:path");
@@ -498,6 +498,94 @@ async function withLaunchBoard(page, run) {
   }
 }
 
+test("mobile card summary stays above empty and full comment threads", async ({ page }, testInfo) => {
+  await withLaunchBoard(page, async ({ board, lists, owner }) => {
+    const card = lists[0].cards[0];
+    Object.assign(card, {
+      title: "Review checkout", priority: "high",
+      time: { start: Date.UTC(2027, 0, 4, 9), deadline: Date.UTC(2027, 0, 8, 17) },
+    });
+    await updateDoc(board, { lists });
+    await page.setViewportSize({ width: 320, height: 568 });
+    const open = page.locator('[data-rbd-draggable-id="landing"]');
+    const dialog = page.locator("#overlays");
+    const close = dialog.getByRole("button", { name: "Close card" });
+    for (const count of [0, 50]) {
+      if (count) {
+        const ref = doc(board, "threads", card.id);
+        for (let i = 1; i <= count; i++) {
+          const changed = "note-" + i;
+          await setDoc(ref, { listIndex: 0, cardIndex: 0, changed, items: {
+            [changed]: { author: owner.uid, text: "Checkout review note " + i, time: serverTimestamp() },
+          } }, { merge: true });
+        }
+        await expect(open.getByRole("img", { name: "50 comments" })).toBeVisible();
+      }
+      await open.getByText(card.title).click();
+      await expect(dialog.getByLabel("Card title")).toHaveValue(card.title);
+      const priority = dialog.getByRole("combobox", { name: "Priority" });
+      const date = dialog.getByRole("button", { name: "Edit Date" });
+      const owners = dialog.getByRole("button", { name: "Add Owners" });
+      const toggle = dialog.getByRole("button", { name: new RegExp("Comments.*" + count) });
+      const write = dialog.getByRole("button", { name: "Write", exact: true });
+      const box = dialog.getByRole("textbox", { name: "Add a comment" });
+      await expect(priority).toHaveValue("high");
+      await expect(date).toHaveAccessibleDescription(/Jan.*4.*8.*2027 UTC/);
+      await expect(owners).toHaveAccessibleDescription("Alex");
+      for (const item of [priority, date, owners, toggle]) await expect(item).toBeInViewport({ ratio: 1 });
+      await expect(toggle).toHaveAttribute("aria-expanded", "false");
+      await expect(box).toBeHidden();
+      await page.mouse.move(1, 1);
+      await page.screenshot({ path: testInfo.outputPath(`summary-${count}.png`) });
+      if (!count) {
+        await write.click();
+        await expect(box).toBeFocused();
+        const draft = "Please check the payment screen.";
+        await box.fill(draft);
+        await toggle.click();
+        await expect(box).toBeHidden();
+        await dialog.getByRole("button", { name: "Resume draft" }).press("Enter");
+        await expect(box).toBeFocused();
+        await expect(box).toHaveValue(draft);
+        await page.screenshot({ path: testInfo.outputPath("draft.png") });
+        await box.press("Escape");
+        await expect(toggle).toBeFocused();
+        await expect(box).toBeHidden();
+        await page.setViewportSize({ width: 1440, height: 900 });
+        await expect(box).toHaveValue(draft);
+        await expect(box).toBeVisible();
+        await expect(dialog.getByRole("button", { name: /Jan.*4.*8.*2027 UTC/ })).toBeVisible();
+        const edit = dialog.getByRole("button", { name: "Edit description" });
+        expect((await edit.boundingBox()).x).toBeLessThan((await priority.boundingBox()).x);
+        await page.screenshot({ path: testInfo.outputPath("desktop.png") });
+        await page.setViewportSize({ width: 320, height: 568 });
+        await toggle.click();
+        await expect(box).toHaveValue(draft);
+      } else {
+        await expect(write).toHaveCount(0);
+        await toggle.click();
+        await expect(dialog.getByText(/limit of 50/)).toBeVisible();
+        const notes = dialog.getByRole("region", { name: /Comments/ }).getByRole("listitem");
+        await expect(notes).toHaveCount(50);
+        await expect(notes.first()).toContainText("Checkout review note 50");
+        await toggle.click();
+        await date.click();
+        await expect(dialog.getByLabel("Start from (UTC)")).toBeInViewport();
+        await dialog.getByRole("button", { name: "Cancel" }).click();
+        await owners.click();
+        const alex = dialog.getByRole("button", { name: "Alex", exact: true });
+        await expect(alex).toHaveAttribute("aria-pressed", "true");
+        await alex.click();
+        await expect(owners).toHaveAccessibleDescription("Unassigned");
+        await priority.selectOption("low");
+        await expect.poll(async () => (await getDocFromServer(board)).data().lists[0].cards[0])
+          .toMatchObject({ priority: "low", owner: [] });
+      }
+      await close.click();
+    }
+  });
+});
+
 test("card comments survive simultaneous posts, upgrade and reload, with author-only deletion", async ({ page, browser, baseURL }, testInfo) => {
   const suffix = randomUUID();
   const app = initializeApp({ apiKey: projectId, projectId, appId: "1:123:web:goalkit-browser" }, suffix);
@@ -548,8 +636,9 @@ test("card comments survive simultaneous posts, upgrade and reload, with author-
       await guest.locator("#overlays").getByRole("button", { name: "Visual style" }).click();
       await guest.locator("#overlays").getByRole("radio", { name: "Pixel" }).check();
       await guest.keyboard.press("Escape");
-      await box(guest).scrollIntoViewIfNeeded();
       const panel = guest.getByRole("region", { name: /Comments/ });
+      await panel.getByRole("button", { name: /Comments/ }).click();
+      await box(guest).scrollIntoViewIfNeeded();
       expect(await panel.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
       await panel.scrollIntoViewIfNeeded();
       await guest.screenshot({ path: testInfo.outputPath("comments-mobile.png") });
@@ -808,6 +897,12 @@ test("card details and scheduled tasks fit desktop, portrait and landscape scree
             const close = page.getByRole("button", { name: "Close card" });
             await expect(close).toBeInViewport({ ratio: 1 });
             const dialog = page.locator("#overlays > div").filter({ has: close });
+            if (width === 320) {
+              await expect(dialog.getByRole("combobox", { name: "Priority" })).toBeInViewport({ ratio: 1 });
+              for (const name of ["Edit Date", "Add Owners", /Comments/, "Write"]) {
+                await expect(dialog.getByRole("button", { name })).toBeInViewport({ ratio: 1 });
+              }
+            }
             expect(await dialog.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
             await close.click();
             await expect(dialog).toHaveCount(0);

@@ -28,4 +28,18 @@ export const Property = styled.button`
   svg { flex: none; }
   svg:last-child { margin-left: auto; }
   &[aria-expanded="true"] svg:last-child { transform: rotate(180deg); }
+  @media (max-width: 720px) {
+    min-height: 44px;
+    font-weight: 600;
+    gap: 6px;
+  }
+`;
+
+export const PropertyValue = styled.span`
+  flex: 1;
+  min-width: 0;
+  text-align: right;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+  font-size: var(--text-body);
 `;
