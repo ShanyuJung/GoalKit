@@ -1,11 +1,13 @@
-import { Property } from "./SectionTitle";
+import { Property, PropertyValue } from "./SectionTitle";
 import { ActionButton, PrimaryButton } from "../../../../components/Controls";
 import { DateTimeField, parseSchedule } from "../../../../components/DateTimeField";
-import { FormEvent, useEffect, useRef } from "react";
+import { FormEvent, useEffect, useId, useRef } from "react";
 import { useCurrentTime } from "../../../../utils/useCurrentTime";
 import styled from "styled-components";
 import { showAlert } from "../../../../utils/showAlert";
 import { CardIcon } from "../../../../components/CardIcon";
+
+const dates = new Intl.DateTimeFormat("en-US", { dateStyle: "medium", timeZone: "UTC" });
 
 const Form = styled.form`
   display: flex;
@@ -36,6 +38,7 @@ const ButtonWrapper = styled.div`
 `;
 
 interface Props {
+  compact?: boolean;
   curStart: number | undefined;
   curDeadline: number | undefined;
   isComplete: boolean;
@@ -45,6 +48,7 @@ interface Props {
 }
 
 const Time: React.FC<Props> = ({
+  compact,
   curStart,
   curDeadline,
   onSubmit,
@@ -53,10 +57,13 @@ const Time: React.FC<Props> = ({
   setIsEdit,
 }) => {
   const now = useCurrentTime();
+  const dateId = useId();
   const formRef = useRef<HTMLFormElement>(null);
   useEffect(() => {
     if (isEdit) formRef.current?.scrollIntoView?.({ block: "nearest" });
   }, [isEdit]);
+  const range = curStart !== undefined && curDeadline !== undefined && new Date(curStart) <= new Date(curDeadline)
+    ? `${dates.formatRange(curStart, curDeadline)} UTC` : undefined;
   const timeCheckboxColor = isComplete
     ? "var(--accent)"
     : curDeadline && curDeadline < now ? "var(--error)" : "var(--apricot)";
@@ -81,16 +88,15 @@ const Time: React.FC<Props> = ({
 
   return (
     <div>
-      <Property aria-label="Edit Date" aria-expanded={isEdit} onClick={() => setIsEdit(!isEdit)}>
-        <CardIcon name="date" /> Date <CardIcon name="down" />
+      <Property aria-label="Edit Date" aria-describedby={compact ? dateId : undefined}
+        aria-expanded={isEdit} onClick={() => setIsEdit(!isEdit)}>
+        <CardIcon name="date" /> Date
+        {compact && <PropertyValue id={dateId}>{range ?? "Set date"}</PropertyValue>}
+        <CardIcon name="down" />
       </Property>
-      <Property onClick={() => setIsEdit(!isEdit)} aria-expanded={isEdit}>
-        {curStart !== undefined && curDeadline !== undefined ? (
-          <TimeLabelWrapper $color={timeCheckboxColor}>
-            {new Date(curStart).toLocaleDateString()} – {new Date(curDeadline).toLocaleDateString()}
-          </TimeLabelWrapper>
-        ) : "Set date"}
-      </Property>
+      {!compact && <Property onClick={() => setIsEdit(!isEdit)} aria-expanded={isEdit}>
+        {range ? <TimeLabelWrapper $color={timeCheckboxColor}>{range}</TimeLabelWrapper> : "Set date"}
+      </Property>}
       {isEdit && <TimeEditAreaWrapper>
         <Form ref={formRef} onSubmit={submitHandler}>
           <DateTimeField label="Start from" name="start" initial={curStart} />

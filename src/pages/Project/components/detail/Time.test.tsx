@@ -4,6 +4,20 @@ import Time from "./Time";
 
 vi.mock("../../../../utils/showAlert", () => ({ showAlert: vi.fn() }));
 
+test("手機和桌機摘要共用 UTC 跨年日期，缺少日期時仍可開啟編輯", () => {
+  const props = { isComplete: false, isEdit: false, onSubmit: vi.fn(), setIsEdit: vi.fn(),
+    curStart: Date.UTC(2026, 11, 31, 23), curDeadline: Date.UTC(2027, 0, 1, 1) };
+  const { rerender } = render(<Time {...props} compact />);
+  const edit = screen.getByRole("button", { name: "Edit Date" });
+  expect(edit).toHaveAccessibleDescription(/Dec 31, 2026.*Jan 1, 2027 UTC/);
+  rerender(<Time {...props} />);
+  expect(screen.getByRole("button", { name: /Dec 31, 2026.*Jan 1, 2027 UTC/ })).toBeVisible();
+  rerender(<Time {...props} compact curDeadline={undefined} />);
+  expect(edit).toHaveAccessibleDescription("Set date");
+  fireEvent.click(edit);
+  expect(props.setIsEdit).toHaveBeenCalledWith(true);
+});
+
 test("排程可跨月選取閏日、驗證日期與先後順序，並以 UTC 儲存", () => {
   const onSubmit = vi.fn();
   render(<Time isEdit curStart={Date.UTC(2028, 0, 31, 9, 30)}

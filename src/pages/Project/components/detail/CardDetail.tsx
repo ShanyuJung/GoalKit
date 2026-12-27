@@ -1,6 +1,6 @@
 import { TextField } from "../../../../components/Controls";
 import StyleSelect from "../../../../components/layout/navbar/StyleSelect";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useParams } from "react-router";
 import { CardEdit, updateCard } from "../../updateCard";
 import { CardFieldError } from "../../cardFields";
@@ -33,7 +33,7 @@ const Wrapper = styled.div`
   min-width: 0;
   gap: 24px;
   padding: 20px 26px 26px;
-  @media (max-width: 720px) { padding: 16px; }
+  @media (max-width: 720px) { padding: 0 16px 16px; gap: 16px; }
 `;
 
 const Header = styled.div`
@@ -82,6 +82,18 @@ const ContainerWrapper = styled.div`
   @media (max-width: 720px) { grid-template-columns: minmax(0, 1fr); }
 `;
 
+function useCompactCard() {
+  const [media] = useState(() => window.matchMedia?.("(max-width: 720px)"));
+  const [compact, setCompact] = useState(media?.matches ?? false);
+  useEffect(() => {
+    if (!media) return;
+    const update = () => setCompact(media.matches);
+    media.addEventListener("change", update);
+    return () => media.removeEventListener("change", update);
+  }, [media]);
+  return compact;
+}
+
 const TitleInput = styled(TextField)`
   flex: 1;
   min-width: 0;
@@ -123,6 +135,7 @@ const CardDetail: React.FC<Props> = ({
   onClose,
   draggingCards,
 }) => {
+  const compact = useCompactCard();
   const [isEditDate, setIsEditDate] = useState(false);
   const [titleDraft, setTitleDraft] = useState<{ cardID: string; value: string }>();
   const { projectID, cardID } = useParams();
@@ -255,6 +268,26 @@ const CardDetail: React.FC<Props> = ({
 
   if (!card) return <Row><ErrorText>Card is deleted or not exist.</ErrorText>{close}</Row>;
 
+  const discussion = projectID && comments && userID && (
+    <Comments key={card.id} projectID={projectID} compact={compact}
+      cardID={card.id} userID={userID} members={members ?? []} comments={comments} />
+  );
+  const properties = (
+    <CardDetailSideBar key="properties" compact={compact}
+      owners={card.owner ?? []}
+      members={members ?? []}
+      addOwnerHandler={addOwnerHandler}
+      removeOwnerHandler={removeOwnerHandler}
+      tagsIDs={card.tagsIDs}
+      tags={tags}
+    >
+      <PrioritySelect value={card.priority} onChange={priority => void saveCard(() => ({ priority }))} />
+      <Time compact={compact} curStart={card.time?.start} curDeadline={card.time?.deadline}
+        isComplete={!!card.complete} onSubmit={updateTimeHandler}
+        isEdit={isEditDate} setIsEdit={setIsEditDate} />
+    </CardDetailSideBar>
+  );
+
   return (
     <Container>
       <Header>
@@ -290,26 +323,15 @@ const CardDetail: React.FC<Props> = ({
         </Row>
       </Header>
       <ContainerWrapper>
-        <Wrapper>
+        {compact && properties}
+        <Wrapper key="content">
+          {compact && discussion}
           <Description onSubmit={updateDescriptionHandler} text={card.description ?? ""} />
           <Todo todo={card.todo ?? []} onAdd={addNewTodoHandler}
             onCheck={completeTodoHandler} onDelete={deleteTodoHandler} />
-          {projectID && comments && userID && <Comments key={card.id} projectID={projectID}
-            cardID={card.id} userID={userID} members={members ?? []} comments={comments} />}
+          {!compact && discussion}
         </Wrapper>
-        <CardDetailSideBar
-          owners={card.owner ?? []}
-          members={members ?? []}
-          addOwnerHandler={addOwnerHandler}
-          removeOwnerHandler={removeOwnerHandler}
-          tagsIDs={card.tagsIDs}
-          tags={tags}
-        >
-          <PrioritySelect value={card.priority} onChange={priority => void saveCard(() => ({ priority }))} />
-          <Time curStart={card.time?.start} curDeadline={card.time?.deadline}
-            isComplete={!!card.complete} onSubmit={updateTimeHandler}
-            isEdit={isEditDate} setIsEdit={setIsEditDate} />
-        </CardDetailSideBar>
+        {!compact && properties}
       </ContainerWrapper>
     </Container>
   );
