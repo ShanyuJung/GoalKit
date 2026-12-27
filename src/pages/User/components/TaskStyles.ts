@@ -27,45 +27,115 @@ export const Toolbar = styled.div`
   @media (max-width: 500px) { h1 { width: 100%; } }
 `;
 
-export const Picker = styled.form`
-  margin-top: 24px;
+export const Picker = styled.section`
+  margin-top: 20px;
   background: var(--surface);
   border: 1px solid var(--line);
   border-radius: var(--panel-radius);
-  padding: clamp(16px, 3cqw, 32px);
+  padding: clamp(14px, 2.5cqw, 28px);
   box-shadow: var(--shadow);
-  .choices {
+  .tools {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
+    grid-template-columns: minmax(0, 1fr) auto;
     gap: 12px;
-    margin-block: 24px;
-    max-height: max(180px, 50dvh);
-    padding: 6px;
-    margin-inline: -6px;
-    overflow: auto;
+    margin: 18px 0 12px;
+    > :first-child { width: 100%; margin: 0; }
   }
-  label {
-    border: 1px solid var(--line);
-    border-radius: var(--card-radius);
-    background: var(--canvas);
-    padding: 14px;
+  [role="radiogroup"] {
+    display: flex;
+    gap: 4px;
+    padding: 3px;
+    border-radius: var(--control-radius);
+    background: var(--panel);
+    label {
+      position: relative;
+      flex: auto;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 38px;
+      gap: 6px;
+      padding-inline: 12px;
+      font-weight: 600;
+      font-size: var(--text-body);
+      color: var(--muted);
+      border-radius: var(--control-radius);
+      &:has(:checked) { color: var(--on-accent); background: var(--accent); }
+      &:has(:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }
+    }
+    span { font: 600 var(--text-small) var(--mono); }
+    input { position: absolute; inset: 0; height: 100%; width: 100%; margin: 0; opacity: 0; cursor: pointer; }
+  }
+  .choices {
+    max-height: clamp(150px, 100dvh - 426px, 560px);
+    overflow: auto;
+    padding-inline: 4px 8px;
+    margin-inline: -4px -8px;
+    padding-bottom: 4px;
+    > p { padding-block: 20px; text-align: center; }
+  }
+  [role="group"] + [role="group"] { margin-top: 12px; }
+  h3 {
+    margin: 0;
+    padding: 10px 0;
     display: flex;
     align-items: center;
-    gap: 12px;
-    font-weight: 650;
-    cursor: pointer;
+    gap: 8px;
+    font-size: var(--text-title);
     overflow-wrap: anywhere;
-    &:hover, &:focus-within { border-color: var(--accent); }
-    &:has(:checked) { background: var(--tint); border-color: var(--accent); }
+    svg { flex: none; color: var(--accent); }
+    small { font: 600 var(--text-small) var(--mono); }
   }
-  input { flex: none; }
-  small { display: block; font-weight: 400; margin-bottom: 3px; }
-  ${Toolbar} span { font-size: var(--text-body); color: var(--muted); }
+  @media (min-height: 600px) {
+    .choices { scroll-padding-top: 64px; }
+    h3 { position: sticky; top: 0; z-index: 1; background: var(--surface); }
+  }
+  .boards {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr));
+    gap: 6px 10px;
+    label {
+      border: 1px solid var(--line);
+      border-radius: var(--control-radius);
+      display: flex;
+      align-items: center;
+      min-height: 44px;
+      padding: 6px 10px;
+      gap: 8px;
+      cursor: pointer;
+      font-size: var(--text-body);
+      font-weight: 550;
+      overflow-wrap: anywhere;
+      &:hover, &:focus-within { border-color: var(--accent); }
+      &:has(:checked) { background: var(--tint); border-color: var(--accent); }
+    }
+  }
+  ${Toolbar} {
+    border-top: 1px solid var(--line);
+    padding-top: 14px;
+    margin-top: 12px;
+    span { font-size: var(--text-body); font-weight: 600; }
+  }
+  @media (max-width: 620px), (min-width: 809px) and (max-width: 930px) {
+    .tools { grid-template-columns: 1fr; gap: 8px; margin: 12px 0 6px; }
+    [role="radiogroup"] label { padding-inline: 4px; }
+    .choices { max-height: clamp(134px, 100dvh - 455px, 560px); }
+    ${Toolbar} { gap: 6px; button { padding-inline: 9px; } }
+  }
+  @media (max-width: 360px) {
+    .tools input[type="search"]:last-child { padding-right: 10px; }
+    .tools input[type="search"]::placeholder { font-size: 14px; }
+    ${Toolbar} span { width: 100%; }
+    ${Toolbar} button { flex: 1; }
+  }
   @media (max-height: 500px) and (orientation: landscape) {
-    margin-top: 10px;
-    padding: 12px 16px;
-    .choices { margin-block: 6px; }
-    label { padding: 8px 10px; }
+    margin-top: 6px;
+    padding: 8px 12px;
+    > h2, > p { display: none; }
+    .tools { margin: 0; }
+    .choices { max-height: max(80px, 100dvh - 260px); }
+    h3 { padding: 5px 0; }
+    ${Toolbar} { margin-top: 6px; padding-top: 6px; }
   }
 `;
 

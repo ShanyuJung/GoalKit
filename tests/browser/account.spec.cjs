@@ -32,12 +32,30 @@ async function inspectPage(page, testInfo, name) {
     await page.getByRole("button", { name: "Visual style" }).click();
     await page.getByRole("radio", { name: style }).check();
     await page.keyboard.press("Escape");
-    await checkThemes(page, width);
+    await checkThemes(page, width, name === "boards" ? {
+      search: page.getByRole("searchbox"),
+      active: page.getByRole("radiogroup", { name: "Board list" }).locator("label").first(),
+      inactive: page.getByRole("radiogroup", { name: "Board list" }).locator("label").last(),
+      workspace: page.getByRole("heading", { name: /Design studio/ }),
+      board: page.getByText("Website launch", { exact: true }),
+    } : {});
     if (name === "cover") {
       await expect(page.getByRole("button", { name: "Change cover" })).toBeInViewport({ ratio: 1 });
     }
     if (name === "boards" && width === 740) {
       await expect(page.getByRole("button", { name: "Show tasks" })).toBeInViewport({ ratio: 1 });
+    }
+    if (name === "boards" && width === 320) {
+      const sizes = await page.getByRole("searchbox").evaluate(el => {
+        const style = getComputedStyle(el);
+        const hint = getComputedStyle(el, "::placeholder");
+        const context = document.createElement("canvas").getContext("2d");
+        context.font = hint.fontWeight + " " + hint.fontSize + " " + hint.fontFamily;
+        const available = el.getBoundingClientRect().width - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight)
+          - parseFloat(style.borderLeftWidth) - parseFloat(style.borderRightWidth);
+        return { text: context.measureText(el.placeholder).width, available };
+      });
+      expect(sizes.text, style).toBeLessThanOrEqual(sizes.available);
     }
     if (name === "tasks") {
       const filters = page.getByRole("group", { name: "Task filters" }).getByRole("button");
@@ -273,6 +291,98 @@ test("recent visits link to verified boards and disappear when membership is rev
     await expect(recent).toHaveCount(0);
     await expect(page.getByText("Design studio", { exact: true })).toHaveCount(0);
     expect(await page.evaluate(uid => localStorage.getItem("goalkit.recent." + uid), member.uid)).toBeNull();
+  } finally {
+    await Promise.all([deleteApp(owner.app), deleteApp(member.app)]);
+  }
+});
+
+test("personal tasks picker keeps selections across workspace searches", async ({ page }, testInfo) => {
+  const owner = await localAccount("Alex Chen");
+  const member = await localAccount("Casey Lin");
+  try {
+    const db = localDB(owner.app);
+    const rooms = [
+      ["Design studio", "Website launch", "Brand guidelines", "Research", "Typography", "Photography",
+        "Illustrations", "Design system", "Motion", "Icons", "Templates", "Testing", "Summer launch"],
+      ["Product team", "Roadmap", "Mobile checkout"], ["Marketing", "Campaigns", "Newsletter"],
+      ["Personal lab", "Sketches", "Reading list"], ["Customer research", "Interviews", "Insights"],
+      ["Editorial", "Stories", "Archive"], ["Engineering", "Backlog", "Releases"],
+      ["Photography", "Locations"], ["Events", "Workshops"], ["Hiring", "Interviews"], ["Travel", "Ideas"],
+      ["Community", "Summer launch"], ["Brand studio", "Assets"], ["Operations", "Planning"],
+      ["Partnerships".repeat(3), "Collaborations".repeat(2)],
+    ];
+    const refs = rooms.map((_, i) => doc(db, "workspaces", owner.uid + "-" + String(i).padStart(2, "0")));
+    await Promise.all(rooms.map(async ([title, ...names], i) => {
+      const ref = refs[i];
+      const projects = names.map(title => ({ title, id: randomUUID() }));
+      await setDoc(ref, { id: ref.id, title, owner: owner.uid, members: [owner.uid], projects: [] });
+      await Promise.all(projects.map(project => setDoc(doc(db, "projects", project.id),
+        { ...project, workspaceID: ref.id, lists: [] })));
+      await updateDoc(ref, { projects, members: [owner.uid, member.uid] });
+    }));
+    await page.emulateMedia({ colorScheme: "light", reducedMotion: "reduce" });
+    await login(page, member);
+    await page.getByRole("button", { name: "My tasks", exact: true }).click();
+    await expect(page.getByRole("checkbox")).toHaveCount(32);
+    const search = page.getByRole("searchbox", { name: "Search workspaces and boards" });
+    const show = page.getByRole("button", { name: "Show tasks" });
+    const selected = page.getByRole("radio", { name: /Selected/ });
+    const all = page.getByRole("radio", { name: /All boards/ });
+    const studio = page.getByRole("group", { name: "Design studio", exact: true });
+    const community = page.getByRole("group", { name: "Community", exact: true });
+    const launch = studio.getByRole("checkbox", { name: "Summer launch" });
+    for (const [width, height] of [[1366, 768], [390, 844]]) {
+      await page.setViewportSize({ width, height });
+      await page.mouse.move(1, 1);
+      await expect(show).toBeInViewport({ ratio: 1 });
+      await expect(studio.getByRole("checkbox")).toHaveCount(12);
+      await page.screenshot({ path: testInfo.outputPath(`picker-${width}.png`) });
+    }
+    await launch.focus();
+    await expect(studio.getByRole("heading")).toBeInViewport({ ratio: 1 });
+    await launch.press("Space");
+    await search.fill("community");
+    await community.getByRole("checkbox").check();
+    await search.fill(" SUMMER ");
+    await expect(page.getByText("2 selected · 2 shown")).toBeVisible();
+    await expect(page.getByRole("checkbox", { checked: true })).toHaveCount(2);
+    await page.screenshot({ path: testInfo.outputPath("search-390.png") });
+    await search.fill("unknown");
+    await search.press("Enter");
+    await expect(page.getByText("2 selected · 0 shown")).toBeVisible();
+    await search.press("Escape");
+    await all.press("ArrowRight");
+    await expect(selected).toBeChecked();
+    await expect(page.getByRole("checkbox")).toHaveCount(2);
+    await page.screenshot({ path: testInfo.outputPath("selected-390.png") });
+    await show.click();
+    await expect(page.getByText("2 of 2 boards loaded")).toBeVisible();
+    const edit = page.getByRole("button", { name: "Edit boards" });
+    await edit.click();
+    await page.keyboard.press("Tab");
+    await expect(search).toBeFocused();
+    await search.fill("partnerships");
+    const longName = page.getByRole("checkbox", { name: /Collaborations/ });
+    await longName.check();
+    await page.setViewportSize({ width: 320, height: 740 });
+    await expect(show).toBeInViewport({ ratio: 1 });
+    expect(await page.getByRole("main").evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
+    await page.getByRole("button", { name: "Cancel" }).click();
+    await expect(page.getByText("2 of 2 boards loaded")).toBeVisible();
+    await edit.click();
+    await expect(longName).not.toBeChecked();
+    await selected.check();
+    await expect(page.getByRole("checkbox")).toHaveCount(2);
+    await updateDoc(refs[11], { members: [owner.uid] });
+    await expect(page.getByText("1 selected")).toBeVisible();
+    await expect(community).toHaveCount(0);
+    await expect(launch).toBeChecked();
+    await launch.press("Space");
+    await expect(selected).toBeFocused();
+    await expect(show).toBeDisabled();
+    await expect(page.getByText(/No boards selected/)).toBeVisible();
+    await page.getByRole("button", { name: "Cancel" }).click();
+    await expect(page.getByText("1 of 1 board loaded")).toBeVisible();
   } finally {
     await Promise.all([deleteApp(owner.app), deleteApp(member.app)]);
   }

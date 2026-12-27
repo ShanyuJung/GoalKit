@@ -1,6 +1,6 @@
 # Dashboard 個人任務摘要
 
-在 Dashboard 側欄開啟 **My tasks**，勾選一個或多個看板後按 **Show tasks**。自身擁有和受邀加入的工作區可一併選取。看板名稱上方標示工作區，可區分不同工作區的同名看板。
+在 Dashboard 側欄開啟 **My tasks**，勾選一個或多個看板後按 **Show tasks**。自己擁有和受邀加入的工作區可一併選取。新版選取介面請見[依工作區分組、搜尋與已選清單](../task-picker/README.md)。下圖保留第一版的驗收畫面。
 
 ![經典風格手機橫向，已選兩個工作區各一個看板](picker-classic.png)
 
