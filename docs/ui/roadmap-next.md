@@ -1,6 +1,6 @@
 # GoalKit 下一階段 UI 待辦
 
-2026-12-22 檢視[正式站](https://goalkit-phi.vercel.app/)，版本 [`9de4b65`](https://github.com/ShanyuJung/GoalKit/commit/9de4b6573265f0ede23586ad87291562319fab4a)。**已完成 11 / 14 項本機驗收**，01 至 10 已合併至 `develop`。下一項為 P2－12 讓首頁範例更容易上手。[上一階段](roadmap.md)的驗收紀錄另存。
+2026-12-22 檢視[正式站](https://goalkit-phi.vercel.app/)，版本 [`9de4b65`](https://github.com/ShanyuJung/GoalKit/commit/9de4b6573265f0ede23586ad87291562319fab4a)。**已完成 12 / 14 項本機驗收**，01 至 11 已合併至 `develop`。下一項為 P2－13 讓手機導覽說清楚目前位置。[上一階段](roadmap.md)的驗收紀錄另存。
 
 建議第一個 PR 先改 Dashboard。工作區一多，建立與切換工作區的入口會被卡片推到好幾個畫面之外。接著處理容易被誤認為資料消失的看板篩選，以及日期難以辨讀的甘特圖。三款風格都保留，共用相同的資訊順序與操作位置。
 
@@ -95,7 +95,12 @@
 
   **調整與驗收**　封面和名稱標示工作區，看板以首字或縮寫搭配完整標題。新增看板移到清單標題旁，手機改用鉛筆圖示更換封面。390 × 844 下三款風格都能完整顯示 7 個看板，超過原定的 3 個。另驗過無自訂封面、長名稱與受邀成員。
 
-- [ ] **12　讓首頁範例更容易上手。** 操作提示目前在三張示範卡片下方，手機第一個畫面看不到。將一句簡短提示放到範例標題旁，指出移欄與勾選的差別。首張卡片出現時就能看到提示，鍵盤可移欄，勾選後進度同步更新，減少動態效果時仍有文字回饋。
+- [x] **12　讓首頁範例更容易上手**　[前後對照與本機驗收](home-demo/README.md)
+
+  **現況**　移欄與勾選的提示排在三張示範卡片下方，手機第一個畫面看不到。
+
+  **調整與驗收**　提示移到 Website launch 標題下方。320 × 568 和 390 × 844 都能同時看到提示與第一個勾選框。用鍵盤把卡片移到 Done 後，文字說明完成數仍是 1／3。勾選後才會更新為 2／3，啟用減少動態效果時也看得到結果。
+
 - [ ] **13　讓手機導覽說清楚目前位置。** 圖表頁頂端主要顯示看板名稱，側欄收合後，頁面名稱和返回路徑不明顯。頂列優先顯示返回、所在頁與截短的看板名，外觀設定集中到同一入口。檢查頭像、關閉、加入任務等小按鈕，主要觸控範圍以 44 × 44 px 為目標。320 px 寬仍能辨別圖表及返回原看板，風格與明暗設定可用。
 - [ ] **14　統一看板用語。** Dashboard 使用 projects，工作區有 Project Boards 和 Create New Project，My tasks 則是 Choose boards。建議同一物件統稱 Board，逐一核對建立、導覽、選取及空白提示，讓新使用者能循同一名稱找到剛建立的看板。保留既有網址與資料欄位。
 
@@ -118,4 +123,5 @@
 | 2026-12-27　08 [手機卡片摘要與留言順序](mobile-card/README.md)通過 | [#112](https://github.com/ShanyuJung/GoalKit/pull/112) 已合併至 `develop`（`12f3795`） | 尚未發布至 `main` |
 | 2026-12-27　09 [日期格式與時區說明](schedule-dates/README.md)通過 | [#113](https://github.com/ShanyuJung/GoalKit/pull/113) 已合併至 `develop`（`86b8eba`） | 尚未發布至 `main` |
 | 2026-12-27　10 [進度圖表的空白狀態與計數說明](progress-counts/README.md)通過 | [#114](https://github.com/ShanyuJung/GoalKit/pull/114) 已合併至 `develop`（`3e49b2f`） | 尚未發布至 `main` |
-| 2026-12-27　11 [讓工作區與看板一眼可辨](workspace-boards/README.md)通過 | 本機分支 `codex/workspace-boards`，尚未發 PR | 尚未發布至 `main` |
+| 2026-12-27　11 [讓工作區與看板一眼可辨](workspace-boards/README.md)通過 | [#115](https://github.com/ShanyuJung/GoalKit/pull/115) 已合併至 `develop`（`5e09242`） | 尚未發布至 `main` |
+| 2026-12-27　12 [讓首頁範例更容易上手](home-demo/README.md)通過 | 本機分支 `codex/home-demo`，尚未發 PR | 尚未發布至 `main` |
