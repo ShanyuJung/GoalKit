@@ -76,14 +76,25 @@ test("homepage demo separates moving from completing, restores focus and resets 
   const title = demo.getByText("Design the pricing page", { exact: true });
   const move = demo.getByRole("combobox", { name: "Move Design the pricing page to" });
   const progress = demo.getByRole("progressbar", { name: "Example progress" });
+  const feedback = demo.getByRole("status");
+  const hint = demo.getByText("Check a task to update progress.");
+  const count = demo.locator('[aria-live="polite"]');
+  await expect(feedback).toContainText("Drag a card or pick a column.");
+  await expect(count).toHaveText("1 of 3 complete");
+  await expect(demo.getByRole("group", { name: "Design the pricing page", exact: true })).toHaveCSS("animation-name", "none");
   await expect(progress).toHaveJSProperty("value", 1);
   await title.dragTo(demo.getByRole("heading", { name: /Done/ }));
   await expect(move).toHaveValue("2");
+  await expect(feedback).toContainText("Moved to Done. Still 1 of 3.");
+  await expect(count).toHaveText("1 of 3 complete");
   await expect(progress).toHaveJSProperty("value", 1);
   await move.press("ArrowUp");
   await expect(move).toHaveValue("1");
   await expect(move).toBeFocused();
+  await expect(feedback).toContainText("Moved to In progress. Still 1 of 3.");
   await demo.getByRole("checkbox", { name: "Complete Design the pricing page" }).press("Space");
+  await expect(count).toHaveText("2 of 3 complete");
+  await expect(feedback).toContainText("Drag a card or pick a column.");
   await expect(progress).toHaveJSProperty("value", 2);
   await demo.getByRole("button", { name: "Reset" }).click();
   await expect(progress).toHaveJSProperty("value", 1);
@@ -92,24 +103,58 @@ test("homepage demo separates moving from completing, restores focus and resets 
     await page.getByRole("button", { name: "Visual style" }).click();
     await page.getByRole("radio", { name: style }).check();
     await page.keyboard.press("Escape");
-    for (const [width, height] of [[1440, 900], [940, 900], [320, 568], [740, 360]]) {
+    for (const [width, height] of [[1440, 900], [940, 900], [390, 844], [320, 568], [740, 360]]) {
       await page.setViewportSize({ width, height });
       await page.emulateMedia({ colorScheme: width === 320 ? "dark" : "light" });
-      await checkThemes(page, width, { action: page.getByRole("link", { name: /Get Started/ }) });
+      await checkThemes(page, width, { action: page.getByRole("link", { name: /Get Started/ }), feedback, hint, count }, async () => {
+        if (height > 360) {
+          await expect(feedback).toBeInViewport({ ratio: 1 });
+          await expect(hint).toBeInViewport({ ratio: 1 });
+          await expect(demo.getByRole("checkbox", { name: "Complete Review launch copy" })).toBeInViewport({ ratio: 1 });
+        }
+      });
       await expect(page.getByRole("link", { name: /Get Started/ })).toBeInViewport({ ratio: 1 });
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
       const first = await demo.getByRole("group", { name: "To do", exact: true }).boundingBox();
       const last = await demo.getByRole("group", { name: "Done", exact: true }).boundingBox();
-      if (width === 320) expect(last.y).toBeGreaterThan(first.y + first.height);
+      if (width <= 556) expect(last.y).toBeGreaterThan(first.y + first.height);
       else expect(last.x).toBeGreaterThan(first.x + first.width);
       await expect(title.locator("..").locator("..")).toHaveCSS("cursor", "grab");
+      await page.mouse.move(1, 1);
+      if (width === 390 || width === 320 || width === 1440) {
+        await page.screenshot({ path: testInfo.outputPath(`First-${style}-${width}.png`) });
+      }
       await page.screenshot({ path: testInfo.outputPath(`Home-${style}-${width}.png`), fullPage: true });
+      if (height === 360) {
+        await feedback.evaluate(el => window.scrollBy(0, el.getBoundingClientRect().top - 80));
+        await expect(feedback).toBeInViewport({ ratio: 1 });
+        await expect(hint).toBeInViewport({ ratio: 1 });
+        await expect(demo.getByRole("checkbox", { name: "Complete Review launch copy" })).toBeInViewport({ ratio: 1 });
+        await page.evaluate(() => window.scrollTo(0, 0));
+      }
     }
   }
+  await page.setViewportSize({ width: 390, height: 844 });
+  await move.press("ArrowDown");
+  await expect(move).toHaveValue("2");
+  await expect(move).toBeFocused();
+  await expect(feedback).toContainText("Moved to Done. Still 1 of 3.");
+  await expect(progress).toHaveJSProperty("value", 1);
+  await demo.screenshot({ path: testInfo.outputPath("moved.png") });
+  await page.keyboard.press("Shift+Tab");
+  const checkbox = demo.getByRole("checkbox", { name: "Complete Design the pricing page" });
+  await expect(checkbox).toBeFocused();
+  await page.keyboard.press("Space");
+  await expect(progress).toHaveJSProperty("value", 2);
+  await expect(count).toHaveText("2 of 3 complete");
+  await demo.screenshot({ path: testInfo.outputPath("checked.png") });
+  await page.keyboard.press("Space");
+  await expect(count).toHaveText("1 of 3 complete");
   await move.selectOption("0");
   await expect(move).toHaveValue("0");
   await page.reload();
   await expect(move).toHaveValue("1");
+  await expect(feedback).toContainText("Drag a card or pick a column.");
   expect(problems).toEqual([]);
 });
 
@@ -1776,7 +1821,8 @@ test("visual styles work with keyboard, narrow screens and independent light pre
   await expect(example).toHaveCSS("border-radius", "24px");
   await expect(root).toHaveCSS("background-color", "rgb(30, 27, 48)");
   expect(await root.evaluate(el => el.scrollWidth)).toBe(320);
-  await page.getByText(/Plan projects, assign tasks/).click();
+  // 在矮螢幕上，展開的風格選單會遮住首頁簡介。點選選單下方的範例標題。
+  await example.getByText("Website launch", { exact: true }).click();
   await expect(trigger).toHaveAttribute("aria-expanded", "false");
   await page.goto("/login");
   await expect(root).toHaveAttribute("data-style", "soft");
