@@ -29,7 +29,9 @@ async function textContrast(locator) {
 async function checkThemes(page, width, samples = {}, inspect) {
   const theme = page.getByRole("radiogroup", { name: "Theme" });
   for (const name of ["Light", "Dark", "Auto"]) {
+    if (width <= 808) await page.getByRole("banner").getByRole("button", { name: "Visual style" }).click();
     await theme.getByRole("radio", { name, exact: true }).check();
+    if (width <= 808) await page.keyboard.press("Escape");
     await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
     if (inspect) await inspect();
     if (name === "Auto") continue;

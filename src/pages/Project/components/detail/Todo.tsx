@@ -70,6 +70,7 @@ const Add = styled.button`
   font-size: var(--text-small);
   font-weight: 600;
   padding: 6px 0;
+  @media (max-width: 808px) { min-height: 44px; }
   svg { color: inherit; }
 `;
 
@@ -126,7 +127,7 @@ const Todo: React.FC<Props> = ({ todo, onCheck, onDelete, onAdd }) => {
       <SectionTitle>
         <CardIcon name="todo" />
         <span>To Do List</span>
-        <Add aria-label="Add Todo List" aria-expanded={adding} onClick={() => setAdding(!adding)}>
+        <Add aria-expanded={adding} onClick={() => setAdding(!adding)}>
           <CardIcon name={adding ? "close" : "plus"} />{adding ? "Cancel" : "Add task"}
         </Add>
       </SectionTitle>

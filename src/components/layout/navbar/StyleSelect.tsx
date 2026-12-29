@@ -1,6 +1,7 @@
 import { useId, useRef, useState } from "react";
 import styled from "styled-components";
-import { useOnClickOutside } from "../../../utils/hooks";
+import { useMobileNavigation, useOnClickOutside } from "../../../utils/hooks";
+import ThemeSelect from "./ThemeSelect";
 
 const styles = [
   { value: "classic", label: "Classic" },
@@ -27,7 +28,9 @@ const Wrapper = styled.div<{ $compact: boolean }>`
     border-radius: var(--control-radius);
     cursor: pointer;
     &:hover, &[aria-expanded="true"] { background: var(--tint); color: var(--accent); }
-    @media (max-width: 620px) {
+    @media (max-width: 808px) {
+      min-width: 44px;
+      height: 44px;
       padding: 0;
       span { display: none; }
     }
@@ -39,6 +42,8 @@ const Panel = styled.div<{ $compact: boolean }>`
   top: ${p => p.$compact ? "52px" : "calc(100% + 6px)"};
   right: ${p => p.$compact ? "12px" : "clamp(8px, 3vw, 48px)"};
   width: min(336px, calc(100% - 24px));
+  max-height: calc(100dvh - 96px);
+  overflow-y: auto;
   z-index: 4;
   padding: 12px;
   background: var(--surface);
@@ -48,10 +53,15 @@ const Panel = styled.div<{ $compact: boolean }>`
   box-shadow: 0 12px 32px #10162830;
   font-size: var(--text-body);
   display: grid;
+  gap: 8px;
+  > strong:not(:first-child) { margin-top: 4px; }
+`;
+
+const Options = styled.div`
+  display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 8px;
-  strong { grid-column: 1 / -1; }
-  label {
+  > label {
     display: grid;
     justify-items: center;
     gap: 6px;
@@ -93,6 +103,8 @@ function applyStyle(value: string) {
 }
 
 export default function StyleSelect({ compact = false }: { compact?: boolean }) {
+  const mobile = useMobileNavigation();
+  const label = mobile ? "Visual style and theme" : "Visual style";
   const id = useId();
   const [open, setOpen] = useState(false);
   const wrapperRef = useRef<HTMLDivElement>(null);
@@ -112,7 +124,7 @@ export default function StyleSelect({ compact = false }: { compact?: boolean }) 
           triggerRef.current?.focus();
         }
       }}>
-      <button ref={triggerRef} type="button" aria-label="Visual style" title="Visual style"
+      <button ref={triggerRef} type="button" aria-label={label} title={label}
         aria-expanded={open} aria-controls={open ? id : undefined} onClick={() => setOpen(!open)}>
         <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none"
           stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round">
@@ -121,15 +133,18 @@ export default function StyleSelect({ compact = false }: { compact?: boolean }) 
         </svg>
         {!compact && <span>Style</span>}
       </button>
-      {open && <Panel id={id} role="radiogroup" aria-label="Visual style" $compact={compact}>
+      {open && <Panel id={id} $compact={compact}>
         <strong>Visual style</strong>
-        {styles.map(({ value, label }) => (
-          <label key={value}>
-            <Sample data-style={value} aria-hidden="true" />
-            <span><input type="radio" name={id} value={value}
-              defaultChecked={current === value} onChange={() => applyStyle(value)} />{label}</span>
-          </label>
-        ))}
+        <Options role="radiogroup" aria-label="Visual style">
+          {styles.map(({ value, label }) => (
+            <label key={value}>
+              <Sample data-style={value} aria-hidden="true" />
+              <span><input type="radio" name={id} value={value}
+                defaultChecked={current === value} onChange={() => applyStyle(value)} />{label}</span>
+            </label>
+          ))}
+        </Options>
+        {mobile && <><strong>Theme</strong><ThemeSelect /></>}
       </Panel>}
     </Wrapper>
   );

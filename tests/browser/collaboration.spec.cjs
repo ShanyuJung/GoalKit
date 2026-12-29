@@ -494,7 +494,7 @@ test("dashboard keeps workspace actions in view with 15 workspaces", async ({ pa
   }
 });
 
-async function withLaunchBoard(page, run) {
+async function withLaunchBoard(page, run, title = "Website launch") {
   const suffix = randomUUID();
   const app = initializeApp({ apiKey: projectId, projectId, appId: "1:123:web:goalkit-browser" }, suffix);
   try {
@@ -505,7 +505,6 @@ async function withLaunchBoard(page, run) {
     const boardID = "launch-" + suffix;
     const workspace = doc(db, "workspaces", workspaceID);
     const board = doc(db, "projects", boardID);
-    const title = "Website launch";
     await setDoc(workspace, { id: workspaceID, title: "Test workspace", owner: owner.uid, members: [owner.uid], projects: [] });
     await setDoc(board, { id: boardID, title, workspaceID, lists: [] });
     await updateDoc(workspace, { projects: [{ id: boardID, title }] });
@@ -542,6 +541,89 @@ async function withLaunchBoard(page, run) {
     await deleteApp(app);
   }
 }
+
+test("mobile chart navigation keeps the current board and chart in reach", async ({ page }, testInfo) => {
+  const title = "International website redesign";
+  await withLaunchBoard(page, async () => {
+    const boardURL = page.url();
+    const menu = page.getByRole("button", { name: "Toggle sidebar" });
+    const avatar = page.getByRole("banner").getByRole("link", { name: "Dashboard" });
+    const style = page.getByRole("button", { name: "Visual style" });
+    const capture = async name => {
+      await page.mouse.move(1, 1);
+      await page.screenshot({ path: testInfo.outputPath(name + ".png") });
+    };
+    const size = async locator => {
+      await expect(locator).toBeVisible();
+      const { width, height } = await locator.boundingBox();
+      expect(Math.min(width, height), await locator.getAttribute("aria-label")).toBeGreaterThanOrEqual(44);
+    };
+    await page.setViewportSize({ width: 320, height: 740 });
+    for (const target of [menu, avatar, style]) await size(target);
+    await page.getByRole("button", { name: "Filter Criteria" }).click();
+    const closeFilter = page.getByRole("button", { name: "Close filter" });
+    await size(closeFilter);
+    await closeFilter.click();
+    await page.locator('[data-rbd-draggable-id="landing"]').press("Enter");
+    const dialog = page.locator("#overlays");
+    const close = dialog.getByRole("button", { name: "Close card" });
+    await expect(close).toBeVisible();
+    for (const name of ["Close card", "Card actions", "Add task", "Visual style"]) await size(dialog.getByRole("button", { name }));
+    await capture("card");
+    await dialog.getByRole("button", { name: "Visual style" }).click();
+    await expect(dialog.getByRole("radio", { name: "Auto" })).toBeChecked();
+    await page.keyboard.press("Escape");
+    await expect(dialog.getByRole("button", { name: "Visual style" })).toBeFocused();
+    await close.click();
+    await expect(close).toHaveCount(0);
+    for (const [name, type] of [["Progress Chart", "progress"], ["Gantt Chart", "gantt"]]) {
+      await menu.click();
+      await page.getByRole("link", { name, exact: true }).click();
+      await expect(page).toHaveURL(boardURL + "/chart/" + type);
+      await expect(type === "progress" ? page.getByRole("main", { name: "Project progress" }) : page.locator("svg .calendar")).toBeVisible();
+      await expect(page.getByText(title, { exact: true })).toBeVisible();
+      const banner = page.getByRole("banner");
+      const back = banner.getByRole("link", { name: "Back to Board" });
+      const heading = banner.getByRole("heading", { name });
+      const boardName = banner.getByText(title, { exact: true });
+      await expect(heading).toBeVisible();
+      await expect(back).toHaveAttribute("href", new URL(boardURL).pathname);
+      await size(back);
+      await expect(boardName).toHaveCSS("text-overflow", "ellipsis");
+      expect(await boardName.evaluate(el => el.scrollWidth > el.clientWidth)).toBe(true);
+      await capture(type);
+      for (const look of ["Pixel", "Soft", "Classic"]) {
+        await style.press("Enter");
+        await banner.getByRole("radio", { name: look }).check();
+        await banner.getByRole("radio", { name: "Dark" }).check();
+        await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+        if (look === "Pixel" && type === "progress") await capture("settings");
+        await page.keyboard.press("Escape");
+        await expect(style).toBeFocused();
+        await expect(heading).toBeInViewport({ ratio: 1 });
+        if (look === "Pixel") await capture(type + "-pixel");
+        await checkThemes(page, 320, { heading, boardName });
+        if (look === "Soft") await capture(type + "-soft");
+      }
+      await page.setViewportSize({ width: 740, height: 360 });
+      await expect(heading).toBeInViewport({ ratio: 1 });
+      await style.click();
+      await expect(banner.getByRole("radio", { name: "Light" })).toBeInViewport({ ratio: 1 });
+      await page.keyboard.press("Escape");
+      await page.setViewportSize({ width: 1366, height: 768 });
+      await expect(back).toHaveCount(0);
+      await expect(page.getByText(title, { exact: true })).toBeVisible();
+      await expect(banner.getByRole("radiogroup", { name: "Theme" })).toBeVisible();
+      await page.setViewportSize({ width: 320, height: 740 });
+      await page.reload();
+      await expect(boardName).toBeVisible();
+      await back.press("Enter");
+      await expect(page).toHaveURL(boardURL);
+      await expect(banner.getByRole("link", { name: "GoalKit" })).toBeVisible();
+      await expect(heading).toHaveCount(0);
+    }
+  }, title);
+});
 
 test("mobile card summary stays above empty and full comment threads", async ({ page }, testInfo) => {
   await withLaunchBoard(page, async ({ board, lists, owner }) => {
@@ -1539,7 +1621,7 @@ for (const upgraded of [false, true]) test(`two members can edit and move a card
       await editorPage.getByLabel("Choose Start from date").click();
       await expectNoOverflow();
       await dialog.getByRole("button", { name: "Cancel" }).click();
-      const addTodo = dialog.getByRole("button", { name: "Add Todo List" });
+      const addTodo = dialog.getByRole("button", { name: "Add task" });
       await addTodo.click();
       await expect(dialog.getByLabel("Item name")).toBeVisible();
       await expectNoOverflow();
@@ -1874,6 +1956,7 @@ test("theme follows the system or persists an explicit choice across reloads", a
   await page.goto("/login");
   await expect(option("Light")).toBeChecked();
   await page.setViewportSize({ width: 320, height: 568 });
+  await page.getByRole("button", { name: "Visual style" }).click();
   await expect(theme.locator("svg")).toHaveCount(3);
   for (const icon of await theme.locator("svg").all()) {
     await expect(icon).toBeInViewport({ ratio: 1 });
@@ -1982,7 +2065,9 @@ test("style changes preserve a filtered scrolled board and draft without new Fir
     column.cards.push(...Array.from({ length: 10 }, (_, i) => ({ id: "draft" + i, title: "Draft review " + i })));
     await updateDoc(board, { lists });
     await page.setViewportSize({ width: 390, height: 740 });
+    await page.getByRole("button", { name: "Visual style" }).click();
     await page.getByRole("radio", { name: "Dark", exact: true }).check();
+    await page.keyboard.press("Escape");
     await page.getByRole("button", { name: "Filter Criteria" }).click();
     const keyword = page.getByText("Key word", { exact: true }).locator("..").locator("input");
     await keyword.fill("draft review");
@@ -2031,7 +2116,10 @@ test("style changes preserve a filtered scrolled board and draft without new Fir
     expect(operations).toEqual([]);
     await page.reload();
     await expect(page.locator("html")).toHaveAttribute("data-style", "pixel");
-    await expect(page.getByRole("radio", { name: "Dark", exact: true })).toBeChecked();
+    // 重新整理仍在卡片網址，從卡片內的外觀面板檢查明暗偏好。
+    await trigger.click();
+    await expect(page.locator("#overlays").getByRole("radio", { name: "Dark", exact: true })).toBeChecked();
+    await page.keyboard.press("Escape");
     await expect(card).toBeVisible();
   });
 });

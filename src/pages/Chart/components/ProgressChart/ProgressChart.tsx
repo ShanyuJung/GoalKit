@@ -22,6 +22,7 @@ const Wrapper = styled.div<{ $compact?: boolean }>`
   max-width: 1360px;
   margin: auto;
   padding: calc(40px + var(--gap)) var(--gap) 32px;
+  @media (max-width: 808px) { padding-top: var(--gap); }
   display: grid;
   gap: var(--gap);
   grid-template-columns: ${p => p.$compact ? "repeat(2, minmax(0, 1fr))" : "minmax(286px, 1fr) minmax(0, 1.7fr)"};

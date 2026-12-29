@@ -1,4 +1,14 @@
-import { useEffect, RefObject } from "react";
+import { useEffect, useSyncExternalStore, type RefObject } from "react";
+
+const mobileQuery = window.matchMedia?.("(max-width: 808px)");
+function subscribeMobile(onChange: () => void) {
+  mobileQuery?.addEventListener("change", onChange);
+  return () => mobileQuery?.removeEventListener("change", onChange);
+}
+
+export function useMobileNavigation() {
+  return useSyncExternalStore(subscribeMobile, () => mobileQuery?.matches ?? false);
+}
 
 type Event = MouseEvent | TouchEvent;
 

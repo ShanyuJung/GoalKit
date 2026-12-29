@@ -50,13 +50,11 @@ const Switch = styled.div`
   @media (prefers-reduced-motion: no-preference) {
     span { transition: color 150ms, background-color 150ms; }
   }
-  @media (max-width: 620px) {
-    margin-inline: 5px 8px;
-    span { width: 38px; height: 38px; padding: 0; }
-    b { display: none; }
-  }
-  @media (max-width: 370px) {
-    span { width: 32px; }
+  @media (max-width: 808px) {
+    margin: 0;
+    label { flex: 1; }
+    span { height: 44px; gap: 4px; font-size: var(--text-small); padding: 0; }
+    b { font-weight: 600; }
   }
 `;
 

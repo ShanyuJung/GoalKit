@@ -17,8 +17,10 @@ const Wrapper = styled.div`
   width: 100%;
   padding: 60px 20px 0;
   min-width: 0;
-  @media (max-width: 540px) { padding: 54px 12px 0; }
+  @media (max-width: 808px) { padding-top: 20px; }
+  @media (max-width: 540px) { padding: 14px 12px 0; }
   @media (max-height: 450px) { padding-top: 48px; }
+  @media (max-width: 808px) and (max-height: 450px) { padding-top: 8px; }
 `;
 
 const ChartWrapper = styled.div`

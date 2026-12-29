@@ -49,6 +49,9 @@ const Row = styled.div`
   color: var(--muted);
   font-size: var(--text-small);
   overflow-wrap: anywhere;
+  @media (max-width: 808px) {
+    ${IconButton} { width: 44px; height: 44px; }
+  }
 `;
 
 const Menu = styled.div`
