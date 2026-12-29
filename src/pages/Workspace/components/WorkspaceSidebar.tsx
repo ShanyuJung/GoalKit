@@ -21,7 +21,7 @@ const WorkspaceSidebar: React.FC<Props> = ({
     <Sidebar isShow={isShow} onClose={onClose} heading="Workspace"
       back={{ label: "Back to Dashboard", to: "/dashboard" }}
       items={canAccess ? [
-        { icon: "board", label: "Project Boards", current: contentType === "project", action: () => setContentType("project") },
+        { icon: "board", label: "Boards", current: contentType === "project", action: () => setContentType("project") },
         { icon: "members", label: "Members", current: contentType === "member", action: () => setContentType("member") },
         { icon: "chat", label: "Chat Room", pressed: chatOpen, action: onToggleChat },
       ] : []}

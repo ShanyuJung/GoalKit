@@ -267,7 +267,7 @@ export default function ExampleBoard() {
   }
 
   return (
-    <Example aria-label="Example project board" aria-describedby="example-instructions">
+    <Example aria-label="Example board" aria-describedby="example-instructions">
       <Landscape />
       <Board>
         <BoardTitle>

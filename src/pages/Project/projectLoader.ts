@@ -12,17 +12,17 @@ export const checkPermissionHandler = async ({ params }: LoaderFunctionArgs) => 
     await authReady();
     const workspace = await getDoc(doc(db, "workspaces", params.workspaceID));
     if (!workspace.exists()) {
-      showAlert("Error", "Workspace is not exist!", "warning");
+      showAlert("Workspace not found", "Check the workspace link and try again.", "warning");
       return null;
     }
     const response = workspace.data() as WorkspaceInterface;
     if (!response.projects.some(project => project.id === params.projectID)) {
-      showAlert("Error", "Project is not exist!", "warning");
+      showAlert("Board not found", "Check the board link or open the workspace to find another board.", "warning");
       return null;
     }
     return response;
   } catch (error) {
-    showAlert("Could not open the project", firestoreErrorMessage(error), "warning");
+    showAlert("Could not open the board", firestoreErrorMessage(error), "warning");
     return null;
   }
 };

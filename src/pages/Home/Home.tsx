@@ -182,7 +182,7 @@ export default function Home() {
       <Hero>
         <div>
           <h1><span>Assign tasks.</span><span>See progress.</span></h1>
-          <p>Plan projects, assign tasks and track deadlines on one shared board.</p>
+          <p>Plan work, assign tasks and track deadlines on one shared board.</p>
           <Link to={currentUser ? "/dashboard" : "/login"}>
             {currentUser ? "Back to Dashboard" : "Get Started"}<span aria-hidden="true"> →</span>
           </Link>

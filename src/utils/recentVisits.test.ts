@@ -26,12 +26,12 @@ test("保留最近三筆，不重複記錄看板，從工作區進入看板只�
   expect(localStorage.getItem("goalkit.recent.alex")).not.toContain("Launch");
 });
 
-test("沿用最新名稱，移除專案或撤權後不再保留捷徑", () => {
+test("沿用最新名稱，移除看板或撤權後不再保留捷徑", () => {
   rememberVisit("alex", "studio", "store");
   rememberVisit("alex", "lab");
   const renamed = { ...room, title: "Studio B", projects: [{ id: "store", title: "Market" }] };
   expect(recentLinks("alex", [renamed])).toEqual([
-    { path: "/workspace/studio/project/store", title: "Market", context: "Studio B" },
+    { path: "/workspace/studio/project/store", title: "Market", context: "Board · Studio B" },
   ]);
   expect(titles()).toEqual(["Store"]);
   expect(recentLinks("alex", [{ ...room, projects: [] }])).toEqual([]);

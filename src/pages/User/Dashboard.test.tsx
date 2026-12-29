@@ -101,11 +101,11 @@ test("首次建立工作區時直接聚焦名稱，取消後可重新建立", ()
   expect(create).toHaveBeenCalledWith("Studio");
 });
 
-test("新增入口位於分組前，總數與前兩個專案捷徑正確", () => {
+test("新增入口位於分組前，總數與前兩個看板捷徑正確", () => {
   const other = { ...room, id: "web", title: "Website", projects: [] };
   render(<MemoryRouter><WorkspaceOverview name="Alex" owned={[room, other]} guest={[]} onCreate={vi.fn()} /></MemoryRouter>);
-  expect(screen.getByText("2 workspaces · 3 projects")).toBeVisible();
-  expect(screen.getByText("3 projects · 2 members")).toBeVisible();
+  expect(screen.getByText("2 workspaces · 3 boards")).toBeVisible();
+  expect(screen.getByText("3 boards · 2 members")).toBeVisible();
   expect(screen.getByRole("link", { name: "Launch" })).toHaveAttribute("href", "/workspace/studio/project/launch");
   expect(screen.getByRole("link", { name: "Portfolio" })).toBeVisible();
   expect(screen.getByRole("link", { name: "+1 more in Design studio · View all boards" }))
@@ -114,6 +114,18 @@ test("新增入口位於分組前，總數與前兩個專案捷徑正確", () =>
   expect(screen.getByRole("radio", { name: "My workspaces 2" })).toBeChecked();
   expect(screen.getByRole("button", { name: "Create New Workspace" }).compareDocumentPosition(screen.getByRole("radiogroup")))
     .toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+});
+
+test("工作區與看板同名時顯示物件類型，保留使用者輸入的 Project 和原網址", () => {
+  const title = "Project Atlas";
+  const studio = { ...room, title, projects: [{ id: "atlas", title }] };
+  render(<MemoryRouter><WorkspaceOverview name="Alex" owned={[studio]} guest={[]} onCreate={vi.fn()} /></MemoryRouter>);
+  expect(screen.getByText("1 workspace · 1 board")).toBeVisible();
+  fireEvent.change(screen.getByRole("searchbox"), { target: { value: "project" } });
+  expect(screen.getByText("Workspace · My workspaces")).toBeVisible();
+  expect(screen.getByText("Board · Project Atlas · My workspaces")).toBeVisible();
+  expect(screen.getByRole("link", { name: /^Project Atlas Workspace/ })).toHaveAttribute("href", "/workspace/studio");
+  expect(screen.getByRole("link", { name: /^Project Atlas Board/ })).toHaveAttribute("href", "/workspace/studio/project/atlas");
 });
 
 test("跨組搜尋中文與英文名稱，清除後恢復共用分組、最近瀏覽與鍵盤焦點", () => {

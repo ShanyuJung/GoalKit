@@ -85,7 +85,7 @@ export const observeBoard = (
 export async function readBoard(transaction: Transaction, ref: BoardRef) {
   const snapshot = await transaction.get(ref);
   const project = snapshot.data() as StoredProject | undefined;
-  if (!project) throw new Error("The project no longer exists.");
+  if (!project) throw new Error("The board no longer exists.");
   const cards = new Map<string, StoredCard>();
   if (project.cardIds) {
     const snapshots = await Promise.all(project.cardIds.map(id => transaction.get(cardRef(ref, id))));
@@ -101,7 +101,7 @@ export const editBoardCard = async (
 ) => {
   const snapshot = await transaction.get(ref);
   const project = snapshot.data() as StoredProject | undefined;
-  if (!project) throw new Error("The project no longer exists.");
+  if (!project) throw new Error("The board no longer exists.");
   if (project.cardIds) {
     if (!project.cardIds.includes(id)) throw new Error("Card no longer exists.");
     const target = cardRef(ref, id);
@@ -139,7 +139,7 @@ export function writeBoard(
       for (const list of lists) {
         list.cards.forEach((card, position) => next.set(card.id, { card, listId: list.id, position }));
       }
-      if (next.size > boardCardLimit) throw new Error("This project already has 400 cards.");
+      if (next.size > boardCardLimit) throw new Error("This board already has 400 cards.");
 
       const ids = new Set(current.stored.cardIds);
       const cardIds = [...current.stored.cardIds.filter(id => next.has(id)), ...[...next.keys()].filter(id => !ids.has(id))];
@@ -174,8 +174,8 @@ export const upgradeBoardCards = (ref: BoardRef) => runTransaction(ref.firestore
     }
   }
   const cards = stored.lists.flatMap(list => list.cards.map((card, position) => packCard(card, list.id, position)));
-  if (cards.length > boardCardLimit) throw new Error("This project has more than 400 cards.");
-  if (new Set(cards.map(card => card.id)).size !== cards.length) throw new Error("This project has duplicate card IDs.");
+  if (cards.length > boardCardLimit) throw new Error("This board has more than 400 cards.");
+  if (new Set(cards.map(card => card.id)).size !== cards.length) throw new Error("This board has duplicate card IDs.");
   for (const card of cards) transaction.set(cardRef(ref, card.id), card);
   transaction.update(ref, { lists: [], boardLists: encodeLists(stored.lists), cardIds: cards.map(card => card.id) });
 });

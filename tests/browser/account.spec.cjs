@@ -287,7 +287,7 @@ test("recent visits link to verified boards and disappear when membership is rev
     await expect(recent.getByRole("link")).toHaveCount(1);
     await updateDoc(space, { members: [owner.uid] });
     // A cache-only snapshot also hides links. Wait for the confirmed empty workspace list.
-    await expect(page.getByText("Create your first workspace to start a project with your team.")).toBeVisible();
+    await expect(page.getByText("Create your first workspace, then add a board for your team.")).toBeVisible();
     await expect(recent).toHaveCount(0);
     await expect(page.getByText("Design studio", { exact: true })).toHaveCount(0);
     expect(await page.evaluate(uid => localStorage.getItem("goalkit.recent." + uid), member.uid)).toBeNull();
@@ -465,6 +465,67 @@ test("personal tasks combine selected legacy and upgraded boards and remove revo
     await expect(page.getByLabel("Card title", { exact: true })).toHaveValue("Review mobile checkout screens");
   } finally {
     await Promise.all([deleteApp(owner.app), deleteApp(member.app)]);
+  }
+});
+
+test("board terminology follows a newly created board from its workspace to search and My tasks", async ({ page }, testInfo) => {
+  const owner = await localAccount("Alex Chen");
+  try {
+    await page.emulateMedia({ reducedMotion: "reduce", colorScheme: "light" });
+    await page.setViewportSize({ width: 1366, height: 768 });
+    const capture = async name => {
+      await page.mouse.move(1, 1);
+      await page.screenshot({ path: testInfo.outputPath(name + ".png") });
+    };
+    await login(page, owner);
+    await expect(page.getByText("Create your first workspace, then add a board for your team.")).toBeVisible();
+    await capture("welcome");
+    await page.getByRole("button", { name: "Create New Workspace" }).click();
+    await page.getByLabel("New workspace", { exact: true }).fill("Design studio");
+    await page.getByRole("button", { name: "Add new workspace" }).click();
+    await expect(page.getByText("1 workspace · 0 boards")).toBeVisible();
+    await page.getByRole("link", { name: "Design studio", exact: true }).click();
+    await expect(page.getByRole("button", { name: "Boards", exact: true })).toHaveAttribute("aria-current", "page");
+    await expect(page.getByText(/Choose New board/)).toBeVisible();
+    await capture("workspace");
+    await page.getByRole("button", { name: "New board" }).press("Enter");
+    const name = page.getByRole("textbox", { name: "Board name" });
+    await name.fill("Website launch");
+    await page.getByRole("button", { name: "Create board" }).click();
+    await expect(page.getByText("Board created", { exact: true })).toBeVisible();
+    await page.getByRole("button", { name: "OK", exact: true }).click();
+    const link = page.getByRole("list", { name: "Boards" }).getByRole("link", { name: "Website launch" });
+    await expect(link).toHaveAttribute("href", /^\/workspace\/[^/]+\/project\/[^/]+$/);
+    const path = await link.getAttribute("href");
+    await page.getByRole("banner").getByRole("link", { name: "Dashboard" }).click();
+    await expect(page.getByRole("link", { name: "Website launch", exact: true })).toHaveAttribute("href", path);
+    await expect(page.getByText("1 workspace · 1 board")).toBeVisible();
+    await expect(page.getByText("1 board · 1 member")).toBeVisible();
+    await capture("dashboard");
+    await page.getByRole("searchbox", { name: "Search workspaces and boards" }).fill("launch");
+    const result = page.getByRole("link", { name: /Website launch.*Board.*Design studio/ });
+    await expect(result).toHaveAttribute("href", path);
+    await expect(result.getByText("Board · Design studio · My workspaces")).toBeVisible();
+    await capture("search");
+    await result.press("Enter");
+    await expect(page.getByRole("heading", { name: "Website launch" })).toBeVisible();
+    await expect(page.getByRole("navigation", { name: "Board", exact: true })).toBeVisible();
+    await page.getByRole("link", { name: "Progress Chart" }).click();
+    await expect(page.getByRole("main", { name: "Board progress" })).toBeVisible();
+    await expect(page.getByRole("link", { name: "Go to board" })).toHaveAttribute("href", path);
+    await page.getByRole("banner").getByRole("link", { name: "Dashboard" }).click();
+    const recent = page.getByRole("region", { name: "Recently viewed" });
+    await expect(recent.getByRole("link", { name: /Board · Design studio.*Website launch/ })).toHaveAttribute("href", path);
+    await capture("recent");
+    await page.getByRole("button", { name: "My tasks", exact: true }).click();
+    await expect(page.getByRole("heading", { name: "Choose boards" })).toBeVisible();
+    await page.getByRole("checkbox", { name: /Website launch/ }).check();
+    await capture("picker");
+    await page.getByRole("button", { name: "Show tasks" }).click();
+    await expect(page.getByText("1 of 1 board loaded")).toBeVisible();
+    await expect(page.getByText("No tasks assigned to you on these boards.")).toBeVisible();
+  } finally {
+    await deleteApp(owner.app);
   }
 });
 

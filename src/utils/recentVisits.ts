@@ -55,7 +55,7 @@ export function recentLinks(uid: string, rooms: WorkspaceInterface[]): RecentLin
     const root = `/workspace/${encodeURIComponent(room.id)}`;
     const path = board ? `${root}/project/${encodeURIComponent(board.id)}` : root;
     if (links.some(link => link.path === path)) continue;
-    links.push({ path, title: board?.title ?? room.title, context: board ? room.title : "Workspace" });
+    links.push({ path, title: board?.title ?? room.title, context: board ? `Board · ${room.title}` : "Workspace" });
     kept.push(visit);
   }
   if (kept.length !== visits.length) save(uid, kept);

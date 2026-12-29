@@ -6,7 +6,7 @@ export default function ProjectSidebar(props: SidebarProps) {
   const board = `/workspace/${workspaceID}/project/${projectID}`;
 
   return (
-    <Sidebar {...props} compact heading="Project"
+    <Sidebar {...props} compact heading="Board"
       back={{ label: "Back to Workspace", to: `/workspace/${workspaceID}` }}
       items={[
         { icon: "board", label: "Board", to: board, current: true },
