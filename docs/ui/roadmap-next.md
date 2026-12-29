@@ -1,14 +1,33 @@
 # GoalKit 下一階段 UI 待辦
 
-2026-12-22 檢視[正式站](https://goalkit-phi.vercel.app/)，版本 [`9de4b65`](https://github.com/ShanyuJung/GoalKit/commit/9de4b6573265f0ede23586ad87291562319fab4a)。**已完成 14 / 14 項本機驗收**，01 至 13 已合併至 `develop`。第 14 項待發 PR。本階段尚未發布至 `main` 或在正式站複驗。[上一階段](roadmap.md)的驗收紀錄另存。
+**14 / 14 項已完成本機驗收並發布，正式站雙帳號協作驗收通過。** 手機實機驗收由使用者另行執行，結果待補。
 
-本階段從 Dashboard 的建立與切換入口開始，接著處理看板篩選、甘特圖、搜尋與手機導覽，最後統一看板用語。三款風格都保留，共用相同的資訊順序與操作位置。
+本階段從 Dashboard 的建立與切換入口開始，接著處理看板篩選、甘特圖、搜尋與手機導覽，最後統一看板用語。三款風格都保留，共用相同的資訊順序與操作位置。[上一階段驗收紀錄](roadmap.md)另存。
+
+## 正式部署與雙帳號協作驗收
+
+2026-12-29，[PR #119](https://github.com/ShanyuJung/GoalKit/pull/119) 將 01 至 14 項從 `develop` 合併至 `main`（[`225b86d`](https://github.com/ShanyuJung/GoalKit/commit/225b86dc1076954d3248e4527a5b5514131fcc43)）。Vercel 顯示正式部署已就緒，[正式站](https://goalkit-phi.vercel.app/) 回傳 HTTP 200，載入的 JavaScript 入口檔與該部署一致。
+
+確認新版上線後，依[正式站驗收步驟](../../README.md#正式站驗收)，用兩個臨時帳號分別登入獨立的 Chrome 工作階段。正式與測試共用 Firebase，本次僅在新建的測試工作區操作。A 是擁有者，B 起初不是成員。
+
+| 項目 | 正式站驗收結果 |
+| --- | --- |
+| 邀請與權限 | 受邀前，B 無法從 Dashboard 或直接連結進入工作區和看板。A 使用 B 從 Profile 取得的 Member ID 邀請後，B 可加入協作，沒有管理成員的操作入口。 |
+| 聊天與分頁 | 預先建立 51 則訊息。首次載入最近 50 則，按 **Load older messages** 後可見全部 51 則。雙方各傳 1 則並即時收到對方的訊息，B 共看到 53 則。 |
+| 卡片移動與看板升級 | B 將卡片設為高優先級並跨欄移動。A 升級看板後，位置、優先級與 2 則留言均保留。A 改為中優先級，B 將卡片移回原欄。兩次移動都同步至 A，B 重新整理後位置正確。 |
+| 留言與刪除 | A、B 同時送出留言，兩端都顯示 2 則，各自只能刪除自己的留言。B 刪除自己的留言後，兩端都只剩 A 的 1 則。最後 A 刪除卡片，確認卡片與留言文件均已移除。 |
+| 圖表 | B 可開啟進度圖表，並在甘特圖看到已排程的測試卡片。 |
+| 移除成員 | A 移除 B 後，伺服器拒絕 B 讀取工作區、看板、卡片、留言與聊天，也拒絕變更優先級、新增留言及傳送訊息。A 確認資料未變更，B 重新開啟工作區和看板連結也無法存取。 |
+
+**清理完成。** 驗收後刪除剩餘 60 份測試文件，回讀確認已清空，並刪除 2 個臨時帳號。
 
 ## 檢視範圍
 
-使用已登入的 Demo 帳號，在瀏覽器檢視 1366 × 768 桌機與 390 × 844 模擬手機，另以 320 × 568 檢查卡片詳情。以 Classic 深色為主，甘特圖另抽查 Pixel 深色與 Soft 淺色。以下數字是這次畫面的 CSS 像素量測，會隨資料量與字型改變。尚未完成實機或全配色驗收。
+以下「現況」與量測數據取自 2026-12-22 改版前的正式站 [`9de4b65`](https://github.com/ShanyuJung/GoalKit/commit/9de4b6573265f0ede23586ad87291562319fab4a)。
 
-本次只瀏覽頁面、切換顯示及試用篩選。下列「現況」是可重現的觀察，「驗收」是之後實作的目標。後續對照圖請用匿名範例資料，保留相同資料量和視窗尺寸。
+使用已登入的 Demo 帳號，在瀏覽器檢視 1366 × 768 桌機與 390 × 844 模擬手機，另以 320 × 568 檢查卡片詳情。以 Classic 深色為主，甘特圖另抽查 Pixel 深色與 Soft 淺色。以下數字是這次畫面的 CSS 像素量測，會隨資料量與字型改變。當時未涵蓋實機與全部配色。
+
+當時只瀏覽頁面、切換顯示及試用篩選。各項「驗收」列出實作目標，改版前後對照圖與本機測試結果收錄於文末表格。
 
 ## P0　讓使用者找到入口、看懂結果
 
@@ -121,18 +140,18 @@
 
 每項完成實作與本機驗收後再勾選。受影響頁面以三款風格的淺色、深色檢查，抽測 Auto 切換、鍵盤焦點、長文字、手機直橫向和減少動態效果。正式與測試共用 Firebase，需寫入的協作驗收只用獨立測試工作區。
 
-| 本機驗收 | PR 與合併 | 正式部署與複驗 |
-| --- | --- | --- |
-| 2026-12-25　01 [Dashboard 主要操作](dashboard-actions/README.md)通過 | [#106](https://github.com/ShanyuJung/GoalKit/pull/106) 已合併至 `develop`（`424c748`） | 尚未發布至 `main` |
-| 2026-12-25　02 [看板篩選與空結果](board-filters/README.md)通過 | [#107](https://github.com/ShanyuJung/GoalKit/pull/107) 已合併至 `develop`（`a74d0ce`） | 尚未發布至 `main` |
-| 2026-12-27　03、04 [甘特圖日期間距與窄螢幕任務表](gantt/README.md)通過 | [#108](https://github.com/ShanyuJung/GoalKit/pull/108) 已合併至 `develop`（`7981264`） | 尚未發布至 `main` |
-| 2026-12-27　05 [工作區與看板搜尋、完整清單入口](workspace-search/README.md)通過 | [#109](https://github.com/ShanyuJung/GoalKit/pull/109) 已合併至 `develop`（`4f8effb`） | 尚未發布至 `main` |
-| 2026-12-27　06 [My tasks 分組、搜尋與已選清單](task-picker/README.md)通過 | [#110](https://github.com/ShanyuJung/GoalKit/pull/110) 已合併至 `develop`（`b6e93bc`） | 尚未發布至 `main` |
-| 2026-12-27　07 [手機看板定位與跳欄](mobile-lists/README.md)通過 | [#111](https://github.com/ShanyuJung/GoalKit/pull/111) 已合併至 `develop`（`378e1a7`） | 尚未發布至 `main` |
-| 2026-12-27　08 [手機卡片摘要與留言順序](mobile-card/README.md)通過 | [#112](https://github.com/ShanyuJung/GoalKit/pull/112) 已合併至 `develop`（`12f3795`） | 尚未發布至 `main` |
-| 2026-12-27　09 [日期格式與時區說明](schedule-dates/README.md)通過 | [#113](https://github.com/ShanyuJung/GoalKit/pull/113) 已合併至 `develop`（`86b8eba`） | 尚未發布至 `main` |
-| 2026-12-27　10 [進度圖表的空白狀態與計數說明](progress-counts/README.md)通過 | [#114](https://github.com/ShanyuJung/GoalKit/pull/114) 已合併至 `develop`（`3e49b2f`） | 尚未發布至 `main` |
-| 2026-12-27　11 [讓工作區與看板一眼可辨](workspace-boards/README.md)通過 | [#115](https://github.com/ShanyuJung/GoalKit/pull/115) 已合併至 `develop`（`5e09242`） | 尚未發布至 `main` |
-| 2026-12-27　12 [讓首頁範例更容易上手](home-demo/README.md)通過 | [#116](https://github.com/ShanyuJung/GoalKit/pull/116) 已合併至 `develop`（`3772d17`） | 尚未發布至 `main` |
-| 2026-12-29　13 [讓手機導覽說清楚目前位置](mobile-navigation/README.md)通過 | [#117](https://github.com/ShanyuJung/GoalKit/pull/117) 已合併至 `develop`（`3ff77ec`） | 尚未發布至 `main` |
-| 2026-12-29　14 [統一看板用語](board-terminology/README.md)通過 | 本機分支 `codex/board-terminology`，尚未發 PR | 尚未發布至 `main` |
+| 本機驗收 | 合併至 `develop` 的 PR 與提交 |
+| --- | --- |
+| 2026-12-25　01 [Dashboard 主要操作](dashboard-actions/README.md)通過 | [#106](https://github.com/ShanyuJung/GoalKit/pull/106)（`424c748`） |
+| 2026-12-25　02 [看板篩選與空結果](board-filters/README.md)通過 | [#107](https://github.com/ShanyuJung/GoalKit/pull/107)（`a74d0ce`） |
+| 2026-12-27　03、04 [甘特圖日期間距與窄螢幕任務表](gantt/README.md)通過 | [#108](https://github.com/ShanyuJung/GoalKit/pull/108)（`7981264`） |
+| 2026-12-27　05 [工作區與看板搜尋、完整清單入口](workspace-search/README.md)通過 | [#109](https://github.com/ShanyuJung/GoalKit/pull/109)（`4f8effb`） |
+| 2026-12-27　06 [My tasks 分組、搜尋與已選清單](task-picker/README.md)通過 | [#110](https://github.com/ShanyuJung/GoalKit/pull/110)（`b6e93bc`） |
+| 2026-12-27　07 [手機看板定位與跳欄](mobile-lists/README.md)通過 | [#111](https://github.com/ShanyuJung/GoalKit/pull/111)（`378e1a7`） |
+| 2026-12-27　08 [手機卡片摘要與留言順序](mobile-card/README.md)通過 | [#112](https://github.com/ShanyuJung/GoalKit/pull/112)（`12f3795`） |
+| 2026-12-27　09 [日期格式與時區說明](schedule-dates/README.md)通過 | [#113](https://github.com/ShanyuJung/GoalKit/pull/113)（`86b8eba`） |
+| 2026-12-27　10 [進度圖表的空白狀態與計數說明](progress-counts/README.md)通過 | [#114](https://github.com/ShanyuJung/GoalKit/pull/114)（`3e49b2f`） |
+| 2026-12-27　11 [讓工作區與看板一眼可辨](workspace-boards/README.md)通過 | [#115](https://github.com/ShanyuJung/GoalKit/pull/115)（`5e09242`） |
+| 2026-12-27　12 [讓首頁範例更容易上手](home-demo/README.md)通過 | [#116](https://github.com/ShanyuJung/GoalKit/pull/116)（`3772d17`） |
+| 2026-12-29　13 [讓手機導覽說清楚目前位置](mobile-navigation/README.md)通過 | [#117](https://github.com/ShanyuJung/GoalKit/pull/117)（`3ff77ec`） |
+| 2026-12-29　14 [統一看板用語](board-terminology/README.md)通過 | [#118](https://github.com/ShanyuJung/GoalKit/pull/118)（`50f4930`） |
