@@ -136,13 +136,13 @@ const DashboardContent = ({ currentUser }: { currentUser: MemberInterface }) => 
             </Notice>
           ) : contentType === "tasks" ? (
             <MyTasks rooms={workspaces} uid={userID} />
-          ) : !workspaces ? (
-            <Notice role="status">Waiting for a connection to verify workspace access…</Notice>
           ) : creating ? (
             <Loading type="spinningBubbles" color="var(--accent)" />
           ) : (
-            <WorkspaceOverview name={currentUser.displayName} owned={workspaces.filter(room => room.owner === userID)}
-              guest={workspaces.filter(room => room.owner !== userID)} onCreate={newWorkspaceHandler}
+            <WorkspaceOverview name={currentUser.displayName}
+              pending={!workspaces && <Notice role="status">Waiting for a connection to verify workspace access…</Notice>}
+              owned={workspaces?.filter(room => room.owner === userID) ?? []}
+              guest={workspaces?.filter(room => room.owner !== userID) ?? []} onCreate={newWorkspaceHandler}
               recent={recent} onClearRecent={clearRecent} />
           )}
         </WorkspaceWrapper>

@@ -1,47 +1,17 @@
 import { useMemo, useRef, useState } from "react";
 import { Link } from "react-router";
-import { ActionButton, Checkbox, PrimaryButton } from "../../../components/Controls";
+import { ActionButton, PrimaryButton } from "../../../components/Controls";
 import { CardIcon } from "../../../components/CardIcon";
 import type { WorkspaceInterface } from "../../../types";
 import { firestoreErrorMessage } from "../../../utils/firestoreErrorMessage";
 import { useCurrentTime } from "../../../utils/useCurrentTime";
+import { localDate, localDateTime, utcDateTime } from "../../../utils/scheduleDates";
 import { summarizeTasks, taskBoards, type MyTask, type TaskBoard } from "../myTasks";
 import { readMyTasks } from "../readMyTasks";
-import { Page, Toolbar, Picker, Metrics, TaskList, Message } from "./TaskStyles";
+import { Page, Toolbar, Metrics, TaskList, Message } from "./TaskStyles";
+import BoardPicker, { type BoardDraft } from "./BoardPicker";
 
 type Load = { path: string; tasks?: MyTask[]; error?: string };
-type BoardMap = Map<string, TaskBoard>;
-
-function BoardPicker({ boards, current, onApply, onCancel }: {
-  boards: BoardMap;
-  current: string[];
-  onApply: (paths: string[]) => void;
-  onCancel: () => void;
-}) {
-  const [checked, setChecked] = useState(current);
-  const paths = checked.filter(path => boards.has(path));
-  return (
-    <Picker onSubmit={event => { event.preventDefault(); onApply(paths); }}>
-      <h2>Choose boards</h2>
-      <p>Only the boards you select will be checked for tasks assigned to you.</p>
-      <div className="choices">
-        {[...boards.values()].map(board => (
-          <label key={board.path}>
-            <Checkbox checked={paths.includes(board.path)} onChange={event => {
-              setChecked(event.target.checked ? [...paths, board.path] : paths.filter(path => path !== board.path));
-            }} />
-            <span><small>{board.workspace}</small>{board.title}</span>
-          </label>
-        ))}
-      </div>
-      <Toolbar>
-        <span aria-live="polite">{paths.length} selected</span>
-        {current.length > 0 && <ActionButton type="button" onClick={onCancel}>Cancel</ActionButton>}
-        <PrimaryButton disabled={!paths.length}>Show tasks</PrimaryButton>
-      </Toolbar>
-    </Picker>
-  );
-}
 
 const filters = [
   { name: "all", label: "Assigned to me", icon: "todo" },
@@ -69,7 +39,7 @@ function Results({ tasks }: { tasks: (MyTask & { board: TaskBoard })[] }) {
       </Metrics>
       <Toolbar>
         <h2>{filters.find(item => item.name === filter)?.label}</h2>
-        <small>Local time · {new Date(now).toLocaleDateString()}</small>
+        <small>Local time · {localDate.format(now)} · {localDate.resolvedOptions().timeZone.replaceAll("_", " ")}</small>
       </Toolbar>
       {!shown.length ? <Message role="status">{empty}</Message> : (
         <TaskList aria-label="Task results">
@@ -84,9 +54,9 @@ function Results({ tasks }: { tasks: (MyTask & { board: TaskBoard })[] }) {
                   <span><strong>{task.title}</strong><small>{task.board.workspace} / {task.board.title}</small></span>
                   <span className="status" data-late={overdue}>
                     {task.complete ? "Completed" : overdue ? "Overdue" : task.dueToday ? "Due today" : ""}
-                    {due ? <time dateTime={due.toISOString()}>{due.toLocaleString(undefined, {
-                      dateStyle: "medium", timeStyle: "short",
-                    })}</time> : !task.complete && "No due date"}
+                    {due ? <time dateTime={due.toISOString()} title={`${utcDateTime.format(due)} UTC`}>
+                      {localDateTime.format(due)}
+                    </time> : !task.complete && "No due date"}
                   </span>
                 </Link>
               </li>
@@ -101,7 +71,7 @@ function Results({ tasks }: { tasks: (MyTask & { board: TaskBoard })[] }) {
 export default function MyTasks({ rooms, uid }: { rooms?: WorkspaceInterface[]; uid: string }) {
   const boards = useMemo(() => taskBoards(rooms ?? []), [rooms]);
   const [loads, setLoads] = useState<Load[]>([]);
-  const [editing, setEditing] = useState(false);
+  const [draft, setDraft] = useState<BoardDraft>();
   const headingRef = useRef<HTMLHeadingElement>(null);
 
   // Hide the entire summary during a cache-only snapshot. Only a confirmed list can revoke a board.
@@ -109,10 +79,12 @@ export default function MyTasks({ rooms, uid }: { rooms?: WorkspaceInterface[]; 
   const visible = loads.filter(entry => boards.has(entry.path));
   if (visible.length !== loads.length) setLoads(visible);
   const paths = visible.map(entry => entry.path);
+  const draftPaths = draft?.paths.filter(path => boards.has(path)) ?? [];
+  if (draft && draftPaths.length !== draft.paths.length) setDraft({ ...draft, paths: draftPaths });
 
   function load(selected: string[], retryOnly = false) {
     const requests = selected.map(path => ({ path }));
-    setEditing(false);
+    setDraft(undefined);
     setLoads(retryOnly ? visible.map(entry => requests.find(req => req.path === entry.path) ?? entry) : requests);
     headingRef.current?.focus();
     for (const request of requests) {
@@ -131,7 +103,7 @@ export default function MyTasks({ rooms, uid }: { rooms?: WorkspaceInterface[]; 
   const failed = visible.filter(entry => entry.error);
   const loaded = visible.filter(entry => entry.tasks);
   const loading = visible.length - failed.length - loaded.length;
-  const choosing = editing || !paths.length;
+  const choosing = !!draft || !paths.length;
   const tasks = loaded.flatMap(entry => {
     const board = boards.get(entry.path);
     return board && entry.tasks ? entry.tasks.map(task => ({ ...task, board })) : [];
@@ -142,14 +114,18 @@ export default function MyTasks({ rooms, uid }: { rooms?: WorkspaceInterface[]; 
       <Toolbar>
         <h1 ref={headingRef} tabIndex={-1}>My tasks</h1>
         {!choosing && <>
-          <ActionButton onClick={() => setEditing(true)}>Edit boards</ActionButton>
+          <ActionButton onClick={() => {
+            setDraft({ paths, search: "", selectedOnly: false });
+            headingRef.current?.focus();
+          }}>Edit boards</ActionButton>
           <PrimaryButton disabled={loading > 0} onClick={() => load(paths)}>Refresh</PrimaryButton>
         </>}
       </Toolbar>
-      {!boards.size ? <Message role="status">No boards available. Open a workspace to create a board or join one.</Message>
+      {!boards.size ? <Message role="status">No boards available. Create a board in a workspace you own or ask to join a workspace.</Message>
         : choosing ? (
-          <BoardPicker boards={boards} current={paths} onApply={load}
-            onCancel={() => { setEditing(false); headingRef.current?.focus(); }} />
+          <BoardPicker boards={boards} draft={draft ?? { paths: [], search: "", selectedOnly: false }}
+            onChange={setDraft} onApply={() => load(draftPaths)}
+            onCancel={paths.length ? () => { setDraft(undefined); headingRef.current?.focus(); } : undefined} />
         ) : (
           <>
             <p role="status">

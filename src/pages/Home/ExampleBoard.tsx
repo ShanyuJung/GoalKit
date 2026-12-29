@@ -48,14 +48,6 @@ const Example = styled.figure`
     background: var(--tint);
     border-radius: var(--panel-radius);
   }
-  figcaption {
-    position: relative;
-    text-align: center;
-    color: var(--ink);
-    font-size: 13px;
-    line-height: 1.5;
-    margin: 14px 6px 0;
-  }
 `;
 
 const Board = styled.div`
@@ -88,8 +80,20 @@ const BoardTitle = styled.div`
   }
 `;
 
+const Instructions = styled.div`
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 22px;
+  margin-top: 10px;
+  font-size: var(--text-small);
+  line-height: 1.5;
+  color: var(--ink);
+  span { display: flex; gap: 6px; align-items: baseline; }
+  b { color: var(--accent); width: 16px; text-align: center; font: 700 16px/1 system-ui; }
+`;
+
 const Progress = styled.div`
-  margin: 12px 0 16px;
+  margin: 10px 0 14px;
   display: flex;
   align-items: center;
   gap: 12px;
@@ -221,12 +225,15 @@ function laneAt(event: PointerEvent<HTMLDivElement>) {
 
 export default function ExampleBoard() {
   const [cards, setCards] = useState(initial);
+  const [destination, setDestination] = useState<string>();
   const [target, setTarget] = useState<number>();
   const gestureRef = useRef<Gesture | null>(null);
   const selectorsRef = useRef<(HTMLSelectElement | null)[]>([]);
   const done = cards.filter(card => card.complete).length;
 
   function move(id: number, column: number) {
+    if (cards[id].column === column) return;
+    setDestination(columns[column]);
     setCards(current => current.map((card, index) => index === id ? { ...card, column } : card));
   }
 
@@ -260,14 +267,23 @@ export default function ExampleBoard() {
   }
 
   return (
-    <Example aria-label="Example project board">
+    <Example aria-label="Example board" aria-describedby="example-instructions">
       <Landscape />
       <Board>
         <BoardTitle>
           <img src={assistant} alt="" />
           <strong>Website launch</strong>
-          <button type="button" onClick={() => setCards(initial)}>Reset</button>
+          <button type="button" onClick={() => {
+            setCards(initial);
+            setDestination(undefined);
+          }}>Reset</button>
         </BoardTitle>
+        <Instructions id="example-instructions">
+          <span role="status"><b aria-hidden="true">↔</b>
+            {destination ? `Moved to ${destination}. Still ${done} of ${cards.length}.` : "Drag a card or pick a column."}
+          </span>
+          <span><b aria-hidden="true">✓</b>Check a task to update progress.</span>
+        </Instructions>
         <Progress>
           <progress aria-label="Example progress" value={done} max={cards.length} />
           <span aria-live="polite">{done} of {cards.length} complete</span>
@@ -285,8 +301,11 @@ export default function ExampleBoard() {
                   </Meta>
                   <div className="title">
                     <input type="checkbox" aria-label={`Complete ${title}`} checked={cards[id].complete}
-                      onChange={() => setCards(current => current.map((card, index) =>
-                        index === id ? { ...card, complete: !card.complete } : card))} />
+                      onChange={() => {
+                        setDestination(undefined);
+                        setCards(current => current.map((card, index) =>
+                          index === id ? { ...card, complete: !card.complete } : card));
+                      }} />
                     <span>{title}</span>
                   </div>
                   <select aria-label={`Move ${title} to`} value={column}
@@ -303,7 +322,6 @@ export default function ExampleBoard() {
           ))}
         </Lanes>
       </Board>
-      <figcaption>Drag a card or choose a column. Check a task to update progress.</figcaption>
     </Example>
   );
 }

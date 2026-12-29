@@ -2,6 +2,7 @@ import { useMemo } from "react";
 import styled from "styled-components";
 import type { ListInterface } from "../../../../types";
 import { useCurrentTime } from "../../../../utils/useCurrentTime";
+import { isScheduleDate, utcDate } from "../../../../utils/scheduleDates";
 
 const Timeline = styled.div`
   display: grid;
@@ -31,17 +32,13 @@ function schedule(lists: ListInterface[]) {
   for (const { cards } of lists) {
     for (const { time } of cards) {
       const { start, deadline } = time ?? {};
-      if (typeof start !== "number" || typeof deadline !== "number" ||
-          !Number.isFinite(new Date(start).getTime()) || !Number.isFinite(new Date(deadline).getTime()) ||
-          start >= deadline) continue;
+      if (!isScheduleDate(start) || !isScheduleDate(deadline) || start >= deadline) continue;
       first = Math.min(first, start);
       last = Math.max(last, deadline);
     }
   }
   return first < last ? { first, last } : null;
 }
-
-const date = new Intl.DateTimeFormat("en", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
 
 export default function DurationChart({ lists }: { lists: ListInterface[] }) {
   const now = useCurrentTime();
@@ -64,9 +61,9 @@ export default function DurationChart({ lists }: { lists: ListInterface[] }) {
       <strong>{label}</strong>
       <progress aria-label="Schedule elapsed" value={elapsed} max={100} />
       <div>
-        <time dateTime={new Date(first).toISOString()}>{date.format(first)}</time>
+        <time dateTime={new Date(first).toISOString()}>{utcDate.format(first)}</time>
         {" – "}
-        <time dateTime={new Date(last).toISOString()}>{date.format(last)}</time> UTC
+        <time dateTime={new Date(last).toISOString()}>{utcDate.format(last)}</time> UTC
       </div>
     </Timeline>
   );

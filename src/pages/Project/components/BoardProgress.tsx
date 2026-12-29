@@ -51,7 +51,7 @@ const Summary = styled.div`
     font-size: 12px;
     picture { display: none; }
     strong { font-size: 16px; }
-    > div { flex: none; width: 176px; }
+    > div { flex: none; width: min(54vw, 216px); }
   }
 `;
 
@@ -63,7 +63,9 @@ const Meter = styled.div<{ $percent: number }>`
   html[data-style="soft"] & { mask: none; border-radius: 6px; }
 `;
 
-export default function BoardProgress({ lists, cardOpen = false }: { lists: ListInterface[]; cardOpen?: boolean }) {
+export default function BoardProgress({ lists, cardOpen = false, filtered = false }: {
+  lists: ListInterface[]; cardOpen?: boolean; filtered?: boolean;
+}) {
   const { value, total, percent } = boardProgress(lists);
   const finished = total > 0 && value === total;
   const [previous, setPrevious] = useState({ lists, cardOpen, celebrate: false });
@@ -93,7 +95,10 @@ export default function BoardProgress({ lists, cardOpen = false }: { lists: List
         <img src={assistant} width="60" height="51" alt="" />
       </picture>
       <div>
-        <span role="status">{celebrating ? "All cards done!" : `${value} of ${total} complete`} <strong>{percent}%</strong></span>
+        <span role="status">
+          {celebrating ? "All cards done!" : filtered ? `Board · ${value} / ${total} complete` : `${value} of ${total} complete`}
+          <strong>{percent}%</strong>
+        </span>
         <Meter $percent={percent} role="progressbar" aria-label="Board completion" aria-valuenow={percent} />
       </div>
     </Summary>

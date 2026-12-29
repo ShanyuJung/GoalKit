@@ -1,8 +1,11 @@
-import { useMemo, useState } from "react";
-import { Checkbox } from "../../../components/Controls";
+import { useLayoutEffect, useMemo, useRef, useState } from "react";
+import { ActionButton, Checkbox } from "../../../components/Controls";
+import { SidebarIcon } from "../../../components/layout/sidebar/SidebarIcon";
 import styled from "styled-components";
 import { Gantt, type GanttProps, type Task, ViewMode } from "gantt-task-react";
 import { ListInterface } from "../../../types";
+import { isScheduleDate, localDate } from "../../../utils/scheduleDates";
+import { useCurrentTime } from "../../../utils/useCurrentTime";
 import "gantt-task-react/dist/index.css";
 
 const Container = styled.div`
@@ -14,6 +17,10 @@ const Wrapper = styled.div`
   width: 100%;
   padding: 60px 20px 0;
   min-width: 0;
+  @media (max-width: 808px) { padding-top: 20px; }
+  @media (max-width: 540px) { padding: 14px 12px 0; }
+  @media (max-height: 450px) { padding-top: 48px; }
+  @media (max-width: 808px) and (max-height: 450px) { padding-top: 8px; }
 `;
 
 const ChartWrapper = styled.div`
@@ -22,9 +29,19 @@ const ChartWrapper = styled.div`
   .gridBody .rows rect:nth-child(even) { fill: var(--panel); }
   .gridBody line, .calendar line, .calendar rect { stroke: var(--line); }
   svg text { fill: var(--ink); }
+  /* 半天與週刻度的文字起點在格線上，向右留白以免首字被裁掉。 */
+  &[data-scale="Half Day"] .calendar > text,
+  &[data-scale="Week"] .calendar > text {
+    text-anchor: start;
+    transform: translateX(6px);
+  }
+  .calendar > text { font-variant-numeric: tabular-nums; }
+  [tabindex="0"]:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
   width: 100%;
   padding: 20px;
   overflow-x: auto;
+  @media (max-width: 540px) { padding: 12px; }
+  @media (max-height: 450px) { padding-block: 8px; }
 `;
 
 const TaskRow = styled.div`
@@ -52,19 +69,41 @@ const Tooltip = styled.div`
   box-shadow: var(--shadow);
 `;
 
+// 套件按本機日曆刻度定位。只將 UTC 年月日投影到同名的日曆格，顯示時不再換算時區。
+function timelineDay(timestamp: number) {
+  const date = new Date(timestamp);
+  return new Date(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate());
+}
+
+function timelineRange(start: Date, end: Date) {
+  return `${localDate.formatRange(start, end)} UTC`;
+}
+
+// 甘特圖用日曆格畫長條，提示框仍需顯示原始排程的實際經過時間。
+function durationLabel(milliseconds: number) {
+  const minutes = Math.floor(milliseconds / 60_000);
+  const days = Math.floor(minutes / 1440);
+  const hours = Math.floor(minutes / 60) % 24;
+  return [
+    days && `${days} day${days === 1 ? "" : "s"}`,
+    hours && `${hours} h`,
+    minutes % 60 && `${minutes % 60} min`,
+  ].filter(Boolean).join(" ") || "< 1 min";
+}
+
 const TaskHeader: GanttProps["TaskListHeader"] = ({ headerHeight, rowWidth }) => (
   <TaskRow style={{ height: headerHeight, width: `calc(3 * ${rowWidth})` }}>
-    <strong>Name</strong><strong>From</strong><strong>To</strong>
+    <strong>Name</strong><strong>From (UTC)</strong><strong>To (UTC)</strong>
   </TaskRow>
 );
 
-const TaskTable: GanttProps["TaskListTable"] = ({ tasks, rowHeight, locale }) => (
+const TaskTable: GanttProps["TaskListTable"] = ({ tasks, rowHeight }) => (
   <>
     {tasks.map(task => (
       <TaskRow key={task.id} style={{ height: rowHeight }}>
         <span title={task.name}>{task.name}</span>
-        <span>{task.start.toLocaleDateString(locale)}</span>
-        <span>{task.end.toLocaleDateString(locale)}</span>
+        <span>{localDate.format(task.start)}</span>
+        <span>{localDate.format(task.end)}</span>
       </TaskRow>
     ))}
   </>
@@ -73,15 +112,22 @@ const TaskTable: GanttProps["TaskListTable"] = ({ tasks, rowHeight, locale }) =>
 const TaskTooltip: GanttProps["TooltipContent"] = ({ task }) => (
   <Tooltip role="tooltip">
     <strong>{task.name}</strong>
-    <div>{task.start.toLocaleDateString()} – {task.end.toLocaleDateString()}</div>
-    <div>Duration: {Math.round((task.end.getTime() - task.start.getTime()) / 86400000)} day(s)</div>
+    <div>{timelineRange(task.start, task.end)}</div>
+    {"durationMs" in task && typeof task.durationMs === "number" &&
+      <div>Duration: {durationLabel(task.durationMs)}</div>}
     <div>Progress: {task.progress}%</div>
   </Tooltip>
 );
 
+const taskCellWidth = 155;
+const dayWidth = 56;
+// 左側三欄之外，至少保留六個日刻度給時間軸。
+const sideBySideWidth = 3 * taskCellWidth + 6 * dayWidth;
+
+// 半天模式的星期與月日跨兩欄，日模式的星期與日佔一欄。
 const modes = [
-  { value: ViewMode.HalfDay, width: 45 },
-  { value: ViewMode.Day, width: 45 },
+  { value: ViewMode.HalfDay, width: 68 },
+  { value: ViewMode.Day, width: dayWidth },
   { value: ViewMode.Week, width: 120 },
   { value: ViewMode.Month, width: 180 },
   { value: ViewMode.Year, width: 360 },
@@ -90,9 +136,16 @@ const modes = [
 const ChartDashboardWrapper = styled.div`
   display: flex;
   flex-wrap: wrap;
-  gap: 12px;
+  gap: 8px 16px;
   align-items: center;
   font-size: 14px;
+  > button { display: flex; align-items: center; gap: 8px; min-height: 44px; }
+  > small { margin-left: auto; font-size: var(--text-small); color: var(--muted); }
+  @media (max-width: 540px) {
+    gap: 8px;
+    > small { flex: 1; min-width: 110px; text-align: right; }
+  }
+  @media (max-height: 450px) { > small span { display: none; } }
 
   label {
     display: flex;
@@ -111,6 +164,7 @@ const Scale = styled.div`
   background: var(--panel);
 
   label { position: relative; flex: auto; }
+  @media (max-width: 540px) { width: 100%; }
   @media (max-width: 360px) { font-size: 12px; }
   input {
     position: absolute;
@@ -138,37 +192,123 @@ const Scale = styled.div`
   }
 `;
 
+const Sheet = styled.dialog`
+  width: min(460px, 100% - 24px);
+  max-height: 85dvh;
+  padding: 0 16px;
+  background: var(--surface);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: var(--panel-radius);
+  box-shadow: var(--shadow);
+  &::backdrop { background: rgb(10 20 35 / 45%); }
+  form {
+    position: sticky;
+    top: 0;
+    padding: 12px 0;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: var(--surface);
+    border-bottom: 1px solid var(--line);
+  }
+  h2 { margin: 0; font-size: 18px; }
+  button { min-height: 44px; }
+  ul { margin: 0; padding: 0; list-style: none; }
+  li {
+    padding: 14px 8px;
+    display: grid;
+    gap: 4px;
+    overflow-wrap: anywhere;
+    border-bottom: 1px solid var(--line);
+    scroll-margin-top: 70px;
+  }
+  li[aria-current] { background: var(--tint); box-shadow: inset 3px 0 var(--accent); }
+  li:last-child { border: none; }
+  li span { font-size: var(--text-body); color: var(--muted); }
+`;
+
+function CompactTasks({ tasks, selected }: { tasks: Task[]; selected?: string }) {
+  const dialogRef = useRef<HTMLDialogElement>(null);
+  const currentRef = useRef<HTMLLIElement>(null);
+  return <>
+    <ActionButton type="button" aria-haspopup="dialog" onClick={() => {
+      dialogRef.current?.showModal();
+      currentRef.current?.scrollIntoView({ block: "nearest" });
+    }}>
+      <SidebarIcon name="tasks" />Show task list
+    </ActionButton>
+    <Sheet ref={dialogRef} aria-labelledby="task-list-heading">
+      <form method="dialog">
+        <h2 id="task-list-heading">Task list</h2>
+        <ActionButton>Back to timeline</ActionButton>
+      </form>
+      <ul>
+        {tasks.map(task => (
+          <li key={task.id} ref={selected === task.id ? currentRef : undefined}
+            aria-current={selected === task.id || undefined}>
+            <strong>{task.name}</strong>
+            <span>{timelineRange(task.start, task.end)}</span>
+          </li>
+        ))}
+      </ul>
+    </Sheet>
+  </>;
+}
+
 interface Props {
   lists: ListInterface[];
 }
 
 const GanttChart: React.FC<Props> = ({ lists }) => {
   const [scale, setScale] = useState(modes[1]);
-  const [isHeader, setIsHeader] = useState(() => window.innerWidth > 808);
+  const now = new Date(useCurrentTime());
+  // 套件只能標記本地「現在」。與 UTC 不同日或不同半天時，避免標錯格。
+  const samePeriod = now.getDate() === now.getUTCDate() &&
+    (scale.value !== ViewMode.HalfDay || (now.getHours() < 12) === (now.getUTCHours() < 12));
+  const chartRef = useRef<HTMLDivElement>(null);
+  const [compact, setCompact] = useState(true);
+  const [showTasks, setShowTasks] = useState(true);
+  const [selected, setSelected] = useState<string>();
+
+  useLayoutEffect(() => {
+    const chart = chartRef.current;
+    if (!chart || scale.value !== ViewMode.HalfDay) return;
+    // 套件固定以「Wed, 30 September」組合半天刻度，且在資料變動後重建 SVG。
+    // 只調整該層的文字，保留原始格線、標籤座標和鍵盤導覽。
+    const formatTicks = () => {
+      for (const label of chart.querySelectorAll(".calendarTop text")) {
+        const text = label.firstChild;
+        const parts = text?.nodeValue?.match(/^([A-Za-z]+), (\d{1,2}) ([A-Za-z]+)$/);
+        if (text && parts) text.nodeValue = `${parts[1]}, ${parts[3].slice(0, 3)} ${parts[2]}`;
+      }
+    };
+    formatTicks();
+    const observer = new MutationObserver(formatTicks);
+    observer.observe(chart, { childList: true, subtree: true });
+    return () => observer.disconnect();
+  }, [scale.value]);
+
+  useLayoutEffect(() => {
+    const element = chartRef.current;
+    if (!element) return;
+    const observer = new ResizeObserver(([entry]) => {
+      setCompact(entry.contentRect.width < sideBySideWidth);
+    });
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, []);
 
   const tasks = useMemo(() => {
     const newTasks: Task[] = [];
     lists.forEach((list) => {
       list.cards.forEach((card) => {
-        if (
-          card.time?.start &&
-          card.time?.deadline &&
-          card.time?.start < card.time?.deadline
-        ) {
-          const newStart = new Date(card.time?.start);
-          const newDeadline = new Date(card.time.deadline);
-
-          const newCard: Task = {
-            start: new Date(
-              newStart.getFullYear(),
-              newStart.getMonth(),
-              newStart.getDate()
-            ),
-            end: new Date(
-              newDeadline.getFullYear(),
-              newDeadline.getMonth(),
-              newDeadline.getDate()
-            ),
+        const { start, deadline } = card.time ?? {};
+        if (isScheduleDate(start) && isScheduleDate(deadline) && start < deadline) {
+          const newCard: Task & { durationMs: number } = {
+            start: timelineDay(start),
+            end: timelineDay(deadline),
+            durationMs: deadline - start,
             name: card.title,
             id: card.id,
             type: "task",
@@ -191,6 +331,12 @@ const GanttChart: React.FC<Props> = ({ lists }) => {
     });
   }, [lists]);
 
+  const range = useMemo(() => {
+    if (!tasks.length) return "";
+    const end = tasks.reduce((last, task) => task.end > last ? task.end : last, tasks[0].end);
+    return localDate.formatRange(tasks[0].start, end);
+  }, [tasks]);
+
   const renderDisplayChart = () => {
     if (tasks.length === 0) {
       return (
@@ -208,8 +354,11 @@ const GanttChart: React.FC<Props> = ({ lists }) => {
         TooltipContent={TaskTooltip}
         rowHeight={40}
         fontSize="13px"
+        locale="en-GB"
+        todayColor={samePeriod ? undefined : "transparent"}
         viewMode={scale.value}
-        listCellWidth={isHeader ? "155px" : ""}
+        listCellWidth={!compact && showTasks ? `${taskCellWidth}px` : ""}
+        onSelect={(task, active) => setSelected(active ? task.id : undefined)}
         columnWidth={scale.width}
       />
     );
@@ -233,13 +382,24 @@ const GanttChart: React.FC<Props> = ({ lists }) => {
               </label>
             ))}
           </Scale>
-          <label>
-            <Checkbox checked={isHeader} onChange={event => setIsHeader(event.target.checked)} />
-            Show Header
-          </label>
+          {tasks.length > 0 && (compact ? (
+            <CompactTasks tasks={tasks} selected={selected} />
+          ) : (
+            <label>
+              <Checkbox checked={showTasks} onChange={event => setShowTasks(event.target.checked)} />
+              Show task list
+            </label>
+          ))}
+          {range && <small><span>{range} </span>UTC</small>}
         </ChartDashboardWrapper>
       </Wrapper>
-      <ChartWrapper>{renderDisplayChart()}</ChartWrapper>
+      <ChartWrapper ref={chartRef} data-scale={scale.value} role="region" aria-label="Gantt timeline"
+        onKeyDownCapture={event => {
+          // 套件會攔截所有按鍵，讓 Tab 保留瀏覽器原有的焦點導覽。
+          if (event.key === "Tab") event.stopPropagation();
+        }}>
+        {renderDisplayChart()}
+      </ChartWrapper>
     </Container>
   );
 };

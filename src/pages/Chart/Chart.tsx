@@ -1,5 +1,7 @@
 import { lazy, Suspense, useEffect, useMemo, useState } from "react";
-import { useLoaderData, useParams } from "react-router";
+import { createPortal } from "react-dom";
+import { Link, useLoaderData, useOutletContext, useParams } from "react-router";
+import { SidebarIcon } from "../../components/layout/sidebar/SidebarIcon";
 import { db } from "../../firebase";
 import {
   doc,
@@ -49,8 +51,33 @@ const SubNavbar = styled.div<{ isShowSidebar: boolean }>`
   background-color: var(--surface);
   z-index: 9;
 
-  @media (max-width: 808px) {
-    width: 100%;
+`;
+
+const Location = styled.div`
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  a {
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    border-radius: var(--control-radius);
+    color: var(--accent);
+    background: var(--tint);
+    &:hover { background: var(--line); }
+  }
+  > div { min-width: 0; }
+  h1 { margin: 0; font-size: clamp(14px, 4vw, 18px); line-height: 1.35; letter-spacing: -.02em; }
+  span {
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: var(--muted);
+    font-size: var(--text-small);
+    margin-top: 2px;
   }
 `;
 
@@ -74,6 +101,7 @@ const ErrorText = styled.div`
 const Chart = () => {
   const [isShowSidebar, setIsShowSidebar] = useState<boolean>(true);
   const { workspaceID, projectID, chartType } = useParams();
+  const mobileHeader = useOutletContext<HTMLDivElement | null>();
   const response = useLoaderData() as WorkspaceInterface | null;
   const { currentUser } = useAuth();
   const userID = currentUser?.uid;
@@ -128,7 +156,8 @@ const Chart = () => {
         <ProgressChart
           lists={project.lists}
           tags={project.tags || []}
-          members={currentRoster?.profiles ?? []}
+          members={currentRoster?.profiles}
+          memberError={currentRoster?.error}
         />
       );
     }
@@ -148,14 +177,24 @@ const Chart = () => {
           setIsShowSidebar={setIsShowSidebar}
         />
         <ChartArea isShowSidebar={isShowSidebar}>
-          <SubNavbar isShowSidebar={isShowSidebar}>
-            <ProjectTitle>
-              {project?.title}
-            </ProjectTitle>
-          </SubNavbar>
+          {mobileHeader ? createPortal(
+            <Location>
+              <Link to="../.." relative="path" aria-label="Back to Board" title="Back to Board">
+                <SidebarIcon name="back" />
+              </Link>
+              <div>
+                <h1>{chartType === "progress" ? "Progress Chart" : chartType === "gantt" ? "Gantt Chart" : "Charts"}</h1>
+                {project && <span title={project.title}>{project.title}</span>}
+              </div>
+            </Location>, mobileHeader
+          ) : (
+            <SubNavbar isShowSidebar={isShowSidebar}>
+              <ProjectTitle>{project?.title}</ProjectTitle>
+            </SubNavbar>
+          )}
           {currentRoster?.error && <ErrorText role="alert">Member names could not be loaded. Please reload to retry.</ErrorText>}
           {renderDisplayChart()}
-          {(!response || (currentBoard && !project && !currentBoard.denied)) && <ErrorText>Project is not exist.</ErrorText>}
+          {(!response || (currentBoard && !project && !currentBoard.denied)) && <ErrorText>Board not found.</ErrorText>}
           {response && (!canAccess || currentBoard?.denied) && (
             <ErrorText>
               You do not have permission to enter this workspace.

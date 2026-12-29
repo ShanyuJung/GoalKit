@@ -1,7 +1,9 @@
 import BoardActions from "./components/BoardActions";
+import ListNavigation from "./components/ListNavigation";
 import { rememberVisit } from "../../utils/recentVisits";
 import BoardProgress from "./components/BoardProgress";
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, type Dispatch, type SetStateAction } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type Dispatch, type SetStateAction } from "react";
+import { filterCards } from "./filterCards";
 import {
   useNavigate,
   useParams,
@@ -169,7 +171,8 @@ const ProjectBoard = ({ currentUser, response, isShowSidebar, setIsShowSidebar }
   const [isLoading, setIsLoading] = useState<boolean>(false);
   const [activeDragID, setActiveDragID] = useState<string>();
   const boardRootRef = useRef<HTMLDivElement>(null);
-  const keyboardDropRef = useRef<{ id: string; destination: string }>();
+  const scrollerRef = useRef<HTMLDivElement>(null);
+  const dropFocusRef = useRef<{ id: string; destination: string }>();
   const isDragInProgress = useCallback(() => Boolean(activeDragRef.current), []);
   const navigate = useNavigate();
   const { workspaceID, projectID, cardID } = useParams();
@@ -183,7 +186,7 @@ const ProjectBoard = ({ currentUser, response, isShowSidebar, setIsShowSidebar }
     } catch (error) {
       const message = error instanceof Error && !("code" in error)
         ? error.message : "The upgrade was not saved. Check your access or the existing card fields.";
-      await showAlert("Could not upgrade project cards", message, "warning");
+      await showAlert("Could not upgrade board cards", message, "warning");
     } finally {
       setUpgrading(false);
     }
@@ -202,7 +205,8 @@ const ProjectBoard = ({ currentUser, response, isShowSidebar, setIsShowSidebar }
   const members = canAccess && roster?.workspace === response ? roster.profiles : [];
   const [keyword, setKeyword] = useState<string>("");
   const [priority, setPriority] = useState<CardPriority | "all">("all");
-  const isFiltered = Boolean(keyword.trim()) || priority !== "all";
+  const results = useMemo(() => filterCards(lists, keyword, priority), [lists, keyword, priority]);
+  const boardReady = isExist && isPermission && project?.id === projectID;
 
   const saveBoardAction = async (action: BoardAction) => {
     if (!projectID) return false;
@@ -220,7 +224,7 @@ const ProjectBoard = ({ currentUser, response, isShowSidebar, setIsShowSidebar }
     if (!projectID || !currentUser || isLoading || activeDragRef.current) return;
     const finish = startBoardDrag(projectID, result.draggableId, result.type, currentUser.displayName);
     if (finish) {
-      keyboardDropRef.current = undefined;
+      dropFocusRef.current = undefined;
       activeDragRef.current = { id: result.draggableId, visible: lists, finish };
       setActiveDragID(result.draggableId);
     }
@@ -240,10 +244,10 @@ const ProjectBoard = ({ currentUser, response, isShowSidebar, setIsShowSidebar }
     drag.ending = true;
     const move = prepareBoardDrag(drag.visible, result);
     const before = latestListsRef.current;
+    if (result.mode === "SNAP" || window.matchMedia("(max-width: 808px)").matches) {
+      dropFocusRef.current = { id: drag.id, destination: (result.destination ?? result.source).droppableId };
+    }
     if (move) {
-      if (result.mode === "SNAP" && result.destination) {
-        keyboardDropRef.current = { id: drag.id, destination: result.destination.droppableId };
-      }
       const optimisticLists = move(before);
       if (optimisticLists) setLists(optimisticLists);
       setIsLoading(true);
@@ -256,7 +260,7 @@ const ProjectBoard = ({ currentUser, response, isShowSidebar, setIsShowSidebar }
       }
     } catch (error) {
       if (activeDragRef.current !== drag) return;
-      keyboardDropRef.current = undefined;
+      dropFocusRef.current = undefined;
       const title = move ? "Could not save the move" : "Could not clear the drag indicator";
       const message = firestoreErrorMessage(error, "The board may have changed. Please try again.");
       showAlert({
@@ -299,21 +303,25 @@ const ProjectBoard = ({ currentUser, response, isShowSidebar, setIsShowSidebar }
   };
 
   useLayoutEffect(() => {
-    const dropped = keyboardDropRef.current;
+    const dropped = dropFocusRef.current;
     if (!dropped) return;
 
     // Moving between lists can replace the handle after the library restores focus.
     const request = requestAnimationFrame(() => {
       const movedHandle = findHandle(dropped.id, dropped.destination);
+      // Firestore 的拖曳標記可能晚於排序更新才清除，等控制項重新啟用再結束焦點還原。
       if (!movedHandle) return;
+      if (!activeDragID) dropFocusRef.current = undefined;
       const activeElement = document.activeElement;
       if (!activeElement || activeElement === document.body || activeElement === document.documentElement) {
         movedHandle.focus({ preventScroll: true });
       }
-      if (!activeDragID) keyboardDropRef.current = undefined;
+      if (!activeDragID && document.activeElement === movedHandle && window.matchMedia("(max-width: 808px)").matches) {
+        movedHandle.scrollIntoView({ block: "nearest", inline: "center" });
+      }
     });
     return () => cancelAnimationFrame(request);
-  }, [lists, activeDragID, findHandle]);
+  }, [lists, activeDragID, findHandle, project?.draggingLists, project?.draggingCards]);
 
   useEffect(() => {
     if (!response || !canAccess) return;
@@ -348,7 +356,7 @@ const ProjectBoard = ({ currentUser, response, isShowSidebar, setIsShowSidebar }
       setProject(undefined);
       latestListsRef.current = [];
       stopActiveDrag();
-      keyboardDropRef.current = undefined;
+      dropFocusRef.current = undefined;
       setActiveDragID(undefined);
       setLists([]);
     });
@@ -369,7 +377,7 @@ const ProjectBoard = ({ currentUser, response, isShowSidebar, setIsShowSidebar }
       >
         {(provided) => (
           <Wrapper {...provided.droppableProps} ref={provided.innerRef}>
-            <ListWrapper>
+            <ListWrapper ref={scrollerRef}>
               {lists.length > 0 &&
                 lists.map((list, index) => {
                   return (
@@ -379,7 +387,7 @@ const ProjectBoard = ({ currentUser, response, isShowSidebar, setIsShowSidebar }
                       index={index}
                       isDragDisabled={activeDragID !== list.id && (
                         isLoading ||
-                        isFiltered ||
+                        results.active ||
                         project?.draggingLists?.some(
                           (draggingList) => draggingList.listID === list.id
                         ) ||
@@ -390,6 +398,7 @@ const ProjectBoard = ({ currentUser, response, isShowSidebar, setIsShowSidebar }
                         <div
                           ref={provided.innerRef}
                           {...provided.draggableProps}
+                          data-list-id={list.id}
                           data-is-dragging={
                             snapshot.isDragging && !snapshot.isDropAnimating
                           }
@@ -408,11 +417,10 @@ const ProjectBoard = ({ currentUser, response, isShowSidebar, setIsShowSidebar }
                             deleteList={deleteListHandler}
                             lists={lists}
                             moveAllCardsHandler={moveAllCardsHandler}
-                            isFilter={isFiltered}
+                            isFilter={results.active}
                             isSaving={isLoading}
                             activeDragID={activeDragID}
-                            keyword={keyword}
-                            priority={priority}
+                            displayCards={results.byList[index]}
                             threads={comments.threads}
                           />
                         </div>
@@ -465,13 +473,18 @@ const ProjectBoard = ({ currentUser, response, isShowSidebar, setIsShowSidebar }
               <TitleWrapper>
                 {isPermission && project?.id === projectID && project?.title}
               </TitleWrapper>
-              {isPermission && project?.id === projectID && <BoardProgress lists={lists} cardOpen={cardID !== undefined} />}
+              {boardReady && <BoardProgress lists={lists} cardOpen={cardID !== undefined} filtered={results.active} />}
             </Overview>
             <SubNavbar>
-              <CardFilter keyword={keyword} setKeyword={setKeyword} priority={priority} setPriority={setPriority} />
+              {isPermission && isExist === undefined && <span role="status">Loading board…</span>}
+              {boardReady && <CardFilter keyword={keyword} setKeyword={setKeyword} priority={priority}
+                setPriority={setPriority} results={results} />}
               <WorkspaceMembers members={isPermission ? members : []} />
               {isPermission && project && !project.cardIds && response?.owner === currentUser?.uid && (
                 <BoardActions upgrading={upgrading} onUpgrade={upgradeCards} />
+              )}
+              {boardReady && lists.length > 1 && (
+                <ListNavigation lists={lists} scrollerRef={scrollerRef} dragging={!!activeDragID} />
               )}
             </SubNavbar>
             <DragInProgressContext.Provider value={isDragInProgress}>
@@ -481,9 +494,9 @@ const ProjectBoard = ({ currentUser, response, isShowSidebar, setIsShowSidebar }
                 onDragEnd={onDragEndHandler}
                 onDragStart={onDragStartHandler}
               >
-                {isExist && isPermission && project?.id === projectID && renderProjectBoard()}
+                {boardReady && renderProjectBoard()}
                 {isExist === false && (
-                  <ErrorText>Project is not exist.</ErrorText>
+                  <ErrorText>Board not found.</ErrorText>
                 )}
                 {boardError && boardError.projectID === projectID && <ErrorText role="alert">{boardError.text}</ErrorText>}
                 {isExist && !isPermission && boardError?.projectID !== projectID && (

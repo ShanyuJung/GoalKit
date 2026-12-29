@@ -56,7 +56,7 @@ test("未排程卡片可以從標題列完成，切換編輯區不會寫入", as
   const button = (name: string) => screen.getByRole("button", { name });
   fireEvent.click(button("Card actions"));
   expect(button("Delete Card")).toBeVisible();
-  fireEvent.click(button("Add Todo List"));
+  fireEvent.click(button("Add task"));
   expect(screen.getByLabelText("Item name")).toBeVisible();
   fireEvent.click(button("Edit Date"));
   expect(screen.getByLabelText("Start from (UTC)")).toBeVisible();

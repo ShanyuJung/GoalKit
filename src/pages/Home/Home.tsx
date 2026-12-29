@@ -83,6 +83,13 @@ const Hero = styled.section`
     p { margin: 12px auto 16px; line-height: 1.45; }
     a { padding-block: 12px; }
   }
+  @media (max-width: 556px) and (max-height: 680px) {
+    padding-block: 16px;
+    gap: 16px;
+    h1 { font-size: 32px; }
+    p { margin: 8px auto 12px; line-height: 1.4; }
+    a { padding-block: 12px; }
+  }
 `;
 
 const Guide = styled.section`
@@ -175,7 +182,7 @@ export default function Home() {
       <Hero>
         <div>
           <h1><span>Assign tasks.</span><span>See progress.</span></h1>
-          <p>Plan projects, assign tasks and track deadlines on one shared board. Try it with a website launch.</p>
+          <p>Plan work, assign tasks and track deadlines on one shared board.</p>
           <Link to={currentUser ? "/dashboard" : "/login"}>
             {currentUser ? "Back to Dashboard" : "Get Started"}<span aria-hidden="true"> →</span>
           </Link>

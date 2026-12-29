@@ -28,13 +28,13 @@ const DrawerToggle = styled.button`
   display: none;
   @media (max-width: 808px) {
     position: fixed;
-    top: 15px;
-    left: 20px;
+    top: 13px;
+    left: 8px;
     z-index: 30;
     display: grid;
     place-items: center;
-    width: 40px;
-    height: 40px;
+    width: 44px;
+    height: 44px;
     border: none;
     border-radius: var(--control-radius);
     background: var(--accent);

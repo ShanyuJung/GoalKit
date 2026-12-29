@@ -10,6 +10,27 @@ vi.mock("../../cardComments", () => ({
 const props = { projectID: "board", cardID: "task", userID: "alex", members: [] };
 const comments = { threads: new Map(), error: undefined, retry: vi.fn() };
 
+test("手機閱讀留言不搶焦點，撰寫時聚焦，收合後可繼續原草稿", () => {
+  render(<Comments {...props} comments={comments} compact />);
+  const toggle = screen.getByRole("button", { name: /Comments 0/ });
+  expect(toggle).toHaveAttribute("aria-expanded", "false");
+  expect(screen.queryByRole("textbox")).not.toBeInTheDocument();
+  toggle.focus();
+  fireEvent.click(toggle);
+  expect(toggle).toHaveFocus();
+  fireEvent.click(toggle);
+  fireEvent.click(screen.getByRole("button", { name: "Write" }));
+  const box = screen.getByRole("textbox");
+  expect(box).toHaveFocus();
+  fireEvent.change(box, { target: { value: "Review" } });
+  fireEvent.keyDown(box, { key: "Escape" });
+  expect(toggle).toHaveFocus();
+  expect(box).not.toBeVisible();
+  fireEvent.click(screen.getByRole("button", { name: "Resume draft" }));
+  expect(box).toHaveFocus();
+  expect(box).toHaveValue("Review");
+});
+
 test("留言送出失敗後保留內容，重試成功才清除", async () => {
   vi.mocked(changeComment).mockRejectedValueOnce({ code: "unavailable" }).mockResolvedValueOnce();
   render(<Comments {...props} comments={comments} />);

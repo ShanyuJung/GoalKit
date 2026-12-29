@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router";
 import { CardIcon, IconButton } from "../../../components/CardIcon";
 import { useOnClickOutside } from "../../../utils/hooks";
@@ -10,8 +10,7 @@ import { showAlert } from "../../../utils/showAlert";
 import { Droppable, Draggable, type DraggableProvidedDragHandleProps } from "react-beautiful-dnd";
 import trashIcon from "../../../assets/trash-svgrepo-com.svg?react";
 import moveIcon from "../../../assets/move-arrows-svgrepo-com.svg?react";
-import { CardInterface, CardPriority, ListInterface, MemberInterface } from "../../../types";
-import { isCardPriority } from "../cardFields";
+import { CardInterface, ListInterface, MemberInterface } from "../../../types";
 import type { BoardComments } from "../useBoardComments";
 
 const Container = styled.div`
@@ -252,8 +251,7 @@ interface Props {
   isFilter: boolean;
   isSaving: boolean;
   activeDragID?: string;
-  keyword: string;
-  priority: CardPriority | "all";
+  displayCards: CardInterface[];
   threads: BoardComments["threads"];
 }
 
@@ -273,8 +271,7 @@ const List = ({
   isFilter,
   isSaving,
   activeDragID,
-  keyword,
-  priority,
+  displayCards,
   threads,
 }: Props) => {
   const [isShowModal, setIsShowModal] = useState<boolean>(false);
@@ -284,19 +281,6 @@ const List = ({
   const actionsRef = useRef<HTMLButtonElement>(null);
   const dragging = draggingLists?.find(list => list.listID === id);
   const ref = useRef(null);
-
-  const displayCards = useMemo(() => {
-    if (!isFilter) return cards;
-    try {
-      const pattern = new RegExp(keyword.trim() ? keyword.toLowerCase() : "");
-      return cards.filter(card => {
-        const level = isCardPriority(card.priority) ? card.priority : "none";
-        return (priority === "all" || level === priority) && pattern.test(card.title.toLowerCase());
-      });
-    } catch {
-      return [];
-    }
-  }, [cards, isFilter, keyword, priority]);
 
   const checkDeleteListHandler = () => {
     showAlert({

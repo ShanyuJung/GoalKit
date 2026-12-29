@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { readMyTasks } from "../readMyTasks";
 import MyTasks from "./MyTasks";
@@ -19,6 +19,80 @@ function apply() {
 }
 
 beforeEach(() => { read.mockReset(); });
+
+const shared = { ...room, id: "guest", title: "設計小組", owner: "casey",
+  projects: [{ id: "web", title: "Website" }, { id: "extra", title: "Illustrations" }] };
+
+function search(value: string) {
+  fireEvent.change(screen.getByRole("searchbox"), { target: { value } });
+}
+
+test("分組搜尋和只看已選都保留跨組選取，套用時只讀取已選看板", async () => {
+  read.mockResolvedValue([]);
+  render(view([room, shared]));
+  const studio = within(screen.getByRole("group", { name: "Studio" }));
+  fireEvent.click(studio.getByRole("checkbox", { name: "Website" }));
+  search(" 設計 ");
+  expect(screen.getAllByRole("checkbox")).toHaveLength(2);
+  fireEvent.click(screen.getByRole("checkbox", { name: "Website" }));
+  search("  WeB  ");
+  expect(screen.getByText("2 selected · 2 shown")).toBeVisible();
+  expect(screen.getAllByRole("checkbox", { checked: true })).toHaveLength(2);
+  search("  ");
+  expect(screen.getAllByRole("checkbox")).toHaveLength(4);
+  fireEvent.click(screen.getByRole("radio", { name: "Selected 2" }));
+  expect(screen.getAllByRole("checkbox")).toHaveLength(2);
+  search(".*");
+  expect(screen.getByText(/No matching boards/)).toBeVisible();
+  expect(screen.getByText("2 selected · 0 shown")).toBeVisible();
+  search("studio");
+  expect(screen.getByText("2 selected · 1 shown")).toBeVisible();
+  expect(read).not.toHaveBeenCalled();
+  apply();
+  expect(await screen.findByText("2 of 2 boards loaded")).toBeVisible();
+  expect(read.mock.calls.map(([board]) => board.path)).toEqual([
+    "/workspace/space/project/one", "/workspace/guest/project/web",
+  ]);
+});
+
+test("取消編輯不套用新範圍或讀取任務，重新編輯沿用上次已套用的清單", async () => {
+  read.mockResolvedValue([task]);
+  render(view([room, shared]));
+  fireEvent.click(screen.getByRole("checkbox", { name: "Mobile" }));
+  apply();
+  expect(await screen.findByText("Draft")).toBeVisible();
+  fireEvent.click(screen.getByRole("button", { name: "Edit boards" }));
+  fireEvent.click(screen.getByRole("checkbox", { name: "Mobile" }));
+  search("Illustrations");
+  fireEvent.click(screen.getByRole("checkbox"));
+  fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+  expect(screen.getByText("Draft")).toBeVisible();
+  expect(screen.getByRole("heading", { name: "My tasks" })).toHaveFocus();
+  fireEvent.click(screen.getByRole("button", { name: "Edit boards" }));
+  expect(screen.getByRole("searchbox")).toHaveValue("");
+  expect(screen.getByRole("checkbox", { name: "Mobile" })).toBeChecked();
+  expect(screen.getByRole("checkbox", { name: "Illustrations" })).not.toBeChecked();
+  expect(read).toHaveBeenCalledOnce();
+});
+
+test("等待驗證時隱藏選取，撤權再加入也不恢復已移除的勾選", async () => {
+  read.mockResolvedValue([]);
+  const { rerender } = render(view([room, shared]));
+  fireEvent.click(screen.getByRole("checkbox", { name: "Illustrations" }));
+  fireEvent.click(screen.getByRole("checkbox", { name: "Mobile" }));
+  fireEvent.click(screen.getByRole("radio", { name: "Selected 2" }));
+  rerender(<MemoryRouter><MyTasks uid="alex" /></MemoryRouter>);
+  expect(screen.queryByRole("checkbox")).not.toBeInTheDocument();
+  expect(screen.queryByText("設計小組")).not.toBeInTheDocument();
+  rerender(view([room]));
+  expect(screen.getByRole("radio", { name: "Selected 1" })).toBeChecked();
+  rerender(view([room, shared]));
+  expect(screen.queryByText("Illustrations")).not.toBeInTheDocument();
+  expect(read).not.toHaveBeenCalled();
+  apply();
+  expect(await screen.findByText("1 of 1 board loaded")).toBeVisible();
+  expect(read).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ id: "two" }), "alex");
+});
 
 test("勾選後才載入，部分讀取失敗只重試失敗的看板，空結果與錯誤分開", async () => {
   read.mockResolvedValueOnce([task]).mockRejectedValueOnce({ code: "unavailable" }).mockResolvedValueOnce([]);
