@@ -1,7 +1,7 @@
 import { doc, runTransaction } from "firebase/firestore";
 import { db } from "../../firebase";
 import { applyBoardAction, type BoardAction } from "./boardActions";
-import { readBoard, writeBoard } from "./projectCards";
+import { readBoard, updateBoardLayout, writeBoard } from "./projectCards";
 
 export const updateProjectLists = (
   projectID: string,
@@ -9,6 +9,9 @@ export const updateProjectLists = (
 ) => {
   const projectRef = doc(db, "projects", projectID);
   return runTransaction(db, async transaction => {
+    if (action.type === "addList" && !action.list.cards.length) {
+      return updateBoardLayout(transaction, projectRef, lists => applyBoardAction(lists, action));
+    }
     const current = await readBoard(transaction, projectRef);
     const { lists, cardIds } = current.project;
     const next = applyBoardAction(lists, action);

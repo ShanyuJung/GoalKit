@@ -16,7 +16,7 @@ vi.mock("firebase/firestore", async importOriginal => {
   return {
     ...sdk,
     updateDoc(...args) {
-      if ("draggingCards" in args[1]) metrics.markers++;
+      if ("draggingCards" in args[1] || "draggingLists" in args[1]) metrics.markers++;
       return sdk.updateDoc(...args);
     },
     runTransaction(db, action, options) {
@@ -101,7 +101,12 @@ test.each([10, 100, 399, 400])("independent cards: %i", async size => {
     editBoardCard(tx, ref, "c0", card => ({ ...card, title: "Edited" }))), 2, 1);
   await measure("list", () => updateProjectLists(id, {
     type: "addList", list: { id: "d", title: "D", cards: [] },
-  }), reads, 1);
+  }), 1, 1);
+  const reorder = prepareBoardDrag(lists, {
+    type: "BOARD", draggableId: "b", source: { droppableId: "board", index: 1 },
+    destination: { droppableId: "board", index: 0 },
+  });
+  await measure("reorder", () => startBoardDrag(id, "b", "BOARD", "Owner")(reorder), 1, 1, 1);
 
   let visible = lists;
   for (const [from, sourceIndex, to, index, writes] of [
@@ -128,11 +133,12 @@ test.each([10, 100, 399, 400])("independent cards: %i", async size => {
   const other = doc(clients.member, "projects", id);
   const { project } = await runTransaction(clients.member, tx => readBoard(tx, other));
   expect(project.lists).toEqual([
-    { ...lists[0], cards: lists[0].cards.slice(1) }, lists[1],
+    lists[1], { ...lists[0], cards: lists[0].cards.slice(1) },
     { ...lists[2], cards: [{ id: "c0", title: "Edited" }] },
     { id: "d", title: "D", cards: [] },
   ]);
   expect(project.draggingCards).toEqual([]);
+  expect(project.draggingLists).toEqual([]);
 });
 
 test("a concurrent member edit forces a retry without losing the edit", async () => {

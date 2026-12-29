@@ -82,6 +82,22 @@ export const observeBoard = (
   };
 };
 
+// Only list creation and list reordering may use this path. Independent card
+// documents are not loaded, so never pass these empty lists to writeBoard.
+export async function updateBoardLayout(
+  transaction: Transaction, ref: BoardRef,
+  change: (lists: ListInterface[]) => ListInterface[] | null,
+  fields: DocumentData = {},
+) {
+  const stored = (await transaction.get(ref)).data() as StoredProject | undefined;
+  if (!stored) throw new Error("The board no longer exists.");
+  const { lists } = restoreBoard(stored, new Map());
+  const next = change(lists);
+  if (!next) throw new Error("The list changed while dragging.");
+  const layout = stored.cardIds ? { boardLists: encodeLists(next) } : { lists: next };
+  transaction.update(ref, { ...fields, ...layout });
+}
+
 export async function readBoard(transaction: Transaction, ref: BoardRef) {
   const snapshot = await transaction.get(ref);
   const project = snapshot.data() as StoredProject | undefined;
