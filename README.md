@@ -277,7 +277,7 @@ npm audit --omit=dev
 
 `npm audit` 檢查根目錄鎖定檔的全部相依套件，`npm audit --omit=dev` 檢查正式相依套件。更新 ESLint 與相關外掛後，這兩項掃描當下均為 0 項通報。另有獨立鎖定檔的子目錄須各自執行掃描。
 
-Firestore 規則測試需要 Java 21；測試使用 `demo-goalkit-security` 與 `127.0.0.1:8088`，不需要正式專案帳密：
+Firestore 規則測試使用 Java 21、Firebase CLI 15.40.0、Firebase SDK 13.5.1 和 `@firebase/rules-unit-testing` 6.0.0。CLI 15 會提示未來的 Java 版本需求，升級 CLI 16 前需先準備 Java 25。測試使用 `demo-goalkit-security` 與 `127.0.0.1:8088`，不需要正式專案帳密。首次執行會下載模擬器。
 
 ```sh
 cd tests/security
