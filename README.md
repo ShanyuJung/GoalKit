@@ -194,7 +194,7 @@ Vite 依頁面延後載入登入、工作區、看板及圖表。開啟甘特圖
 
 彈窗使用 SweetAlert2 11。應用程式透過 `showAlert` 將標題與內文當成純文字顯示，並以確認結果決定是否執行刪除或登出。
 
-Firebase Web SDK 更新到 13.5.0，新增 Node.js 24.12 的最低版本要求。Authentication、Firestore 的用法、Web 環境變數和本機模擬器連線方式維持相同。
+Firebase Web SDK 使用 13.5.1，專案要求 Node.js 24.12 以上的 24.x。Authentication、Firestore 的用法、Web 環境變數和本機模擬器連線方式維持相同。
 
 進度圖表使用 Recharts 3.11.3，卡片等紀錄仍使用 UUID v4，由 `uuid` 11.1.1 產生。雙帳號瀏覽器驗收也會檢查新增卡片、圖表載入及滑鼠移到任務分布圖時顯示的分類與數量。
 
