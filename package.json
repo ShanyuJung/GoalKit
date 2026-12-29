@@ -31,6 +31,7 @@
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
     "test": "vitest run",
+    "test:transactions": "node tests/security/node_modules/firebase-tools/lib/bin/firebase.js emulators:exec --only firestore --project demo-goalkit-security \"node tests/runEmulatorTest.cjs node_modules/vitest/vitest.mjs run --config tests/transactions/vitest.config.mjs\"",
     "test:watch": "vitest"
   },
   "devDependencies": {
