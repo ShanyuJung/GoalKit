@@ -1,3 +1,4 @@
+import { memo } from "react";
 import styled from "styled-components";
 import { CardIcon } from "../../../components/CardIcon";
 import { CardInterface, MemberInterface } from "../../../types";
@@ -229,4 +230,4 @@ const Card: React.FC<Props> = ({ cardInfo, tags, members, draggingCards, comment
   );
 };
 
-export default Card;
+export default memo(Card);

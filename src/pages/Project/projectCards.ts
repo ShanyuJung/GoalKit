@@ -35,9 +35,11 @@ const unpackCard = ({ todo, listId, position, ...card }: StoredCard): CardInterf
   }) }),
 });
 
+type ListCache = Map<string, { input: StoredCard[]; list: ListInterface }>;
+
 const restoreBoard = (
   project: StoredProject, cards: Map<string, StoredCard>,
-  previous?: ProjectInterface, unpack = unpackCard,
+  cache?: ListCache, unpack = unpackCard,
 ): ProjectInterface => {
   if (!project.cardIds) return project;
 
@@ -50,16 +52,23 @@ const restoreBoard = (
     byList.set(card.listId, inList);
   }
 
-  const previousLists = new Map(previous?.lists.map(list => [list.id, list]));
+  const previousLists = cache && new Map(cache);
+  cache?.clear();
   const lists = (project.boardLists ?? []).map(entry => {
     const separator = entry.indexOf(":");
     const id = entry.slice(0, separator);
     const title = decodeTitle(entry.slice(separator + 1));
     const items = byList.get(id) ?? [];
-    const old = previousLists.get(id);
-    if (old?.title === title && old.cards.length === items.length &&
-        items.every(card => old.cards[card.position] === unpack(card))) return old;
-    return { id, title, cards: items.sort((a, b) => a.position - b.position).map(unpack) };
+    // Compare index order before sorting. Positions can repeat or have gaps.
+    const old = previousLists?.get(id);
+    if (old?.list.title === title && old.input.length === items.length &&
+        items.every((card, index) => old.input[index] === card)) {
+      cache?.set(id, old);
+      return old.list;
+    }
+    const list = { id, title, cards: [...items].sort((a, b) => a.position - b.position).map(unpack) };
+    cache?.set(id, { input: items, list });
+    return list;
   });
   return { ...project, lists };
 };
@@ -78,7 +87,7 @@ export const observeBoard = (
     stopBoard();
     onError(error);
   };
-  let previous: ProjectInterface | undefined;
+  const cache: ListCache = new Map();
   const decoded = new WeakMap<StoredCard, CardInterface>();
   const unpack = (card: StoredCard) => {
     const item = decoded.get(card) ?? unpackCard(card);
@@ -87,8 +96,7 @@ export const observeBoard = (
   };
   const publish = () => {
     if (!project || !cards) return;
-    previous = restoreBoard(project, cards, previous, unpack);
-    onBoard(previous);
+    onBoard(restoreBoard(project, cards, cache, unpack));
   };
   const stopBoard = onSnapshot(ref, snapshot => {
     if (!active) return;
@@ -97,7 +105,7 @@ export const observeBoard = (
       stopCards?.();
       stopCards = undefined;
       cards = undefined;
-      previous = undefined;
+      cache.clear();
       onBoard(project);
       return;
     }

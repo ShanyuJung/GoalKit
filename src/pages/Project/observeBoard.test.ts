@@ -28,6 +28,15 @@ test("400 張卡片中編輯一張只重建該卡與所在清單，跨欄及刪�
   const moved = publish.mock.calls[2][0].lists;
   expect(moved[0].cards).toHaveLength(198);
   expect(moved[1].cards[200].id).toBe("0");
+  receive({ docChanges: () => [change("0", "b", 399, "modified"), change("399", "b", 399, "modified")] });
+  const tied = publish.mock.calls[3][0].lists;
+  expect(tied[1].cards.slice(-2).map((card: { id: string }) => card.id)).toEqual(["0", "399"]);
+  listen.mock.calls[0][1]({ data: () => ({ ...board, cardIds: [...cardIds.slice(1), "0"] }) });
+  const reordered = publish.mock.calls[4][0].lists;
+  expect(reordered[0]).toBe(tied[0]);
+  expect(reordered[1].cards[200].id).toBe("0");
+  receive({ docChanges: () => [change("2", "a", 2, "modified")] });
+  expect(publish.mock.calls[5][0].lists[1]).toBe(reordered[1]);
   unsubscribe();
   expect(stop).toHaveBeenCalledTimes(2);
 });
