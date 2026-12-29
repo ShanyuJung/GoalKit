@@ -1,8 +1,8 @@
 # GoalKit 下一階段 UI 待辦
 
-2026-12-22 檢視[正式站](https://goalkit-phi.vercel.app/)，版本 [`9de4b65`](https://github.com/ShanyuJung/GoalKit/commit/9de4b6573265f0ede23586ad87291562319fab4a)。**已完成 13 / 14 項本機驗收**，01 至 12 已合併至 `develop`。下一項為 P2－14 統一看板用語。[上一階段](roadmap.md)的驗收紀錄另存。
+2026-12-22 檢視[正式站](https://goalkit-phi.vercel.app/)，版本 [`9de4b65`](https://github.com/ShanyuJung/GoalKit/commit/9de4b6573265f0ede23586ad87291562319fab4a)。**已完成 14 / 14 項本機驗收**，01 至 13 已合併至 `develop`。第 14 項待發 PR。本階段尚未發布至 `main` 或在正式站複驗。[上一階段](roadmap.md)的驗收紀錄另存。
 
-建議第一個 PR 先改 Dashboard。工作區一多，建立與切換工作區的入口會被卡片推到好幾個畫面之外。接著處理容易被誤認為資料消失的看板篩選，以及日期難以辨讀的甘特圖。三款風格都保留，共用相同的資訊順序與操作位置。
+本階段從 Dashboard 的建立與切換入口開始，接著處理看板篩選、甘特圖、搜尋與手機導覽，最後統一看板用語。三款風格都保留，共用相同的資訊順序與操作位置。
 
 ## 檢視範圍
 
@@ -107,7 +107,11 @@
 
   **調整與驗收**　手機頂列顯示返回鍵、圖表名稱和截短的看板名。320 px 下可從進度圖或甘特圖直接回到原看板，風格與明暗整合到四格圖示。頭像、側欄、卡片關閉和新增待辦等按鈕的觸控範圍至少為 44 × 44 px。
 
-- [ ] **14　統一看板用語。** Dashboard 使用 projects，工作區有 Project Boards 和 Create New Project，My tasks 則是 Choose boards。建議同一物件統稱 Board，逐一核對建立、導覽、選取及空白提示，讓新使用者能循同一名稱找到剛建立的看板。保留既有網址與資料欄位。
+- [x] **14　統一看板用語**　[前後對照與本機驗收](board-terminology/README.md)
+
+  **現況**　Dashboard 使用 projects，工作區側欄使用 Project Boards，My tasks 則是 Choose boards。同一個看板在不同頁面有不同名稱。
+
+  **調整與驗收**　統一使用 Board／Boards，搜尋和最近瀏覽會標示類型與所屬工作區。新帳號建立看板後，能從搜尋與最近瀏覽找到原看板，並在 My tasks 選取。使用者自訂名稱、舊網址與資料欄位都保留。
 
 ## 實作順序與驗收紀錄
 
@@ -130,4 +134,5 @@
 | 2026-12-27　10 [進度圖表的空白狀態與計數說明](progress-counts/README.md)通過 | [#114](https://github.com/ShanyuJung/GoalKit/pull/114) 已合併至 `develop`（`3e49b2f`） | 尚未發布至 `main` |
 | 2026-12-27　11 [讓工作區與看板一眼可辨](workspace-boards/README.md)通過 | [#115](https://github.com/ShanyuJung/GoalKit/pull/115) 已合併至 `develop`（`5e09242`） | 尚未發布至 `main` |
 | 2026-12-27　12 [讓首頁範例更容易上手](home-demo/README.md)通過 | [#116](https://github.com/ShanyuJung/GoalKit/pull/116) 已合併至 `develop`（`3772d17`） | 尚未發布至 `main` |
-| 2026-12-29　13 [讓手機導覽說清楚目前位置](mobile-navigation/README.md)通過 | 本機分支 `codex/mobile-navigation`，尚未發 PR | 尚未發布至 `main` |
+| 2026-12-29　13 [讓手機導覽說清楚目前位置](mobile-navigation/README.md)通過 | [#117](https://github.com/ShanyuJung/GoalKit/pull/117) 已合併至 `develop`（`3ff77ec`） | 尚未發布至 `main` |
+| 2026-12-29　14 [統一看板用語](board-terminology/README.md)通過 | 本機分支 `codex/board-terminology`，尚未發 PR | 尚未發布至 `main` |
