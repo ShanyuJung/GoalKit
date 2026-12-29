@@ -150,6 +150,8 @@ Dashboard 用一個 Firestore 即時查詢取得自己擁有或受邀的工作�
 
 卡片排程可直接輸入 UTC 時間（`YYYY-MM-DD HH:mm`），或開啟日曆選日期。選好日期後，時間欄位會自動反白，方便接著輸入時、分。截止時間必須晚於開始時間。
 
+即時同步時，已升級看板會沿用未變動的卡片與清單，留言只重新排序有異動的討論串。略過快取或待確認的留言快照後，會從下一份有效快照重建完整清單。這項改善減少瀏覽器運算，不影響 Firestore 計費讀取。
+
 ## Spark 協作版本
 
 本分支使用 Firebase Authentication（Email／Password）與 Cloud Firestore，移除前端對 Realtime Database 上線狀態、Storage 頭像上傳的依賴。頭像改為姓名首字，成員列顯示工作區成員，不代表正在上線。
