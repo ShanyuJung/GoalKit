@@ -35,6 +35,7 @@ const Window = styled.aside`
     padding: 14px 16px;
     border-bottom: 1px solid var(--line);
     h2 { font-size: 18px; margin: 0; }
+    @media (max-width: 808px) { button { min-width: 44px; min-height: 44px; } }
     div { min-width: 0; }
     small { display: block; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     button { display: grid; place-items: center; }

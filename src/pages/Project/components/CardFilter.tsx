@@ -100,6 +100,7 @@ const CloseButton = styled(IconButton)`
   position: absolute;
   top: 12px;
   right: 12px;
+  @media (max-width: 808px) { top: 4px; right: 4px; width: 44px; height: 44px; }
 `;
 
 const ClearKeywordButton = styled(IconButton)`
