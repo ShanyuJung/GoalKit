@@ -194,7 +194,7 @@ const Chart = () => {
           )}
           {currentRoster?.error && <ErrorText role="alert">Member names could not be loaded. Please reload to retry.</ErrorText>}
           {renderDisplayChart()}
-          {(!response || (currentBoard && !project && !currentBoard.denied)) && <ErrorText>Project is not exist.</ErrorText>}
+          {(!response || (currentBoard && !project && !currentBoard.denied)) && <ErrorText>Board not found.</ErrorText>}
           {response && (!canAccess || currentBoard?.denied) && (
             <ErrorText>
               You do not have permission to enter this workspace.

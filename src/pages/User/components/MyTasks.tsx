@@ -121,7 +121,7 @@ export default function MyTasks({ rooms, uid }: { rooms?: WorkspaceInterface[]; 
           <PrimaryButton disabled={loading > 0} onClick={() => load(paths)}>Refresh</PrimaryButton>
         </>}
       </Toolbar>
-      {!boards.size ? <Message role="status">No boards available. Open a workspace to create a board or join one.</Message>
+      {!boards.size ? <Message role="status">No boards available. Create a board in a workspace you own or ask to join a workspace.</Message>
         : choosing ? (
           <BoardPicker boards={boards} draft={draft ?? { paths: [], search: "", selectedOnly: false }}
             onChange={setDraft} onApply={() => load(draftPaths)}

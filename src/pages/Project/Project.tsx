@@ -186,7 +186,7 @@ const ProjectBoard = ({ currentUser, response, isShowSidebar, setIsShowSidebar }
     } catch (error) {
       const message = error instanceof Error && !("code" in error)
         ? error.message : "The upgrade was not saved. Check your access or the existing card fields.";
-      await showAlert("Could not upgrade project cards", message, "warning");
+      await showAlert("Could not upgrade board cards", message, "warning");
     } finally {
       setUpgrading(false);
     }
@@ -496,7 +496,7 @@ const ProjectBoard = ({ currentUser, response, isShowSidebar, setIsShowSidebar }
               >
                 {boardReady && renderProjectBoard()}
                 {isExist === false && (
-                  <ErrorText>Project is not exist.</ErrorText>
+                  <ErrorText>Board not found.</ErrorText>
                 )}
                 {boardError && boardError.projectID === projectID && <ErrorText role="alert">{boardError.text}</ErrorText>}
                 {isExist && !isPermission && boardError?.projectID !== projectID && (

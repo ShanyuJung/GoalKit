@@ -59,7 +59,7 @@ function matches(rooms: WorkspaceInterface[], group: string, query: string) {
       if (project.title.toLowerCase().includes(query)) {
         results.push({
           path: `${path}/project/${project.id}`, title: project.title,
-          context: `${room.title} · ${group}`, icon: "board" as const,
+          context: `Board · ${room.title} · ${group}`, icon: "board" as const,
         });
       }
     }
@@ -97,7 +97,7 @@ export default function WorkspaceDirectory({ owned, guest, value, onChange, grou
       <Results aria-label="Search results">
         {results.map(result => (
           <li key={result.path}>
-            <Link to={result.path} aria-label={result.icon === "board" ? `${result.title} · Board · ${result.context}` : undefined}>
+            <Link to={result.path}>
               <SidebarIcon name={result.icon} />
               <span><strong>{result.title}</strong><small>{result.context}</small></span>
               <span aria-hidden="true">→</span>

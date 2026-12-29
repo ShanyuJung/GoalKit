@@ -129,7 +129,7 @@ export default function ProgressChart({ lists, tags, members, memberError }: Pro
   const compact = owners?.missing === total && labels.missing === total;
 
   if (!total) return (
-    <Container aria-label="Project progress">
+    <Container aria-label="Board progress">
       <Wrapper>
         <EmptyBoard>
           <img src={assistant} alt="" />
@@ -142,7 +142,7 @@ export default function ProgressChart({ lists, tags, members, memberError }: Pro
   );
 
   return (
-    <Container aria-label="Project progress">
+    <Container aria-label="Board progress">
       <Wrapper $compact={compact}>
         <Metrics>
           <Panel>
@@ -157,7 +157,7 @@ export default function ProgressChart({ lists, tags, members, memberError }: Pro
             <p>{overdue ? `${overdue} overdue` : "No overdue cards"}</p>
           </Panel>
           <Panel>
-            <h2><CardIcon name="date" />Project schedule</h2>
+            <h2><CardIcon name="date" />Board schedule</h2>
             <DurationChart lists={lists} />
           </Panel>
         </Metrics>

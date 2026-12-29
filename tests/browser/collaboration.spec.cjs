@@ -72,7 +72,7 @@ test("homepage demo separates moving from completing, restores focus and resets 
   watchBrowser(page, problems);
   await page.emulateMedia({ reducedMotion: "reduce", colorScheme: "light" });
   await page.goto("/");
-  const demo = page.getByRole("figure", { name: "Example project board" });
+  const demo = page.getByRole("figure", { name: "Example board" });
   const title = demo.getByText("Design the pricing page", { exact: true });
   const move = demo.getByRole("combobox", { name: "Move Design the pricing page to" });
   const progress = demo.getByRole("progressbar", { name: "Example progress" });
@@ -243,7 +243,7 @@ async function login(page, email, boardTitle = "Test board", cardTitle = "Origin
   const current = page.locator('nav [aria-current="page"]');
   await expect(current).toHaveText("Workspace");
   await page.getByText("Test workspace", { exact: true }).click();
-  await expect(current).toHaveText("Project Boards");
+  await expect(current).toHaveText("Boards");
   const menu = page.getByRole("button", { name: "Toggle sidebar" });
   await page.setViewportSize({ width: 390, height: 844 });
   await menu.click();
@@ -252,7 +252,7 @@ async function login(page, email, boardTitle = "Test board", cardTitle = "Origin
   await expect(page.locator("#sidebar")).toBeHidden();
   await menu.click();
   await expect(current).toHaveText("Members");
-  await page.getByRole("button", { name: "Project Boards" }).click();
+  await page.getByRole("button", { name: "Boards" }).click();
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.getByText(boardTitle, { exact: true }).click();
   await expect(current).toHaveText("Board");
@@ -290,7 +290,7 @@ test("dashboard supports first creation, workspace counts and direct board links
     }
     await updateDoc(space, { projects });
     await page.reload();
-    await expect(page.getByText("2 workspaces · 2 projects")).toBeVisible();
+    await expect(page.getByText("2 workspaces · 2 boards")).toBeVisible();
     for (const style of ["Classic", "Pixel", "Soft"]) {
       await page.getByRole("button", { name: "Visual style" }).click();
       await page.getByRole("radio", { name: style }).check();
@@ -354,7 +354,7 @@ test("dashboard search reaches every board across workspace groups", async ({ pa
     }));
     await page.emulateMedia({ reducedMotion: "reduce", colorScheme: "light" });
     await signIn(page, alex.email);
-    await expect(page.getByText("15 workspaces · 32 projects")).toBeVisible();
+    await expect(page.getByText("15 workspaces · 32 boards")).toBeVisible();
     const search = page.getByRole("searchbox", { name: "Search workspaces and boards" });
     const more = page.getByRole("link", { name: /\+10 more in Design studio/ });
     const mine = page.getByRole("radio", { name: "My workspaces 11" });
@@ -447,7 +447,7 @@ test("dashboard keeps workspace actions in view with 15 workspaces", async ({ pa
     }));
     await page.emulateMedia({ reducedMotion: "reduce", colorScheme: "light" });
     await signIn(page, owner.email);
-    await expect(page.getByText("15 workspaces · 0 projects")).toBeVisible();
+    await expect(page.getByText("15 workspaces · 0 boards")).toBeVisible();
     const mine = page.getByRole("radio", { name: "My workspaces 11" });
     const shared = page.getByRole("radio", { name: "Shared with me 4" });
     const create = page.getByRole("button", { name: "Create New Workspace" });
@@ -580,7 +580,7 @@ test("mobile chart navigation keeps the current board and chart in reach", async
       await menu.click();
       await page.getByRole("link", { name, exact: true }).click();
       await expect(page).toHaveURL(boardURL + "/chart/" + type);
-      await expect(type === "progress" ? page.getByRole("main", { name: "Project progress" }) : page.locator("svg .calendar")).toBeVisible();
+      await expect(type === "progress" ? page.getByRole("main", { name: "Board progress" }) : page.locator("svg .calendar")).toBeVisible();
       await expect(page.getByText(title, { exact: true })).toBeVisible();
       const banner = page.getByRole("banner");
       const back = banner.getByRole("link", { name: "Back to Board" });
@@ -851,7 +851,7 @@ test("progress counts separate empty boards, missing values and shared cards", a
     await update([done]);
     await page.setViewportSize({ width: 1366, height: 900 });
     await page.getByRole("link", { name: "Progress Chart" }).click();
-    const summary = page.getByRole("main", { name: "Project progress" });
+    const summary = page.getByRole("main", { name: "Board progress" });
     const capture = async name => {
       await page.mouse.move(1, 1);
       await page.screenshot({ path: testInfo.outputPath(name + ".png") });
@@ -921,10 +921,11 @@ test("progress summary and long labels fit all styles without page overflow", as
     lists[0].cards[1].owner = ["Taylor"];
     await updateDoc(board, { lists, tags: [...tags, { ...tags[0], id: "a11y", title: longTag }] });
     await page.getByRole("link", { name: "Progress Chart" }).click();
-    const summary = page.getByRole("main", { name: "Project progress" });
+    const summary = page.getByRole("main", { name: "Board progress" });
     await expect(summary.getByText("2 of 6 complete")).toBeVisible();
     await expect(summary.getByText("1 overdue")).toBeVisible();
     await expect(summary.getByText("44% elapsed")).toBeVisible();
+    await expect(summary.getByRole("heading", { name: "Board schedule" })).toBeVisible();
     const members = page.getByRole("region", { name: "Member card counts" });
     const tagCounts = page.getByRole("region", { name: "Tag card counts" });
     await expect(members.getByRole("listitem")).toHaveCount(7);
@@ -1507,7 +1508,7 @@ for (const upgraded of [false, true]) test(`two members can edit and move a card
     }
     await editorPage.setViewportSize({ width: 1440, height: 900 });
     const toggle = editorPage.getByRole("button", { name: /^(Collapse|Expand|Toggle) sidebar$/ });
-    const sidebar = editorPage.getByRole("navigation", { name: "Project" });
+    const sidebar = editorPage.getByRole("navigation", { name: "Board", exact: true });
     const sidebarBottom = () => sidebar.evaluate(el => el.getBoundingClientRect().bottom);
     await expect(toggle).toHaveAccessibleName("Collapse sidebar");
     const arrow = toggle.locator("svg");
@@ -1875,7 +1876,7 @@ test("visual styles work with keyboard, narrow screens and independent light pre
   const trigger = page.getByRole("button", { name: "Visual style" });
   const style = name => page.getByRole("radio", { name, exact: true });
   const root = page.locator("html");
-  const example = page.getByRole("figure", { name: "Example project board" });
+  const example = page.getByRole("figure", { name: "Example board" });
   await trigger.click();
   await expect(style("Classic")).toBeChecked();
   await expect(example.locator("svg")).toBeHidden();

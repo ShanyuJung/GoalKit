@@ -193,7 +193,7 @@ function WorkspaceCard({ room }: { room: WorkspaceInterface }) {
         <span aria-hidden="true">→</span>
         <strong>{title}</strong>
       </Link>
-      <p>{count(projects.length, "project")} · {count(members.length, "member")}</p>
+      <p>{count(projects.length, "board")} · {count(members.length, "member")}</p>
       {shortcuts.map(project => (
         <Link key={project.id} to={`${path}/project/${project.id}`}>
           <CardIcon name="todo" />
@@ -236,8 +236,8 @@ export default function WorkspaceOverview({ name, pending, owned, guest, onCreat
       <Welcome>
         <div>
           <h1 ref={headingRef} tabIndex={-1}>{rooms.length ? `Welcome back, ${name}!` : `Welcome, ${name}!`}</h1>
-          <p>{rooms.length ? `${count(rooms.length, "workspace")} · ${count(total, "project")}`
-            : "Create your first workspace to start a project with your team."}</p>
+          <p>{rooms.length ? `${count(rooms.length, "workspace")} · ${count(total, "board")}`
+            : "Create your first workspace, then add a board for your team."}</p>
         </div>
         <Landscape />
         <img src={assistant} alt="" />

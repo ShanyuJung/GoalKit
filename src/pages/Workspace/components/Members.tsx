@@ -97,7 +97,7 @@ export default function Members({ ownerID, workspaceID, userID, members, error, 
     if (!owner || busy || member.uid === ownerID) return;
     const result = await showAlert({
       titleText: `Remove ${member.displayName} from this workspace?`,
-      text: "They will lose access to its projects and chat.",
+      text: "They will lose access to this workspace’s boards and chat.",
       icon: "warning", showCancelButton: true, confirmButtonText: "Remove member",
     });
     if (!result.isConfirmed) return;
