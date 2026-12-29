@@ -7,9 +7,9 @@ import { taskDistribution } from "./ProgressChart/TaskDistributionChart";
 
 afterEach(() => vi.unstubAllGlobals());
 
-vi.mock("gantt-task-react", () => ({
+vi.mock("@nikmaxott/gantt-task-react", () => ({
   ViewMode: { HalfDay: "Half Day", Day: "Day", Week: "Week", Month: "Month", Year: "Year" },
-  Gantt: ({ tasks, viewMode, columnWidth, listCellWidth }: import("gantt-task-react").GanttProps) => (
+  Gantt: ({ tasks, viewMode, columnWidth, listCellWidth }: import("@nikmaxott/gantt-task-react").GanttProps) => (
     <ul data-scale={viewMode} data-width={columnWidth} data-header={listCellWidth}>
       {tasks.map(task => <li key={task.id}>{task.name}</li>)}
     </ul>
@@ -59,15 +59,15 @@ test("甘特圖隨可用寬度收合任務表，保留時間刻度及桌機的�
   fireEvent.click(screen.getByRole("radio", { name: "Week" }));
   resize(380);
   expect(screen.getByRole("button", { name: "Show task list" })).toBeVisible();
-  expect(chart).toHaveAttribute("data-header", "");
+  expect(chart).toHaveAttribute("data-header", "0");
   resize(970);
-  expect(chart).toHaveAttribute("data-header", "155px");
+  expect(chart).toHaveAttribute("data-header", "155");
   fireEvent.click(toggle());
   resize(650);
   resize(970);
   expect(toggle()).not.toBeChecked();
   expect(chart).toHaveAttribute("data-scale", "Week");
-  expect(chart).toHaveAttribute("data-header", "");
+  expect(chart).toHaveAttribute("data-header", "0");
 });
 
 test("the Gantt chart clears scheduled tasks when the board loses its final list", () => {

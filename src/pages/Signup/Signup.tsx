@@ -50,7 +50,8 @@ export default function Signup() {
   return (
     <AuthPage title="Signup" intro="Create your free GoalKit account.">
       <Form onSubmit={submit} noValidate aria-busy={loading} onChange={event => {
-        const field = (event.target as HTMLInputElement).name;
+        if (!(event.target instanceof HTMLInputElement)) return;
+        const field = event.target.name;
         setErrors(previous => ({ ...previous, [field]: "", form: "" }));
       }}>
         <AuthInput labelText="Name" type="text" name="name" autoComplete="name" maxLength={80}

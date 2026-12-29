@@ -1,13 +1,13 @@
-import { forwardRef, useId, type InputHTMLAttributes } from "react";
+import { useId, type ComponentPropsWithRef } from "react";
 import { InputWrapper, StyledInput, ErrorMessageWrapper } from "./AuthStyles";
 
-interface Props extends InputHTMLAttributes<HTMLInputElement> {
+interface Props extends ComponentPropsWithRef<"input"> {
   labelText: string;
   error?: string;
   hint?: string;
 }
 
-const AuthInput = forwardRef<HTMLInputElement, Props>(({ labelText, error, hint, ...props }, ref) => {
+const AuthInput = ({ labelText, error, hint, ref, ...props }: Props) => {
   const id = useId();
   return (
     <InputWrapper>
@@ -18,7 +18,7 @@ const AuthInput = forwardRef<HTMLInputElement, Props>(({ labelText, error, hint,
         : hint && <small id={`${id}-help`}>{hint}</small>}
     </InputWrapper>
   );
-});
+};
 
 AuthInput.displayName = "AuthInput";
 export default AuthInput;
