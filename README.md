@@ -271,7 +271,7 @@ npm audit
 npm audit --omit=dev
 ```
 
-`npm test` 會用 Vitest 執行一次前端測試，開發時可用 `npm run test:watch` 持續重跑。正式建置前會執行 TypeScript 型別檢查。
+`npm test` 使用 Vitest 的 `vmThreads` 執行前端測試，保留測試檔隔離。需要比較不同執行方式時可用 `npm test -- --pool=forks`。開發時可用 `npm run test:watch` 持續重跑。正式建置前會執行 TypeScript 型別檢查。
 
 卡片期限顏色與工期、任務分布圖共用每分鐘更新的時間，開著看板或圖表也會反映逾期狀態。
 

@@ -1,6 +1,6 @@
 # GoalKit 套件與技術優化計畫
 
-狀態為規劃中。基準取自 2026-12-29 的 `develop`（`443f64d`）。以下勾選項目都尚未實作，現行操作與限制請見 [README](../README.md)。
+第一階段執行中。基準取自 2026-12-29 的 `develop`（`443f64d`）。勾選表示本機完成，合併與正式發布另行確認。現行操作與限制請見 [README](../README.md)。
 
 優先降低大型看板的 Firestore 讀寫量，並處理規則測試工具的安全通報。維持 Firebase Spark、React、TypeScript 與 Vite。保留原有網址、帳號權限、舊看板和獨立卡片兩種格式，不連結計費帳戶、不開放私人資料查詢，Realtime Database 與 Storage 維持拒絕存取。
 
@@ -39,7 +39,7 @@
 
 - [ ] 第一個 PR 聚焦 `tests/security`。用 `npm explain tar` 找到引入來源，核對 Firebase SDK、rules-unit-testing 和 firebase-tools 的相容範圍，更新套件與鎖定檔。驗收時確認原嚴重通報已排除、列出剩餘通報及處置方式，依序跑規則與雙帳號測試。
 - [ ] 根目錄另案處理。先用 `npm outdated` 重查可用版本，分批更新 Firebase、Vite、React Router 7 與 Immer 9。每批比較建置大小及測試結果，避免強制略過相依性檢查。
-- [ ] 若 vmThreads 重測較快且測試隔離、結果與穩定性都維持，才調整 [Vitest 設定](../vite.config.mjs)。另外評估純函式測試改用 Node 環境，保留 DOM 測試的 jsdom。
+- [x] Node.js 24.24.0 下交錯跑 5 輪，原預設耗時 16.25、11.36、11.13、11.35、11.19 秒，vmThreads 為 4.70、4.62、4.79、4.52、4.59 秒。中位數由 11.35 降至 4.62 秒，10 次各 151 項通過，無逾時。已調整 [Vitest 設定](../vite.config.mjs)，保留檔案隔離與慢速模式。部分 .ts 測試也依賴 DOM，純函式改用 Node 環境另行比較。
 - [ ] 評估在 PR 自動執行現有檢查、分目錄稽核及套件更新通知。模擬器使用虛構專案，不提供正式帳密。
 
 ### 交易讀寫量
