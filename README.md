@@ -2,6 +2,8 @@
 
 以 React、TypeScript 與 Firebase 建立的協作看板，提供工作區、卡片拖曳、成員指派、進度圖表及聊天室。
 
+[套件與技術優化計畫](docs/technology-optimization-plan.md) 整理 Firestore 讀寫量、首頁載入與套件升級的基準、執行順序及驗收方式。
+
 [開啟 GoalKit](https://goalkit-phi.vercel.app/)
 
 <picture>
