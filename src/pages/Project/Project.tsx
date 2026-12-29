@@ -164,7 +164,7 @@ const ProjectBoard = ({ currentUser, response, isShowSidebar, setIsShowSidebar }
   const [lists, setLists] = useState<ListInterface[]>([]);
   const [dropBuffer] = useState(createDropBuffer);
   const latestListsRef = useRef<ListInterface[]>([]);
-  const activeDragRef = useRef<{ id: string; visible: ListInterface[]; finish: FinishDrag; ending?: boolean }>();
+  const activeDragRef = useRef<{ id: string; visible: ListInterface[]; finish: FinishDrag; ending?: boolean } | undefined>(undefined);
   const [project, setProject] =
     useState<ProjectInterface | undefined>(undefined);
   const [roster, setRoster] = useState<{ workspace: WorkspaceInterface; profiles: MemberInterface[] }>();
@@ -172,7 +172,7 @@ const ProjectBoard = ({ currentUser, response, isShowSidebar, setIsShowSidebar }
   const [activeDragID, setActiveDragID] = useState<string>();
   const boardRootRef = useRef<HTMLDivElement>(null);
   const scrollerRef = useRef<HTMLDivElement>(null);
-  const dropFocusRef = useRef<{ id: string; destination: string }>();
+  const dropFocusRef = useRef<{ id: string; destination: string } | undefined>(undefined);
   const isDragInProgress = useCallback(() => Boolean(activeDragRef.current), []);
   const navigate = useNavigate();
   const { workspaceID, projectID, cardID } = useParams();
@@ -487,7 +487,7 @@ const ProjectBoard = ({ currentUser, response, isShowSidebar, setIsShowSidebar }
                 <ListNavigation lists={lists} scrollerRef={scrollerRef} dragging={!!activeDragID} />
               )}
             </SubNavbar>
-            <DragInProgressContext.Provider value={isDragInProgress}>
+            <DragInProgressContext value={isDragInProgress}>
               <DragDropContext
                 enableDefaultSensors={false}
                 sensors={boardDragSensors}
@@ -505,7 +505,7 @@ const ProjectBoard = ({ currentUser, response, isShowSidebar, setIsShowSidebar }
                   </ErrorText>
                 )}
               </DragDropContext>
-            </DragInProgressContext.Provider>
+            </DragInProgressContext>
           </BorderWrapper>
         </Container>
       </>

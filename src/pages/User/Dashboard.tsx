@@ -19,7 +19,6 @@ import Profile from "./components/Profile";
 import SidebarButton from "../../components/layout/sidebar/SidebarButton";
 import styled from "styled-components";
 import { showAlert } from "../../utils/showAlert";
-import ReactLoading from "react-loading";
 import { MemberInterface, WorkspaceInterface } from "../../types";
 import { clearVisits, recentLinks, type RecentLink } from "../../utils/recentVisits";
 
@@ -40,8 +39,10 @@ const WorkspaceWrapper = styled.div<{ isShowSidebar: boolean }>`
   }
 `;
 
-const Loading = styled(ReactLoading)`
+const Loading = styled.div`
   margin: 60px auto;
+  text-align: center;
+  color: var(--text);
 `;
 
 const Notice = styled.div`
@@ -137,7 +138,7 @@ const DashboardContent = ({ currentUser }: { currentUser: MemberInterface }) => 
           ) : contentType === "tasks" ? (
             <MyTasks rooms={workspaces} uid={userID} />
           ) : creating ? (
-            <Loading type="spinningBubbles" color="var(--accent)" />
+            <Loading role="status">Creating workspace…</Loading>
           ) : (
             <WorkspaceOverview name={currentUser.displayName}
               pending={!workspaces && <Notice role="status">Waiting for a connection to verify workspace access…</Notice>}

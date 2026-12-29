@@ -48,7 +48,7 @@ export const useChatMessages = (workspaceID: string | undefined, enabled: boolea
   const scope = useMemo(() => ({ workspaceID, enabled, attempt }), [workspaceID, enabled, attempt]);
   const [view, setView] = useState<ChatView & { scope: ChatScope }>();
   const currentView = view?.scope === scope ? view : emptyChat;
-  const chatSessionRef = useRef<ChatSession>();
+  const chatSessionRef = useRef<ChatSession | undefined>(undefined);
 
   const publish = (changes: Partial<ChatView>) => setView(previous => ({
     ...(previous?.scope === scope ? previous : emptyChat), ...changes, scope,

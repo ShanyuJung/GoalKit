@@ -1,4 +1,6 @@
 import ReactDOM from "react-dom/client";
+import isPropValid from "@emotion/is-prop-valid";
+import { StyleSheetManager } from "styled-components";
 import {
   Navigate,
   Route,
@@ -51,4 +53,8 @@ const router = createBrowserRouter(
   )
 );
 
-root.render(<RouterProvider router={router} />);
+root.render(
+  <StyleSheetManager shouldForwardProp={(name, target) => typeof target !== "string" || isPropValid(name)}>
+    <RouterProvider router={router} />
+  </StyleSheetManager>
+);

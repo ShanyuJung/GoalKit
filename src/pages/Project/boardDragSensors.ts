@@ -1,10 +1,10 @@
-import { createContext, useContext, useMemo } from "react";
+import { createContext, use, useMemo } from "react";
 import { useKeyboardSensor, useMouseSensor, useTouchSensor, type SensorAPI } from "@hello-pangea/dnd";
 
 export const DragInProgressContext = createContext<() => boolean>(() => false);
 
 function useGuardedSensor(api: SensorAPI): SensorAPI {
-  const isDragInProgress = useContext(DragInProgressContext);
+  const isDragInProgress = use(DragInProgressContext);
   return useMemo(() => ({
     ...api,
     canGetLock: (id) => !isDragInProgress() && api.canGetLock(id),
