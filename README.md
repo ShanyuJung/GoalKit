@@ -165,6 +165,10 @@ Spark 超過適用免費額度時可能無法使用服務，因此不代表能�
 
 工作區與看板遇到 Firestore 用量限制時會顯示 **Firestore has reached a usage limit**。遇到此提示，可到 Firebase Console 的 **Firestore Database → Usage** 查讀寫用量；權限不足或服務暫時無法使用會顯示不同提示。
 
+## React 相容性
+
+React 與 React DOM 先同步至 18.3.1。前端測試使用 Testing Library React 16 與 DOM 10，沿用既有 Vitest 與 jsdom 測試流程。
+
 ## 本機開發
 
 應用程式使用 Node.js 24.12 以上的 24.x 和 Vite。本機開發預設使用 3000 埠，`npm start` 也能啟動同一個開發伺服器。
