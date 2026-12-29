@@ -1,5 +1,5 @@
 import { createContext, useContext, useMemo } from "react";
-import { useKeyboardSensor, useMouseSensor, useTouchSensor, type SensorAPI } from "react-beautiful-dnd";
+import { useKeyboardSensor, useMouseSensor, useTouchSensor, type SensorAPI } from "@hello-pangea/dnd";
 
 export const DragInProgressContext = createContext<() => boolean>(() => false);
 

@@ -40,7 +40,7 @@ import {
   Draggable,
   DropResult,
   DragStart,
-} from "react-beautiful-dnd";
+} from "@hello-pangea/dnd";
 import { v4 as uuidv4 } from "uuid";
 import {
   ListInterface,
@@ -231,10 +231,10 @@ const ProjectBoard = ({ currentUser, response, isShowSidebar, setIsShowSidebar }
   };
 
   const findHandle = useCallback((id: string, column: string) => {
-    const handles = boardRootRef.current?.querySelectorAll<HTMLElement>("[data-rbd-drag-handle-draggable-id]");
+    const handles = boardRootRef.current?.querySelectorAll<HTMLElement>("[data-rfd-drag-handle-draggable-id]");
     return Array.from(handles ?? []).find(handle =>
-      handle.dataset.rbdDragHandleDraggableId === id &&
-      handle.closest("[data-rbd-draggable-id]")?.closest<HTMLElement>("[data-rbd-droppable-id]")?.dataset.rbdDroppableId === column
+      handle.dataset.rfdDragHandleDraggableId === id &&
+      handle.closest("[data-rfd-draggable-id]")?.closest<HTMLElement>("[data-rfd-droppable-id]")?.dataset.rfdDroppableId === column
     );
   }, []);
 

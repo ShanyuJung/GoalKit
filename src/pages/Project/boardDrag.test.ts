@@ -1,4 +1,4 @@
-import type { DropResult } from "react-beautiful-dnd";
+import type { DropResult } from "@hello-pangea/dnd";
 import type { ListInterface } from "../../types";
 import { createDropBuffer, prepareBoardDrag } from "./boardDrag";
 
@@ -7,7 +7,7 @@ const visible: ListInterface[] = [
   { id: "done", title: "Done", cards: [{ id: "c", title: "C" }] },
 ];
 const drop: DropResult = {
-  draggableId: "a", type: "LIST", reason: "DROP", mode: "FLUID",
+  draggableId: "a", type: "LIST", reason: "DROP", mode: "FLUID", combine: null,
   source: { droppableId: "todo", index: 0 }, destination: { droppableId: "done", index: 0 },
 };
 
@@ -40,7 +40,7 @@ test("a drag rejects a card moved or deleted while the board was stale", () => {
 test("same-list reorder uses the requested position and cancellation makes no move", () => {
   const move = makeMove({ ...drop, destination: { droppableId: "todo", index: 1 } });
   expect(move(visible)?.[0].cards.map(card => card.id)).toEqual(["b", "a"]);
-  expect(prepareBoardDrag(visible, { ...drop, destination: undefined, reason: "CANCEL" })).toBeNull();
+  expect(prepareBoardDrag(visible, { ...drop, destination: null, reason: "CANCEL" })).toBeNull();
   expect(prepareBoardDrag(visible, { ...drop, destination: drop.source })).toBeNull();
 });
 

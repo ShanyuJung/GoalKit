@@ -167,6 +167,8 @@ Spark 超過適用免費額度時可能無法使用服務，因此不代表能�
 
 ## React 相容性
 
+看板使用 `@hello-pangea/dnd` 18，保留滑鼠、鍵盤與觸控感測器。自訂樣式和瀏覽器驗收使用套件的 `data-rfd-*` 屬性。
+
 React 與 React DOM 先同步至 18.3.1。前端測試使用 Testing Library React 16 與 DOM 10，沿用既有 Vitest 與 jsdom 測試流程。
 
 ## 本機開發
