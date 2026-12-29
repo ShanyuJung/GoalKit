@@ -5,7 +5,7 @@ import {
   setDoc, updateDoc, writeBatch,
 } from "firebase/firestore";
 import { prepareBoardDrag } from "../../src/pages/Project/boardDrag";
-import { editBoardCard, readBoard } from "../../src/pages/Project/projectCards";
+import { editBoardCard, moveIndexedCard, readBoard, readProject } from "../../src/pages/Project/projectCards";
 import { startBoardDrag } from "../../src/pages/Project/saveBoardDrag";
 import { updateProjectLists } from "../../src/pages/Project/updateProjectLists";
 
@@ -109,25 +109,29 @@ test.each([10, 100, 399, 400])("independent cards: %i", async size => {
   await measure("reorder", () => startBoardDrag(id, "b", "BOARD", "Owner")(reorder), 1, 1, 1);
 
   let visible = lists;
-  for (const [from, sourceIndex, to, index, writes] of [
-    ["a", 0, "a", size - 2, size], // All cards in A move, plus the marker cleanup.
+  for (const [from, sourceIndex, to, index, moveReads] of [
+    ["a", 0, "a", size - 2, 3],
     ["a", size - 2, "b", 0, 3],
-    ["b", 0, "c", 0, 3],
+    ["b", 0, "c", 0, 2],
   ]) {
     const move = prepareBoardDrag(visible, {
       type: "LIST", draggableId: "c0", source: { droppableId: from, index: sourceIndex },
       destination: { droppableId: to, index },
     });
-    await measure(from + "->" + to, () => start()(move), reads, writes, 1);
+    await measure(from + "->" + to, () => start()(move), moveReads, 2, 1);
     const moved = await getDocFromServer(doc(clients.member, ref.path, "cards", "c0"));
-    expect(moved.data()).toMatchObject({ listId: to, position: index, title: "Edited" });
+    expect(moved.data()).toMatchObject({ listId: to, title: "Edited" });
     visible = move(visible);
+    const { project } = await runTransaction(clients.member, tx =>
+      readBoard(tx, doc(clients.member, "projects", id)));
+    const ids = list => list.cards.map(card => card.id);
+    expect(ids(project.lists.find(list => list.id === to))).toEqual(ids(visible.find(list => list.id === to)));
   }
   const add = () => updateProjectLists(id, { type: "addCard", listID: "a", card: { id: "new", title: "New" } });
   if (size === 400) {
-    await measure("full", () => expect(add()).rejects.toThrow("already has 400"), reads, 0);
+    await measure("full", () => expect(add()).rejects.toThrow("already has 400"), 1, 0);
   } else {
-    await measure("add", add, reads, 2);
+    await measure("add", add, 2, 2);
     await measure("delete", () => updateProjectLists(id, { type: "deleteCard", cardID: "new" }), reads + 2, 1, 0, 1);
   }
   const other = doc(clients.member, "projects", id);
@@ -156,11 +160,11 @@ test("a concurrent member edit forces a retry without losing the edit", async ()
   } finally {
     delete metrics.beforeCommit;
   }
-  const attempt = { reads: 4, writes: 3, deletes: 0 };
+  const attempt = { reads: 2, writes: 2, deletes: 0 };
   console.log("conflict", JSON.stringify({ ...metrics, retries: metrics.attempts.length - 1 }));
   expect(metrics.attempts).toEqual([attempt, attempt]);
   expect(metrics.markers).toBe(1);
-  expect((await getDocFromServer(other)).data()).toMatchObject({ title: "Member edit", listId: "c", position: 0 });
+  expect((await getDocFromServer(other)).data()).toMatchObject({ title: "Member edit", listId: "c", position: 399 });
 });
 
 test("legacy board: moving a card keeps the embedded format", async () => {
@@ -178,4 +182,55 @@ test("legacy board: moving a card keeps the embedded format", async () => {
   const saved = (await getDocFromServer(doc(clients.member, ref.path))).data();
   expect(saved.cardIds).toBeUndefined();
   expect(saved.lists).toEqual([{ ...lists[0], cards: [] }, { ...lists[1], cards: [card] }]);
+});
+
+test("two members inserting at the same anchor preserve both cards and the original target", async () => {
+  const { ref } = await seed(5);
+  const move = (client, id) => runTransaction(client, async tx => {
+    const board = doc(client, ref.path);
+    const stored = await readProject(tx, board);
+    await moveIndexedCard(tx, board, stored, id, { sourceId: "a", targetId: "b", after: "c4" }, {});
+  });
+  await Promise.all([move(clients.owner, "c0"), move(clients.member, "c1")]);
+  const reload = async client => {
+    const { project } = await runTransaction(client, tx => readBoard(tx, doc(client, ref.path)));
+    return project.lists.map(list => list.cards.map(card => card.id));
+  };
+  const result = await reload(clients.owner);
+  expect(await reload(clients.member)).toEqual(result);
+  expect(result[0]).toEqual(["c2", "c3"]);
+  expect(result[1].slice(0, 2).sort()).toEqual(["c0", "c1"]);
+  expect(result[1][2]).toBe("c4");
+  expect(result.flat()).toHaveLength(5);
+});
+
+test("a stale drag cannot move a card twice or write to a deleted list", async () => {
+  const { ref, lists } = await seed(6);
+  const moveTo = (id, to) => prepareBoardDrag(lists, {
+    type: "LIST", draggableId: id, source: { droppableId: "a", index: 0 },
+    destination: { droppableId: to, index: 0 },
+  });
+  const drop = (id, to) => startBoardDrag(ref.id, id, "LIST", "Owner")(moveTo(id, to));
+  await drop("c0", "b");
+  await expect(drop("c0", "c")).rejects.toThrow("changed lists");
+  await updateDoc(doc(clients.member, ref.path), { boardLists: ["a:A", "b:B"] });
+  await expect(drop("c1", "c")).rejects.toThrow("no longer exists");
+  const { project } = await runTransaction(clients.owner, tx => readBoard(tx, ref));
+  expect(project.lists[1].cards.map(card => card.id)).toEqual(["c0", "c5"]);
+  expect(project.lists[0].cards[0].id).toBe("c1");
+  expect(project.draggingCards).toEqual([]);
+});
+
+test("use the surviving neighbor when the next card changed lists", async () => {
+  const { ref } = await seed(7);
+  const other = doc(clients.member, ref.path);
+  await updateDoc(doc(other, "cards", "c2"), { listId: "b" });
+  await measure("fallback", () => runTransaction(clients.owner, async tx => {
+    const stored = await readProject(tx, ref);
+    await moveIndexedCard(tx, ref, stored, "c0", {
+      sourceId: "a", targetId: "a", before: "c1", after: "c2",
+    }, {});
+  }), 4, 2);
+  const { project } = await runTransaction(clients.member, tx => readBoard(tx, other));
+  expect(project.lists[0].cards.map(card => card.id)).toEqual(["c1", "c0", "c3", "c4", "c5"]);
 });
