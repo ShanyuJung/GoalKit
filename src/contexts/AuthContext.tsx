@@ -1,13 +1,18 @@
 import { ActionButton } from "../components/Controls";
 import styled from "styled-components";
 import React, { useContext, useEffect, useRef, useState } from "react";
-import { auth } from "../firebase";
+import { auth } from "../firebaseAuth";
 import {
   createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut,
   onAuthStateChanged, updateProfile, sendPasswordResetEmail, User,
 } from "firebase/auth";
 import { MemberInterface } from "../types";
-import { memberName, syncMemberProfile } from "../utils/memberProfiles";
+import { memberName } from "../utils/memberName";
+
+async function syncMemberProfile(user: User) {
+  const profiles = await import("../utils/memberProfiles");
+  return profiles.syncMemberProfile(user);
+}
 
 const ProfileAlert = styled.div.attrs({ role: "alert" })`
   display: flex;

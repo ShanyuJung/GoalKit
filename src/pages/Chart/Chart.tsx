@@ -10,7 +10,6 @@ import { getMemberProfiles } from "../../utils/memberProfiles";
 import { observeBoard } from "../Project/projectCards";
 import { useAuth } from "../../contexts/AuthContext";
 import ChartSidebar from "./components/ChartSidebar";
-import ProgressChart from "./components/ProgressChart/ProgressChart";
 import { PrivateRoute } from "../../components/route/PrivateRoute";
 import SidebarButton from "../../components/layout/sidebar/SidebarButton";
 import styled from "styled-components";
@@ -20,6 +19,7 @@ import {
   ProjectInterface,
 } from "../../types";
 
+const ProgressChart = lazy(() => import("./components/ProgressChart/ProgressChart"));
 const GanttChart = lazy(() => import("./components/GanttChart"));
 
 const Container = styled.div`
@@ -153,12 +153,14 @@ const Chart = () => {
     }
     if (chartType === "progress") {
       return (
-        <ProgressChart
-          lists={project.lists}
-          tags={project.tags || []}
-          members={currentRoster?.profiles}
-          memberError={currentRoster?.error}
-        />
+        <Suspense fallback={<ErrorText role="status">Loading progress chart…</ErrorText>}>
+          <ProgressChart
+            lists={project.lists}
+            tags={project.tags || []}
+            members={currentRoster?.profiles}
+            memberError={currentRoster?.error}
+          />
+        </Suspense>
       );
     }
   };
