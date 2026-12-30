@@ -34,7 +34,10 @@ const unpackCard = ({ todo, listId, position, ...card }: StoredCard): CardInterf
   }) }),
 });
 
-const restoreBoard = (project: StoredProject, cards: Map<string, StoredCard>): ProjectInterface => {
+const restoreBoard = (
+  project: StoredProject, cards: Map<string, StoredCard>,
+  previous?: ProjectInterface, unpack = unpackCard,
+): ProjectInterface => {
   if (!project.cardIds) return project;
 
   const byList = new Map<string, StoredCard[]>();
@@ -46,13 +49,16 @@ const restoreBoard = (project: StoredProject, cards: Map<string, StoredCard>): P
     byList.set(card.listId, inList);
   }
 
+  const previousLists = new Map(previous?.lists.map(list => [list.id, list]));
   const lists = (project.boardLists ?? []).map(entry => {
     const separator = entry.indexOf(":");
     const id = entry.slice(0, separator);
-    return {
-      id, title: decodeTitle(entry.slice(separator + 1)),
-      cards: (byList.get(id) ?? []).sort((a, b) => a.position - b.position).map(unpackCard),
-    };
+    const title = decodeTitle(entry.slice(separator + 1));
+    const items = byList.get(id) ?? [];
+    const old = previousLists.get(id);
+    if (old?.title === title && old.cards.length === items.length &&
+        items.every(card => old.cards[card.position] === unpack(card))) return old;
+    return { id, title, cards: items.sort((a, b) => a.position - b.position).map(unpack) };
   });
   return { ...project, lists };
 };
@@ -63,20 +69,52 @@ export const observeBoard = (
   let project: StoredProject | undefined;
   let cards: Map<string, StoredCard> | undefined;
   let stopCards: (() => void) | undefined;
+  let active = true;
+  const fail = (error: FirestoreError) => {
+    if (!active) return;
+    active = false;
+    stopCards?.();
+    stopBoard();
+    onError(error);
+  };
+  let previous: ProjectInterface | undefined;
+  const decoded = new WeakMap<StoredCard, CardInterface>();
+  const unpack = (card: StoredCard) => {
+    const item = decoded.get(card) ?? unpackCard(card);
+    decoded.set(card, item);
+    return item;
+  };
+  const publish = () => {
+    if (!project || !cards) return;
+    previous = restoreBoard(project, cards, previous, unpack);
+    onBoard(previous);
+  };
   const stopBoard = onSnapshot(ref, snapshot => {
+    if (!active) return;
     project = snapshot.data() as StoredProject | undefined;
     if (!project?.cardIds) {
+      stopCards?.();
+      stopCards = undefined;
+      cards = undefined;
+      previous = undefined;
       onBoard(project);
       return;
     }
-    if (cards) onBoard(restoreBoard(project, cards));
+    publish();
     stopCards ??= onSnapshot(collection(ref, "cards"), snapshot => {
-      cards = new Map(snapshot.docs.map(card => [card.id, card.data() as StoredCard]));
-      if (project) onBoard(restoreBoard(project, cards));
-    }, onError);
-  }, onError);
+      if (!active || !project?.cardIds) return;
+      cards ??= new Map();
+      for (const { type, doc } of snapshot.docChanges()) {
+        if (type === "removed") cards.delete(doc.id);
+        else cards.set(doc.id, doc.data() as StoredCard);
+      }
+      publish();
+    }, fail);
+  }, fail);
 
   return () => {
+    if (!active) return;
+    active = false;
     stopBoard();
     stopCards?.();
   };
