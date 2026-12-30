@@ -5,8 +5,13 @@ import { appendIndexedCard, readBoard, readProject, updateBoardLayout, writeBoar
 
 export const updateProjectLists = (
   projectID: string,
-  action: BoardAction
+  action: BoardAction,
+  indexedUserID?: string,
 ) => {
+  if (indexedUserID && /^[\w-]+$/.test(projectID) && (action.type === "moveAll" || action.type === "deleteList")) {
+    return import("./indexedListTransaction").then(({ updateIndexedList }) =>
+      updateIndexedList(projectID, action, indexedUserID));
+  }
   const projectRef = doc(db, "projects", projectID);
   return runTransaction(db, async transaction => {
     if (action.type === "addList" && !action.list.cards.length) {

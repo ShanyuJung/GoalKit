@@ -2,7 +2,7 @@ const { test, expect } = require("@playwright/test");
 const { checkThemes } = require("./appearance.cjs");
 const { initializeApp, deleteApp } = require("firebase/app");
 const { connectAuthEmulator, createUserWithEmailAndPassword, getAuth, updateProfile } = require("firebase/auth");
-const { connectFirestoreEmulator, doc, getDocFromServer, getFirestore, serverTimestamp, setDoc, updateDoc } = require("firebase/firestore");
+const { connectFirestoreEmulator, doc, getDocFromServer, getFirestore, serverTimestamp, setDoc, updateDoc, writeBatch } = require("firebase/firestore");
 const { randomUUID } = require("node:crypto");
 const { readFile, readdir, stat } = require("node:fs/promises");
 const { gzipSync } = require("node:zlib");
@@ -829,6 +829,111 @@ test("card comments disappear on last deletion and legacy list removal", async (
     await expect.poll(async () => (await getDocFromServer(thread)).exists()).toBe(false);
     await expect(card).toHaveCount(0);
   });
+});
+
+test("indexed list transactions append in board order and remove matching threads", async ({ page }) => {
+  test.setTimeout(120_000);
+  await withLaunchBoard(page, async ({ board, lists, owner }) => {
+    await page.getByRole("button", { name: "Board actions" }).click();
+    await page.getByRole("button", { name: "Upgrade card storage" }).click();
+    await expect.poll(async () => (await getDocFromServer(board)).data().cardIds).toContain("landing");
+    const initial = (await getDocFromServer(board)).data().cardIds;
+    const extra = Array.from({ length: 400 - initial.length }, (_, i) => "unrelated-" + i);
+    const batch = writeBatch(board.firestore);
+    batch.update(board, { cardIds: [...initial, ...extra] });
+    extra.forEach((id, position) => batch.set(doc(board, "cards", id), {
+      id, position, title: id, listId: lists[1].id,
+    }));
+    await batch.commit();
+    const thread = doc(board, "threads", "landing");
+    await setDoc(thread, {
+      listIndex: 0, cardIndex: 0, changed: "note",
+      items: { note: { author: owner.uid, time: serverTimestamp(), text: "Keep until deletion" } },
+    });
+    await page.reload();
+    const requests = [];
+    const querySizes = [];
+    page.on("response", async response => {
+      if (response.request().method() === "POST" && response.url().endsWith(":runQuery")) {
+        const rows = await response.json();
+        querySizes.push(rows.filter(row => row.document).length);
+      }
+    });
+    page.on("request", request => {
+      if (request.method() !== "POST" || !request.url().includes("127.0.0.1:8088")) return;
+      if (/:(runQuery|batchGet|commit)$/.test(request.url())) {
+        const body = request.postDataJSON();
+        if (body.transaction) requests.push(body);
+      }
+    });
+    const select = title => page.getByRole("button", { name: "List actions: " + title }).click();
+    await select("To do");
+    await page.getByText("Move all cards", { exact: true }).click();
+    await page.getByRole("button", { name: "Done", exact: true }).click();
+    const landing = doc(board, "cards", "landing");
+    await expect.poll(async () => (await getDocFromServer(landing)).data().listId).toBe("done");
+    const moved = lists[0].cards.map(card => card.id);
+    const combined = [...lists.at(-1).cards.map(card => card.id), ...moved];
+    expect((await getDocFromServer(board)).data().cardIds.slice(-moved.length)).toEqual(moved);
+    expect((await getDocFromServer(thread)).exists()).toBe(true);
+    expect(requests).toHaveLength(3);
+    expect(new Set(requests.map(body => body.transaction)).size).toBe(1);
+    expect(requests[1].structuredQuery.where.fieldFilter.value.stringValue).toBe("todo");
+    expect(requests[2].writes).toHaveLength(1 + moved.length);
+    await page.reload();
+    const done = page.locator('[data-rfd-droppable-id="done"]');
+    await expect.poll(() => done.locator("[data-rfd-draggable-id]").evaluateAll(cards =>
+      cards.map(card => card.getAttribute("data-rfd-draggable-id")))).toEqual(combined);
+    await select("Done");
+    await page.getByRole("button", { name: "Delete list" }).click();
+    await page.getByRole("button", { name: "Yes, delete it!" }).click();
+    await expect.poll(async () => (await getDocFromServer(thread)).exists()).toBe(false);
+    expect((await getDocFromServer(landing)).exists()).toBe(false);
+    expect((await getDocFromServer(board)).data().cardIds).toEqual([...lists[1].cards.map(card => card.id), ...extra]);
+    expect(querySizes).toEqual([moved.length, combined.length]);
+    expect(requests.slice(3)).toHaveLength(4);
+    expect(new Set(requests.slice(3).map(body => body.transaction)).size).toBe(1);
+    expect(requests[5].documents).toHaveLength(combined.length);
+    expect(requests[6].writes).toHaveLength(combined.length + 2);
+    console.log("400-card list operations", {
+      moveReads: 1 + querySizes[0], moveWrites: requests[2].writes.length,
+      deleteReads: 1 + querySizes[1] + requests[5].documents.length, deleteWrites: requests[6].writes.length,
+    });
+  });
+});
+
+test("indexed list deletion rejects a new member card added after confirmation opened", async ({ page }) => {
+  const suffix = randomUUID();
+  const app = initializeApp({ apiKey: projectId, projectId, appId: "1:123:web:goalkit-browser" }, suffix);
+  try {
+    const member = await createAccount(app, "Jamie", suffix);
+    const db = getFirestore(app);
+    connectFirestoreEmulator(db, "127.0.0.1", 8088);
+    await withLaunchBoard(page, async ({ workspace, owner, board }) => {
+      await updateDoc(workspace, { members: [owner.uid, member.uid] });
+      await page.getByRole("button", { name: "Board actions" }).click();
+      await page.getByRole("button", { name: "Upgrade card storage" }).click();
+      await expect.poll(async () => (await getDocFromServer(board)).data().cardIds).toContain("landing");
+      await page.reload();
+      await page.getByRole("button", { name: "List actions: To do" }).click();
+      await page.getByRole("button", { name: "Delete list" }).click();
+      const confirm = page.getByRole("button", { name: "Yes, delete it!" });
+      await expect(confirm).toBeVisible();
+      const before = (await getDocFromServer(board)).data();
+      const add = writeBatch(db);
+      const cardIds = [...before.cardIds, "late"];
+      add.update(doc(db, board.path), { cardIds });
+      add.set(doc(db, board.path, "cards", "late"), { id: "late", title: "Added later", listId: "todo", position: 399 });
+      await add.commit();
+      await confirm.click();
+      await expect(page.getByText(/Review the list before deleting it/)).toBeVisible();
+      expect((await getDocFromServer(board)).data()).toMatchObject({ cardIds, boardLists: before.boardLists });
+      await page.reload();
+      await expect(page.getByText("Added later", { exact: true })).toBeVisible();
+    });
+  } finally {
+    await deleteApp(app);
+  }
 });
 
 test("last check celebrates after closing the card and respects reduced motion", async ({ page }) => {
