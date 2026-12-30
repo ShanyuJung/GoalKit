@@ -2,6 +2,8 @@
 
 以 React、TypeScript 與 Firebase 建立的協作看板，提供工作區、卡片拖曳、成員指派、進度圖表及聊天室。
 
+[套件與技術優化計畫](docs/technology-optimization-plan.md) 整理 Firestore 讀寫量、首頁載入與套件升級的基準、執行順序及驗收方式。
+
 [開啟 GoalKit](https://goalkit-phi.vercel.app/)
 
 <picture>
@@ -150,6 +152,8 @@ Dashboard 用一個 Firestore 即時查詢取得自己擁有或受邀的工作�
 
 卡片排程可直接輸入 UTC 時間（`YYYY-MM-DD HH:mm`），或開啟日曆選日期。選好日期後，時間欄位會自動反白，方便接著輸入時、分。截止時間必須晚於開始時間。
 
+即時同步時，已升級看板會沿用未變動的卡片與清單，留言只重新排序有異動的討論串。略過快取或待確認的留言快照後，會從下一份有效快照重建完整清單。這項改善減少瀏覽器運算，不影響 Firestore 計費讀取。
+
 ## Spark 協作版本
 
 本分支使用 Firebase Authentication（Email／Password）與 Cloud Firestore，移除前端對 Realtime Database 上線狀態、Storage 頭像上傳的依賴。頭像改為姓名首字，成員列顯示工作區成員，不代表正在上線。
@@ -175,7 +179,7 @@ React 與 React DOM 從 18.3.1 升級到 19.3.1，前端測試使用 Testing Lib
 
 ## 本機開發
 
-應用程式使用 Node.js 24.12 以上的 24.x 和 Vite。本機開發預設使用 3000 埠，`npm start` 也能啟動同一個開發伺服器。
+應用程式使用 Node.js 24.12 以上的 24.x 和 Vite 8.4.6。本機開發預設使用 3000 埠，`npm start` 也能啟動同一個開發伺服器。
 
 ```sh
 npm ci --ignore-scripts
@@ -192,15 +196,15 @@ REACT_APP_FIREBASE_PROJECT_ID=your-project-id
 REACT_APP_FIREBASE_APP_ID=your-app-id
 ```
 
-`vite.config.mjs` 保留專案原本的 Firebase 環境變數前綴，所以現有 Vercel 設定可沿用。`src/firebase.ts` 仍保留舊設定欄位，應用程式目前使用 Authentication 與 Firestore。這些 Web 設定會被打包到瀏覽器，服務帳戶私鑰應保留在伺服器。正式環境需啟用 Email／Password 登入，並將正式與測試網站網域加入 Authentication 的授權網域。
+`vite.config.mjs` 保留專案原本的 Firebase 環境變數前綴，所以現有 Vercel 設定可沿用。`src/firebaseAuth.ts` 仍保留舊設定欄位，應用程式目前使用 Authentication 與 Firestore。這些 Web 設定會被打包到瀏覽器，服務帳戶私鑰應保留在伺服器。正式環境需啟用 Email／Password 登入，並將正式與測試網站網域加入 Authentication 的授權網域。
 
-路由套件使用 React Router 7.18.7。既有工作區、看板、卡片和圖表網址可直接開啟，載入深層頁面時會先顯示載入狀態。
+路由套件使用 React Router 7.18.8。既有工作區、看板、卡片和圖表網址可直接開啟，載入深層頁面時會先顯示載入狀態。
 
-Vite 依頁面延後載入登入、工作區、看板及圖表。開啟甘特圖時才載入甘特圖程式與樣式，Firebase Authentication 和 Firestore 也輸出為獨立的 JavaScript 檔案。正式建置沿用 Vite 預設的 500 kB 警告門檻，可用 `npm run build` 查看各檔案大小。
+Vite 依頁面延後載入登入、工作區、看板及圖表。甘特圖與進度圖各自在開啟時載入。未登入時首頁、登入與註冊頁只初始化 Authentication，待登入同步名片或進入需讀取資料的頁面時才載入 Firestore。正式建置沿用 Vite 預設的 500 kB 警告門檻，可用 `npm run build` 查看各檔案大小。
 
 彈窗使用 SweetAlert2 11。應用程式透過 `showAlert` 將標題與內文當成純文字顯示，並以確認結果決定是否執行刪除或登出。
 
-Firebase Web SDK 更新到 13.5.0，新增 Node.js 24.12 的最低版本要求。Authentication、Firestore 的用法、Web 環境變數和本機模擬器連線方式維持相同。
+Firebase Web SDK 使用 13.5.1，專案要求 Node.js 24.12 以上的 24.x。Authentication、Firestore 的用法、Web 環境變數和本機模擬器連線方式維持相同。
 
 進度圖表使用 Recharts 3.11.3，卡片等紀錄仍使用 UUID v4，由 `uuid` 11.1.1 產生。雙帳號瀏覽器驗收也會檢查新增卡片、圖表載入及滑鼠移到任務分布圖時顯示的分類與數量。
 
@@ -277,13 +281,13 @@ npm audit
 npm audit --omit=dev
 ```
 
-`npm test` 會用 Vitest 執行一次前端測試，開發時可用 `npm run test:watch` 持續重跑。正式建置前會執行 TypeScript 型別檢查。
+`npm test` 使用 Vitest 的 `vmThreads` 執行前端測試，保留測試檔隔離。需要比較不同執行方式時可用 `npm test -- --pool=forks`。開發時可用 `npm run test:watch` 持續重跑。正式建置前會執行 TypeScript 型別檢查。
 
 卡片期限顏色與工期、任務分布圖共用每分鐘更新的時間，開著看板或圖表也會反映逾期狀態。
 
 `npm audit` 檢查根目錄鎖定檔的全部相依套件，`npm audit --omit=dev` 檢查正式相依套件。更新 ESLint 與相關外掛後，這兩項掃描當下均為 0 項通報。另有獨立鎖定檔的子目錄須各自執行掃描。
 
-Firestore 規則測試需要 Java 21；測試使用 `demo-goalkit-security` 與 `127.0.0.1:8088`，不需要正式專案帳密：
+Firestore 規則測試使用 Java 21、Firebase CLI 15.40.0、Firebase SDK 13.5.1 和 `@firebase/rules-unit-testing` 6.0.0。CLI 15 會提示未來的 Java 版本需求，升級 CLI 16 前需先準備 Java 25。測試使用 `demo-goalkit-security` 與 `127.0.0.1:8088`，不需要正式專案帳密。首次執行會下載模擬器。
 
 ```sh
 cd tests/security
@@ -294,6 +298,12 @@ npm test
 測試涵蓋跨工作區存取、拖曳寫入、移除成員後撤權、私人資料與名片欄位限制、聊天作者與分頁限制，以及前端名片同步和舊資料 fallback。前端回歸測試也會模擬切換帳號、聊天室、工作區與看板圖表，確認舊的查詢結果或監聽回呼不會覆蓋目前畫面。聊天權限變更時會清除上一段監聽的分頁結果。甘特圖和分布圖測試會確認最後一個清單移除後清空圖表，以及移除成員或標籤後重新計算圖表寬度。註冊表單測試會確認 Firebase 回傳的 email 錯誤會保留至使用者修改 email。
 
 個人任務摘要的單元測試涵蓋多人指派、跨看板相同 ID、當地午夜與缺少期限的情況。規則測試也會確認升級版看板能依指派人查詢，以及工作區移除成員後會拒絕該查詢。
+
+### 本機看板交易量測
+
+安裝根目錄與 `tests/security` 的套件後，在根目錄執行 `npm run test:transactions`。規則、交易和瀏覽器三組測試共用本機 8088 埠，請依序執行。交易測試使用虛構的 `demo-goalkit-security`，直接呼叫前端看板程式與本機 Firestore 模擬器。
+
+測試涵蓋舊看板、10／100／399／400 張獨立卡片的看板，以及兩位成員同時移動與編輯造成的交易重試。每次嘗試分開統計文件讀取、寫入與刪除，另列交易外的拖曳標記。這些數字包含未提交的嘗試，不包含測試資料準備、重讀驗證、規則額外讀取或即時監聽。詳見[交易讀寫量](docs/technology-optimization-plan.md#交易讀寫量)。
 
 ### 本機雙帳號瀏覽器測試
 

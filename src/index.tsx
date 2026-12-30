@@ -3,6 +3,7 @@ import isPropValid from "@emotion/is-prop-valid";
 import { StyleSheetManager } from "styled-components";
 import {
   Navigate,
+  type LoaderFunctionArgs,
   Route,
   createBrowserRouter,
   createRoutesFromElements,
@@ -10,7 +11,9 @@ import {
 import { RouterProvider } from "react-router/dom";
 import App from "./App";
 import Home from "./pages/Home/Home";
-import { checkPermissionHandler } from "./pages/Project/projectLoader";
+
+const checkPermissionHandler = async (args: LoaderFunctionArgs) =>
+  (await import("./pages/Project/projectLoader")).checkPermissionHandler(args);
 
 const loadProject = async () => ({ Component: (await import("./pages/Project/Project")).default });
 

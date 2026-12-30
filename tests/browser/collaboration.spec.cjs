@@ -208,11 +208,12 @@ test("the production build serves lazy public routes within the JavaScript size 
     const origin = `http://127.0.0.1:${server.httpServer.address().port}`;
     await page.goto(origin);
     await expect(page.getByRole("heading", { name: /Assign tasks.*See progress/ })).toBeVisible();
-    expect(loadedScripts.filter(file => /\/(?:Project|Chart|Login|Signup)-/.test(file))).toEqual([]);
+    expect(loadedScripts.filter(file => /\/(?:firebase-firestore|Project|Chart|ProgressChart|GanttChart|Login|Signup)-/.test(file))).toEqual([]);
     await page.goto(`${origin}/login`);
     await expect(page.getByRole("button", { name: "Login", exact: true })).toBeVisible();
     await page.goto(`${origin}/signup`);
     await expect(page.getByRole("button", { name: "Signup", exact: true })).toBeVisible();
+    expect(loadedScripts.filter(file => file.includes("/firebase-firestore-"))).toEqual([]);
     expect(loadedScripts.some(file => file.includes("/Login-"))).toBe(true);
     expect(loadedScripts.some(file => file.includes("/Signup-"))).toBe(true);
     expect(problems).toEqual([]);

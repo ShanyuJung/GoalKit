@@ -9,12 +9,12 @@
     "@emotion/is-prop-valid": "^1.4.0",
     "@hello-pangea/dnd": "^18.0.1",
     "@nikmaxott/gantt-task-react": "^1.0.2",
-    "firebase": "^13.5.0",
-    "immer": "^9.0.16",
+    "firebase": "^13.5.1",
+    "immer": "^9.0.21",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "react-is": "^19.3.1",
-    "react-router": "^7.18.7",
+    "react-router": "^7.18.8",
     "recharts": "^3.11.3",
     "styled-components": "^6.7.0",
     "sweetalert2": "^11.26.26",
@@ -31,6 +31,7 @@
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
     "test": "vitest run",
+    "test:transactions": "node tests/security/node_modules/firebase-tools/lib/bin/firebase.js emulators:exec --only firestore --project demo-goalkit-security \"node tests/runEmulatorTest.cjs node_modules/vitest/vitest.mjs run --config tests/transactions/vitest.config.mjs\"",
     "test:watch": "vitest"
   },
   "devDependencies": {
@@ -49,7 +50,7 @@
     "jsdom": "^29.1.1",
     "typescript": "~5.9.3",
     "typescript-eslint": "^8.75.0",
-    "vite": "^8.4.2",
+    "vite": "^8.4.6",
     "vite-plugin-svgr": "^5.2.0",
     "vitest": "^5.1.2"
   }
