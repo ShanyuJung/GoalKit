@@ -1,12 +1,17 @@
-import { doc, runTransaction } from "firebase/firestore";
+import { arrayRemove, doc, runTransaction } from "firebase/firestore";
 import { db } from "../../firebase";
 import { applyBoardAction, type BoardAction } from "./boardActions";
 import { appendIndexedCard, readBoard, readProject, updateBoardLayout, writeBoard } from "./projectCards";
 
 export const updateProjectLists = (
   projectID: string,
-  action: BoardAction
+  action: BoardAction,
+  indexedUserID?: string,
 ) => {
+  if (indexedUserID && /^[\w-]+$/.test(projectID) && (action.type === "moveAll" || action.type === "deleteList")) {
+    return import("./indexedListTransaction").then(({ updateIndexedList }) =>
+      updateIndexedList(projectID, action, indexedUserID));
+  }
   const projectRef = doc(db, "projects", projectID);
   return runTransaction(db, async transaction => {
     if (action.type === "addList" && !action.list.cards.length) {
@@ -27,7 +32,7 @@ export const updateProjectLists = (
       if (!card.exists()) return;
       if (thread.exists()) transaction.delete(thread.ref);
       transaction.delete(card.ref);
-      transaction.update(projectRef, { cardIds: stored.cardIds.filter(key => key !== id) });
+      transaction.update(projectRef, { cardIds: arrayRemove(id) });
       return;
     }
     const current = await readBoard(transaction, projectRef, stored);
