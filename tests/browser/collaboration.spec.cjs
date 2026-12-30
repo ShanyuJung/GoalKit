@@ -1,5 +1,6 @@
 const { test, expect } = require("@playwright/test");
 const { checkThemes } = require("./appearance.cjs");
+const recordUsage = require("../recordUsage.cjs");
 const { initializeApp, deleteApp } = require("firebase/app");
 const { connectAuthEmulator, createUserWithEmailAndPassword, getAuth, updateProfile } = require("firebase/auth");
 const { connectFirestoreEmulator, doc, getDocFromServer, getFirestore, serverTimestamp, setDoc, updateDoc, writeBatch } = require("firebase/firestore");
@@ -895,10 +896,12 @@ test("indexed list transactions append in board order and remove matching thread
     expect(new Set(requests.slice(3).map(body => body.transaction)).size).toBe(1);
     expect(requests[5].documents).toHaveLength(combined.length);
     expect(requests[6].writes).toHaveLength(combined.length + 2);
-    console.log("400-card list operations", {
-      moveReads: 1 + querySizes[0], moveWrites: requests[2].writes.length,
-      deleteReads: 1 + querySizes[1] + requests[5].documents.length, deleteWrites: requests[6].writes.length,
-    });
+    recordUsage("move list", 400, [{ reads: 1 + querySizes[0], writes: requests[2].writes.length, deletes: 0 }]);
+    recordUsage("delete list", 400, [{
+      reads: 1 + querySizes[1] + requests[5].documents.length,
+      writes: requests[6].writes.filter(write => write.update).length,
+      deletes: requests[6].writes.filter(write => write.delete).length,
+    }]);
   });
 });
 

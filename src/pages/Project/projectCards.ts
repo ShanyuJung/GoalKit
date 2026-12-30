@@ -1,5 +1,5 @@
 import {
-  collection, doc, onSnapshot, runTransaction, type DocumentData, type DocumentReference,
+  arrayUnion, collection, doc, onSnapshot, runTransaction, type DocumentData, type DocumentReference,
   type FirestoreError, type Transaction,
 } from "firebase/firestore";
 import type { CardInterface, ListInterface, ProjectInterface } from "../../types";
@@ -195,9 +195,13 @@ export async function moveIndexedCard(
     break;
   }
   if (index < 0) throw new Error("The destination changed while dragging.");
-  next.splice(index, 0, id);
   transaction.update(target, { listId: targetId, position });
-  transaction.update(ref, { ...fields, cardIds: next });
+  if (index === ids.indexOf(id)) {
+    if (Object.keys(fields).length) transaction.update(ref, fields);
+  } else {
+    next.splice(index, 0, id);
+    transaction.update(ref, { ...fields, cardIds: next });
+  }
 }
 
 export async function appendIndexedCard(
@@ -210,7 +214,7 @@ export async function appendIndexedCard(
   const target = cardRef(ref, card.id);
   if (ids.includes(card.id) || (await transaction.get(target)).exists()) throw new Error("Card already exists.");
   transaction.set(target, packCard(card, listId, boardCardLimit - 1));
-  transaction.update(ref, { cardIds: [...ids, card.id] });
+  transaction.update(ref, { cardIds: arrayUnion(card.id) });
 }
 
 export const editBoardCard = async (
