@@ -16,6 +16,20 @@ export const updateProjectLists = (
     if (action.type === "addCard" && stored.cardIds) {
       return appendIndexedCard(transaction, projectRef, stored, action.listID, action.card);
     }
+    if (action.type === "deleteCard" && stored.cardIds) {
+      const id = action.cardID;
+      if (!stored.cardIds.includes(id)) return;
+      // Preserve the remaining index order and retry if a comment arrives during deletion.
+      const [card, thread] = await Promise.all([
+        transaction.get(doc(projectRef, "cards", id)),
+        transaction.get(doc(projectRef, "threads", id)),
+      ]);
+      if (!card.exists()) return;
+      if (thread.exists()) transaction.delete(thread.ref);
+      transaction.delete(card.ref);
+      transaction.update(projectRef, { cardIds: stored.cardIds.filter(key => key !== id) });
+      return;
+    }
     const current = await readBoard(transaction, projectRef, stored);
     const { lists, cardIds } = current.project;
     const next = applyBoardAction(lists, action);
