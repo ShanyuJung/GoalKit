@@ -4,7 +4,8 @@ const { initializeApp, deleteApp } = require("firebase/app");
 const { connectAuthEmulator, createUserWithEmailAndPassword, getAuth, updateProfile } = require("firebase/auth");
 const { connectFirestoreEmulator, doc, getDocFromServer, getFirestore, serverTimestamp, setDoc, updateDoc } = require("firebase/firestore");
 const { randomUUID } = require("node:crypto");
-const { readdir, stat } = require("node:fs/promises");
+const { readFile, readdir, stat } = require("node:fs/promises");
+const { gzipSync } = require("node:zlib");
 const path = require("node:path");
 
 const projectId = "demo-goalkit-browser";
@@ -208,6 +209,15 @@ test("the production build serves lazy public routes within the JavaScript size 
     const origin = `http://127.0.0.1:${server.httpServer.address().port}`;
     await page.goto(origin);
     await expect(page.getByRole("heading", { name: /Assign tasks.*See progress/ })).toBeVisible();
+    await page.getByRole("combobox", { name: "Move Design the pricing page to" }).selectOption("2");
+    await page.getByRole("checkbox", { name: "Complete Design the pricing page" }).press("Space");
+    const demo = page.getByRole("figure", { name: "Example board" });
+    await expect(demo.locator('[aria-live="polite"]')).toHaveText("2 of 3 complete");
+    const home = new Set(loadedScripts.filter(file => file.startsWith("/assets/")));
+    expect(home.size).toBeGreaterThan(0);
+    let compressed = 0;
+    for (const file of home) compressed += gzipSync(await readFile(path.join(assetsDir, path.basename(file)))).length;
+    expect(compressed).toBeLessThan(298_711);
     expect(loadedScripts.filter(file => /\/(?:firebase-firestore|Project|Chart|ProgressChart|GanttChart|Login|Signup)-/.test(file))).toEqual([]);
     await page.goto(`${origin}/login`);
     await expect(page.getByRole("button", { name: "Login", exact: true })).toBeVisible();

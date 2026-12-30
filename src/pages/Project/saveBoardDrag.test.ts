@@ -38,6 +38,19 @@ test("a successful drop saves position and removes the marker in one write", asy
   });
 });
 
+test("新格式欄位換位只讀看板，保留同步新增的清單與編碼標題", async () => {
+  const get = vi.fn().mockResolvedValue({ data: () => ({
+    lists: [], boardLists: ["a:A%7CB", "b:B", "c:C"], cardIds: ["x", "y"],
+  }) });
+  (runTransaction as Mock).mockImplementationOnce((_db, apply) => apply({ get, update: transactionUpdate }));
+  await startBoardDrag("p", "b", "BOARD", "Member")?.(lists => [lists[1], lists[0], lists[2]]);
+  expect(get).toHaveBeenCalledTimes(1);
+  expect(transactionUpdate).toHaveBeenCalledWith("project-ref", {
+    boardLists: ["b:B", "a:A%7CB", "c:C"],
+    draggingLists: { remove: { listID: "b", displayName: "Member" } },
+  });
+});
+
 test("cancel waits for the initial marker write, then clears it without moving cards", async () => {
   let resolveMarker: () => void = () => undefined;
   (updateDoc as Mock).mockReturnValueOnce(new Promise<void>(resolve => {
