@@ -17,7 +17,7 @@
 - 新增 `memberProfiles/{uid}` 基本名片，只含 uid 與 displayName。已登入且知道 UID 者可讀取，不能列舉集合或修改他人的名片。
 - 登入與姓名更新時同步名片；同內容不重複寫入，失敗時顯示重試提示。舊成員尚未同步時顯示 `Member <UID 前六碼>`，不改動成員關係或卡片指派。
 - 邀請改以 Profile 頁的 Member ID；移除 email 搜尋入口，工作區成員頁不展示他人的 email。
-- 移除前端 RTDB 上線同步與 Storage 頭像上傳，使用姓名首字頭像及不宣稱在線狀態的工作區成員列。`functions/` 僅保留歷史程式，毋須部署。
+- 移除前端 RTDB 上線同步與 Storage 頭像上傳，使用姓名首字頭像及不宣稱在線狀態的工作區成員列。2026-12-30 查詢正式環境，舊函式 `onUserStatusChanged` 仍為 `ACTIVE`。保留 `functions/`，不隨前端部署。退役前需另行核對觸發來源、使用紀錄及回復可行性，維持 Spark 和 RTDB 拒絕規則。
 - 聊天室監聽最近 50 則，游標分頁載入歷史，每次最多 50 則；限制作者 UID、伺服器時間戳及 5000 字元。處理監聽失敗，避免保留失去權限的聊天畫面。
 - 路由 loader 等待 Authentication 初始狀態，避免直接重整頁面時過早讀取 Firestore。
 - 移除成員、移動卡片的動態 SweetAlert2 內容改用 titleText/text，避免名稱被當成 HTML。

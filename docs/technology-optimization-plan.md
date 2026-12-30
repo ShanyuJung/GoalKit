@@ -13,7 +13,8 @@
 | 測試工具與套件 | 改用 Java 25 與 CLI 16。移除未使用的 Immer 9 直接相依，保留 Recharts 所需的 Immer 11。完整測試未觀察到混用 Node 環境的效益 |
 | 閒置聊天室 | 首次開啟後監聽工作區文件，撤權時清除訊息。雙帳號測試從只記錄結果改為要求閒置時也能通過 |
 | 看板交易 | 刪除單卡固定讀取 3 份文件。補測同時新增清單、移動同一卡片、刪除目的欄、刪卡時新增留言與排序邊界 |
-| 另案追蹤 | CLI 仍有 7 項中風險通報。歷史 `functions/` 保持停用，刪除前仍須核對外部部署。PR 自動化已完成評估，尚未啟用 |
+| PR 驗收與套件更新 | 加入 GitHub Actions 與 Dependabot 設定，見 [README](../README.md#pr-自動檢查與相依更新)。自動更新設定須進入預設分支才會生效 |
+| 另案追蹤 | CLI 仍有 7 項中風險通報。2026-12-30 核對正式 Firebase 專案，舊函式 `onUserStatusChanged` 仍為 `ACTIVE`，暫不移除 `functions/` |
 
 ## 執行順序
 
@@ -46,7 +47,7 @@
 | 根目錄 | 0 | 0 | 0 | 0 | 同時保留 `npm audit --omit=dev` 檢查 |
 | tests/browser | 0 | 0 | 0 | 0 | 更新 CLI 後重跑雙帳號測試 |
 | tests/security | 0 | 21 | 10 | 1 | 優先追查 [tar 通報](https://github.com/advisories/GHSA-23hp-3jrh-7fpw) 的相依路徑 |
-| functions | 4 | 6 | 15 | 3 | 歷史程式，維持停用。確認無部署或工具引用後另案評估移除 |
+| functions | 4 | 6 | 15 | 3 | 歷史程式，保留原始碼並分開稽核，不隨前端部署 |
 
 - [x] `tests/security` 更新至 Firebase SDK 13.5.1、rules-unit-testing 6.0.0 與 firebase-tools 15.40.0。Java 21 搭配 Firestore Emulator 1.22.0 通過 26 項規則測試，確認 101 次預期拒絕。交易量測 6 項及 Chrome 瀏覽器 41 項測試全數通過。
 - [x] 根目錄以 `npm outdated` 重查後分三批更新，每批皆通過 151 項測試與建置。Firebase 13.5.1 的 Auth 區塊 gzip 由 25.66 增至 25.97 kB。React Router 7.18.8 與 Immer 9.0.21 更新後，assistant 共用區塊由 79.74 增至 79.83 kB。Vite 8.4.6 更新後 Chart 由 127.67 降至 124.84 kB，首頁 6 個入口及預載 JS 合計 974,898 bytes，gzip 後 298,711 bytes。原始碼未直接匯入 Immer，後續已移除直接相依。
