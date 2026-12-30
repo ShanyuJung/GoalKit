@@ -165,13 +165,13 @@ test('card documents validate main fields, date ranges and every encoded list en
     {time:{start:2,deadline:1}}, {time:{start:0,deadline:1,extra:true}}, {time:{start:0.5,deadline:1}},
     {owner:['member',4]}, {tagsIDs:['first','second|third']}, {todo:['step1:0:OK','step2:2:Wrong']},
     {todo:['step1:0:OK','step2:1:  ']}, {todo:['step1:0:OK',{title:'wrong'}]},
-    {position:-1}, {listId:'outside/board'}, {extra:true},
+    {position:-1}, {position:0.5}, {position:400}, {listId:'outside/board'}, {extra:true},
   ]) await assertFails(updateDoc(card, patch));
 
   await assertFails(updateDoc(doc(member, 'projects/validated'), {lists:[{id:'todo',title:'Shadow',cards:[]}]}));
   await assertFails(updateDoc(doc(member, 'projects/validated'), {cardIds:['card','card']}));
   await assertFails(getDoc(doc(dbFor('outsider'), 'projects/validated/cards/card')));
-  await assertSucceeds(updateDoc(card, {title:'Revised'}));
+  await assertSucceeds(updateDoc(card, {title:'Revised', position:399}));
   await assertFails(deleteDoc(card));
   const remove = writeBatch(member);
   remove.update(doc(member, 'projects/validated'), {cardIds:[]});

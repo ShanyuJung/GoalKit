@@ -3,19 +3,25 @@ const { setTimeout: delay } = require("node:timers/promises");
 
 async function stopFirestore(host) {
   const url = `http://${host}`;
-  const response = await fetch(`${url}/shutdown`, {
-    method: "POST",
-    signal: AbortSignal.timeout(5_000),
-  });
-  if (!response.ok) throw new Error(`Firestore emulator shutdown returned HTTP ${response.status}.`);
-  await response.text();
+  try {
+    const response = await fetch(`${url}/shutdown`, {
+      method: "POST",
+      signal: AbortSignal.timeout(5_000),
+    });
+    if (!response.ok) throw new Error(`Firestore emulator shutdown returned HTTP ${response.status}.`);
+    await response.text();
+  } catch (error) {
+    // Emulator 1.23 can reset the HTTP connection while stopping on Windows.
+    // Still require a refused connection below before reporting success.
+    if (error.cause?.code !== "ECONNRESET") throw error;
+  }
 
   for (let attempt = 0; attempt < 40; attempt++) {
     try {
       await fetch(url, { signal: AbortSignal.timeout(250) });
     } catch (error) {
       if (error.cause?.code === "ECONNREFUSED") return;
-      if (error.name !== "TimeoutError") throw error;
+      if (error.name !== "TimeoutError" && error.cause?.code !== "ECONNRESET") throw error;
     }
     await delay(100);
   }

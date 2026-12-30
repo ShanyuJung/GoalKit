@@ -5,7 +5,7 @@ import { useChatMessages, useWorkspaceChat } from "./useChatMessages";
 
 vi.mock("../../firebase", () => ({ db: {} }));
 vi.mock("firebase/firestore", () => ({
-  collection: vi.fn(), query: vi.fn(), orderBy: vi.fn(),
+  doc: vi.fn(), collection: vi.fn(), query: vi.fn(), orderBy: vi.fn(),
   limit: vi.fn(), startAfter: vi.fn(), getDocs: vi.fn(), onSnapshot: vi.fn(),
 }));
 const snapshotDoc = (n: number, pending = false) => ({
@@ -31,20 +31,55 @@ test("a workspace reads no messages until chat is opened and reuses the listener
   expect(result.current.isOpen).toBe(false);
 
   act(() => result.current.toggleChat());
-  expect(onSnapshot).toHaveBeenCalledTimes(1);
+  expect(onSnapshot).toHaveBeenCalledTimes(2);
   expect(result.current.isOpen).toBe(true);
   act(() => result.current.closeChat());
   expect(result.current.isOpen).toBe(false);
   act(() => result.current.toggleChat());
-  expect(onSnapshot).toHaveBeenCalledTimes(1);
+  expect(onSnapshot).toHaveBeenCalledTimes(2);
 
   rerender({ id: "b" });
-  expect(unsubscribe).toHaveBeenCalledTimes(1);
+  expect(unsubscribe).toHaveBeenCalledTimes(2);
   expect(result.current.isOpen).toBe(false);
-  expect(onSnapshot).toHaveBeenCalledTimes(1);
+  expect(onSnapshot).toHaveBeenCalledTimes(2);
   rerender({ id: "a" });
   expect(result.current.isOpen).toBe(false);
-  expect(onSnapshot).toHaveBeenCalledTimes(1);
+  expect(onSnapshot).toHaveBeenCalledTimes(2);
+});
+
+test("閒置時收到工作區撤權通知會清除對話，舊的訊息回呼不能恢復內容", () => {
+  const stopWorkspace = vi.fn();
+  const stopMessages = vi.fn();
+  vi.mocked(onSnapshot).mockReturnValueOnce(stopWorkspace).mockReturnValueOnce(stopMessages);
+  const { result } = renderHook(() => useWorkspaceChat("a", true, "alex"));
+  act(() => result.current.toggleChat());
+  const [, , membership, denied] = (onSnapshot as Mock).mock.calls[0];
+  emit({ ...page([1]), metadata: { fromCache: true } });
+  expect(result.current.messages).toEqual([]);
+  act(() => membership({ metadata: {}, exists: () => true, data: () => ({ members: ["alex"] }) }));
+  emit(page([2]));
+  expect(result.current.messages.map(message => message.id)).toEqual(["2"]);
+  act(() => result.current.closeChat());
+  act(() => denied({ code: "permission-denied" }));
+  emit(page([3]));
+  expect(result.current.accessLost).toBe(true);
+  expect(result.current.messages).toEqual([]);
+  expect(stopWorkspace).toHaveBeenCalledOnce();
+  expect(stopMessages).toHaveBeenCalledOnce();
+});
+
+test("成員清單只採信伺服器確認的撤權結果", () => {
+  const { result } = renderHook(() => useWorkspaceChat("a", true, "alex"));
+  act(() => result.current.toggleChat());
+  const membership = (onSnapshot as Mock).mock.calls[0][2];
+  const removed = { exists: () => true, data: () => ({ members: ["casey"] }) };
+  emit(page([1]));
+  act(() => membership({ ...removed, metadata: { fromCache: true } }));
+  act(() => membership({ ...removed, metadata: { hasPendingWrites: true } }));
+  expect(result.current.messages).toHaveLength(1);
+  act(() => membership({ ...removed, metadata: {} }));
+  expect(result.current.accessLost).toBe(true);
+  expect(result.current.messages).toEqual([]);
 });
 test("history pages merge without duplicate messages and survive live window changes", async () => {
   const { result } = renderHook(() => useChatMessages("a", true));
@@ -70,7 +105,7 @@ test("changing workspace discards a late history response", async () => {
 });
 test("late callbacks from the previous chat cannot replace the current messages", () => {
   const { result, rerender } = renderHook(({ id }) => useChatMessages(id, true), { initialProps: { id: "a" } });
-  const [, , oldSnapshot, oldError] = (onSnapshot as Mock).mock.calls[0];
+  const [, , oldSnapshot, oldError] = (onSnapshot as Mock).mock.calls[1];
   emit(page([10]));
   rerender({ id: "b" });
   emit(page([20]));
@@ -82,7 +117,7 @@ test("late callbacks from the previous chat cannot replace the current messages"
 test("permission loss clears displayed data and exposes an error", async () => {
   const { result } = renderHook(() => useChatMessages("a", true));
   emit(page([3, 2, 1]));
-  act(() => (onSnapshot as Mock).mock.calls[0][3](new Error("permission-denied")));
+  act(() => (onSnapshot as Mock).mock.calls[1][3](new Error("permission-denied")));
   expect(result.current.messages).toEqual([]);
   expect(result.current.chatError).toBe(true);
 });
@@ -121,7 +156,7 @@ test("載入失敗後重試可顯示空聊天室，切換帳號會關閉聊天�
   expect(result.current.chatError).toBe(true);
   expect(result.current.accessLost).toBe(false);
   act(() => result.current.retryChat());
-  expect(onSnapshot).toHaveBeenCalledTimes(2);
+  expect(onSnapshot).toHaveBeenCalledTimes(4);
   emit(page([]));
   expect(result.current.ready).toBe(true);
   expect(result.current.chatError).toBe(false);

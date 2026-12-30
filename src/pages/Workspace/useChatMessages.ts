@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
-  collection, getDocs, limit, onSnapshot, orderBy, query, startAfter,
+  collection, doc, getDocs, limit, onSnapshot, orderBy, query, startAfter,
   QueryDocumentSnapshot, DocumentData, Timestamp,
 } from "firebase/firestore";
 import { firestoreErrorMessage } from "../../utils/firestoreErrorMessage";
@@ -17,7 +17,7 @@ const readMessage = (snapshot: QueryDocumentSnapshot<DocumentData>) =>
   ({ ...snapshot.data({ serverTimestamps: "estimate" }), id: snapshot.id } as ChatMessage);
 
 type MessageSnapshot = QueryDocumentSnapshot<DocumentData>;
-type ChatScope = { workspaceID: string | undefined; enabled: boolean; attempt: number };
+type ChatScope = { workspaceID: string | undefined; userID?: string; enabled: boolean; attempt: number };
 type ChatSession = {
   scope: ChatScope;
   active: boolean;
@@ -25,7 +25,17 @@ type ChatSession = {
   loadPending: boolean;
   history: Map<string, ChatMessage>;
   live: MessageSnapshot[];
-  unsubscribe?: () => void;
+  stopMessages?: () => void;
+  stopMembership?: () => void;
+};
+const stopSession = (session: ChatSession) => {
+  if (!session.active) return;
+  session.active = false;
+  session.stopMembership?.();
+  session.stopMessages?.();
+  session.history.clear();
+  session.live = [];
+  session.cursor = undefined;
 };
 const emptyChat = {
   messages: [] as ChatMessage[], hasOlder: false, loadingOlder: false, chatError: false,
@@ -43,9 +53,9 @@ const readMessages = ({ history, live }: ChatSession) => {
   );
 };
 
-export const useChatMessages = (workspaceID: string | undefined, enabled: boolean) => {
+export const useChatMessages = (workspaceID: string | undefined, enabled: boolean, userID?: string) => {
   const [attempt, setAttempt] = useState(0);
-  const scope = useMemo(() => ({ workspaceID, enabled, attempt }), [workspaceID, enabled, attempt]);
+  const scope = useMemo(() => ({ workspaceID, enabled, attempt, userID }), [workspaceID, enabled, attempt, userID]);
   const [view, setView] = useState<ChatView & { scope: ChatScope }>();
   const currentView = view?.scope === scope ? view : emptyChat;
   const chatSessionRef = useRef<ChatSession | undefined>(undefined);
@@ -59,11 +69,27 @@ export const useChatMessages = (workspaceID: string | undefined, enabled: boolea
     const session: ChatSession = { scope, active: true, loadPending: false, history: new Map(), live: [] };
     chatSessionRef.current = session;
     let initialized = false;
-    session.unsubscribe = onSnapshot(query(
+    const fail = (error: unknown) => {
+      if (!session.active) return;
+      stopSession(session);
+      setView({ ...emptyChat, scope, chatError: true, accessLost: lostAccess(error),
+        errorMessage: firestoreErrorMessage(error, "Could not load chat. Check your connection.") });
+    };
+    // An idle messages query may not change when the workspace removes a member.
+    // Observe the document that actually changes, without polling or reloading profiles.
+    session.stopMembership = onSnapshot(doc(db, "workspaces", scope.workspaceID),
+      { includeMetadataChanges: true }, snapshot => {
+        if (!session.active || snapshot.metadata.fromCache || snapshot.metadata.hasPendingWrites) return;
+        const members = snapshot.data()?.members;
+        if (!snapshot.exists() || (scope.userID && (!Array.isArray(members) || !members.includes(scope.userID)))) {
+          fail({ code: "permission-denied" });
+        }
+      }, fail);
+    session.stopMessages = onSnapshot(query(
       collection(db, "chatRooms", scope.workspaceID, "messages"),
       orderBy("time", "desc"), limit(PAGE_SIZE)
     ), { includeMetadataChanges: true }, snapshot => {
-      if (!session.active) return;
+      if (!session.active || (!initialized && snapshot.metadata.fromCache)) return;
       // Preserve committed messages that slide out of the live window.
       // Pending writes stay only in the live window, so rejected sends disappear.
       session.live.filter(item => !item.metadata.hasPendingWrites).forEach(item =>
@@ -72,7 +98,7 @@ export const useChatMessages = (workspaceID: string | undefined, enabled: boolea
       session.live = snapshot.docs;
       const messages = readMessages(session);
       let hasOlder: boolean | undefined;
-      if (!initialized && !snapshot.metadata.fromCache) {
+      if (!initialized) {
         session.cursor = snapshot.docs[snapshot.docs.length - 1];
         hasOlder = snapshot.size === PAGE_SIZE;
         initialized = true;
@@ -80,30 +106,16 @@ export const useChatMessages = (workspaceID: string | undefined, enabled: boolea
       setView(previous => ({
         ...(previous?.scope === scope ? previous : emptyChat),
         ...(hasOlder !== undefined && { hasOlder }),
-        scope, messages, ready: initialized || messages.length > 0, chatError: false,
+        scope, messages, ready: true, chatError: false,
       }));
-    }, error => {
-      if (!session.active) return;
-      session.active = false;
-      session.history.clear();
-      session.live = [];
-      setView({ ...emptyChat, scope, chatError: true, accessLost: lostAccess(error),
-        errorMessage: firestoreErrorMessage(error, "Could not load chat. Check your connection.") });
-    });
-    return () => {
-      session.active = false;
-      session.unsubscribe?.();
-    };
+    }, fail);
+    return () => stopSession(session);
   }, [scope]);
 
   const handleAccessError = (error: unknown) => {
     const session = chatSessionRef.current;
     if (!lostAccess(error) || !session?.active || session.scope !== scope) return false;
-    session.active = false;
-    session.unsubscribe?.();
-    session.unsubscribe = undefined;
-    session.history.clear();
-    session.live = [];
+    stopSession(session);
     publish({ ...emptyChat, chatError: true, accessLost: true, errorMessage: firestoreErrorMessage(error) });
     return true;
   };
@@ -141,7 +153,7 @@ export const useWorkspaceChat = (workspaceID: string | undefined, canAccess: boo
   const scope = useMemo(() => ({ workspaceID, userID }), [workspaceID, userID]);
   const [chat, setChat] = useState<{ scope: typeof scope; visible: boolean }>();
   const enabled = canAccess && chat?.scope === scope;
-  const data = useChatMessages(workspaceID, enabled);
+  const data = useChatMessages(workspaceID, enabled, userID);
 
   const toggleChat = () => {
     if (!workspaceID || !canAccess) return;
