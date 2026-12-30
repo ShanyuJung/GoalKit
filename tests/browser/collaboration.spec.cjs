@@ -1190,16 +1190,32 @@ test("timeline keeps dates legible and tasks accessible on resize", async ({ pag
     for (const [name, tick] of [["Half Day", "Wed, Sep 30"], ["Week", "W39"],
       ["Month", "October"], ["Year", "2027"], ["Day", "Wed, 30"]]) {
       await scale(name).check();
-      await expect(calendar.getByText(tick, { exact: true }).first()).toBeAttached();
-      const gaps = await calendar.evaluate(el => {
+      if (name === "Year") {
+        // The previous month header also contains 2027. Wait for the actual year ticks.
+        await expect(calendar.locator(":scope > text")).toHaveText(["2025", "2026", "2027"]);
+        await expect(calendar.locator("text:visible")).toHaveText(["2025", "2026", "2027"]);
+        const offsets = await calendar.evaluate(el => {
+          const rect = el.querySelector("rect").getBoundingClientRect();
+          const ticks = el.querySelectorAll(":scope > text");
+          return Array.from(ticks, (tick, index) => {
+            const box = tick.getBoundingClientRect();
+            return Math.abs(box.x + box.width / 2 - rect.x - (index + 0.5) * rect.width / ticks.length);
+          });
+        });
+        expect(Math.max(...offsets)).toBeLessThan(1);
+      } else {
+        await expect(calendar.getByText(tick, { exact: true }).first()).toBeAttached();
+      }
+      const gaps = await calendar.evaluate((el, scaleName) => {
         const gaps = [];
-        for (const selector of [":scope > text", ".calendarTop text"]) {
+        const rows = scaleName === "Year" ? [":scope > text"] : [":scope > text", ".calendarTop text"];
+        for (const selector of rows) {
           const boxes = Array.from(el.querySelectorAll(selector), label => label.getBoundingClientRect())
             .sort((a, b) => a.left - b.left);
           for (let i = 1; i < boxes.length; i++) gaps.push(boxes[i].left - boxes[i - 1].right);
         }
         return gaps;
-      });
+      }, name);
       expect(gaps.length).toBeGreaterThan(0);
       expect(Math.min(...gaps), name).toBeGreaterThanOrEqual(4);
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(1366);

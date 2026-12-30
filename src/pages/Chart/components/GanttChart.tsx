@@ -36,6 +36,13 @@ const ChartWrapper = styled.div`
     transform: translateX(6px);
   }
   .calendar > text { font-variant-numeric: tabular-nums; }
+  /* 年檢視上下排重複顯示年份。保留上排格線，只將下排年份移到欄位中央。 */
+  &[data-scale="Year"] .calendarTop text { display: none; }
+  &[data-scale="Year"] .calendar > text {
+    dominant-baseline: central;
+    transform-box: view-box;
+    transform: translateY(-30%);
+  }
   [tabindex="0"]:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
   width: 100%;
   padding: 20px;
