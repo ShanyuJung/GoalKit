@@ -10,7 +10,6 @@
     "@hello-pangea/dnd": "^18.0.1",
     "@nikmaxott/gantt-task-react": "^1.0.2",
     "firebase": "^13.5.1",
-    "immer": "^9.0.21",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "react-is": "^19.3.1",

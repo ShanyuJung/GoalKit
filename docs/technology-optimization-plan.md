@@ -4,6 +4,17 @@
 
 優先降低大型看板的 Firestore 讀寫量，並處理規則測試工具的安全通報。維持 Firebase Spark、React、TypeScript 與 Vite。保留原有網址、帳號權限、舊看板和獨立卡片兩種格式，不連結計費帳戶、不開放私人資料查詢，Realtime Database 與 Storage 維持拒絕存取。
 
+## 執行狀態
+
+原訂四階段已經由 [#122](https://github.com/ShanyuJung/GoalKit/pull/122) 至 [#125](https://github.com/ShanyuJung/GoalKit/pull/125) 合入 `develop`，並由 [#126](https://github.com/ShanyuJung/GoalKit/pull/126) 發布至 `main`（`2362047`）。以下後續項目在功能分支驗證，發布狀態以各自的 PR 為準。
+
+| 後續項目 | 處理結果 |
+| --- | --- |
+| 測試工具與套件 | 改用 Java 25 與 CLI 16。移除未使用的 Immer 9 直接相依，保留 Recharts 所需的 Immer 11。完整測試未觀察到混用 Node 環境的效益 |
+| 閒置聊天室 | 首次開啟後監聽工作區文件，撤權時清除訊息。雙帳號測試從只記錄結果改為要求閒置時也能通過 |
+| 看板交易 | 刪除單卡固定讀取 3 份文件。補測同時新增清單、移動同一卡片、刪除目的欄、刪卡時新增留言與排序邊界 |
+| 另案追蹤 | CLI 仍有 7 項中風險通報。歷史 `functions/` 保持停用，刪除前仍須核對外部部署。PR 自動化已完成評估，尚未啟用 |
+
 ## 執行順序
 
 | 階段 | 可獨立交付的工作 | 何時開始 |
@@ -38,7 +49,7 @@
 | functions | 4 | 6 | 15 | 3 | 歷史程式，維持停用。確認無部署或工具引用後另案評估移除 |
 
 - [x] `tests/security` 更新至 Firebase SDK 13.5.1、rules-unit-testing 6.0.0 與 firebase-tools 15.40.0。Java 21 搭配 Firestore Emulator 1.22.0 通過 26 項規則測試，確認 101 次預期拒絕。交易量測 6 項及 Chrome 瀏覽器 41 項測試全數通過。
-- [x] 根目錄以 `npm outdated` 重查後分三批更新，每批皆通過 151 項測試與建置。Firebase 13.5.1 的 Auth 區塊 gzip 由 25.66 增至 25.97 kB。React Router 7.18.8 與 Immer 9.0.21 更新後，assistant 共用區塊由 79.74 增至 79.83 kB。Vite 8.4.6 更新後 Chart 由 127.67 降至 124.84 kB，首頁 6 個入口及預載 JS 合計 974,898 bytes，gzip 後 298,711 bytes。原始碼未直接匯入 Immer，後續可另案評估移除直接相依。
+- [x] 根目錄以 `npm outdated` 重查後分三批更新，每批皆通過 151 項測試與建置。Firebase 13.5.1 的 Auth 區塊 gzip 由 25.66 增至 25.97 kB。React Router 7.18.8 與 Immer 9.0.21 更新後，assistant 共用區塊由 79.74 增至 79.83 kB。Vite 8.4.6 更新後 Chart 由 127.67 降至 124.84 kB，首頁 6 個入口及預載 JS 合計 974,898 bytes，gzip 後 298,711 bytes。原始碼未直接匯入 Immer，後續已移除直接相依。
 - [x] Node.js 24.24.0 下交錯跑 5 輪，原預設耗時 16.25、11.36、11.13、11.35、11.19 秒，vmThreads 為 4.70、4.62、4.79、4.52、4.59 秒。中位數由 11.35 降至 4.62 秒，10 次各 151 項通過，無逾時。已調整 [Vitest 設定](../vite.config.mjs)，保留檔案隔離與慢速模式。部分 .ts 測試也依賴 DOM，純函式改用 Node 環境另行比較。
 - [x] 已評估 PR 自動化。建議先在 PR 執行 `npm run check:push` 和根目錄稽核，再於獨立工作依序跑模擬器與瀏覽器測試。各鎖定檔分開回報，依目錄分組通知更新。規則工具仍有既有通報，先記錄差異，避免每個 PR 都因相同通報失敗。保留虛構專案，不提供正式帳密。這次未啟用 GitHub Actions 或自動開 PR。
 
@@ -49,7 +60,7 @@
 2026-12-29 重新掃描，根目錄的完整與正式相依稽核、瀏覽器測試目錄各為 0。規則工具由 32 降至 14 項，嚴重 0、高 1、中 13。歷史 `functions/` 未變動，專案內未找到執行引用，移除前仍需確認外部部署設定。
 
 - `npm explain tar` 顯示舊 CLI 直接使用 tar 6.2.1，新 CLI 使用 7.5.24，原嚴重通報已排除。高風險仍來自 tar 7，CLI 15 的版本範圍不接受 tar 8。不要用此工具解壓不明來源的封存檔。
-- 中風險涉及 glob、minimatch、uuid、OpenTelemetry 及其上游套件。CLI 16.0.1 試裝時剩 7 項中風險，但實測無法以 Java 21 啟動。下次先準備 Java 25，再驗證 CLI 16 及新模擬器，重新檢查稽核及三組測試。避免使用 `npm audit fix --force` 回退 CLI 或強制覆寫版本。
+- 當時的中風險涉及 glob、minimatch、uuid、OpenTelemetry 及其上游套件。CLI 16.0.1 試裝時剩 7 項中風險，但實測無法以 Java 21 啟動。改用 Java 25 的結果見下節。避免使用 `npm audit fix --force` 回退 CLI 或強制覆寫版本。
 - 另選 6 個純函式測試檔（看板操作、欄位、拖曳、進度、排程及個人任務），37 項在 Node 和 jsdom 都通過，單次分別為 0.664 和 2.08 秒。此比較沒有涵蓋混合環境的完整測試啟動成本，暫時保留原環境。
 
 ### 第一階段後續驗證
