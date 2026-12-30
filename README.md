@@ -124,7 +124,7 @@ Dashboard 用一個 Firestore 即時查詢取得自己擁有或受邀的工作�
 
 甘特圖的任務表、手機清單、時間軸與提示框都依 UTC 日曆日期排列。長條以日期為單位，提示框的 **Duration** 則依實際起訖時間計算。例如 23:00 到隔天 00:00 跨過午夜，實際工期為 1 小時。提示框依卡片勾選狀態顯示 0% 或 100%。升級 gantt-task-react 後，瀏覽器測試會檢查時間軸顏色、刻度間距與提示內容。
 
-甘特圖的時間刻度預設為 **Day**。可直接點選半天、日、週、月或年，也可以用 Tab 移入刻度列後按方向鍵切換。日刻度每欄 56 px，半天刻度每欄 68 px，日期顯示為星期、月份縮寫與日，例如 `Wed, Sep 30`。焦點移到時間軸時按左右方向鍵可橫移，再按 Tab 可逐一選取任務。
+甘特圖的時間刻度預設為 **Day**。可直接點選半天、日、週、月或年，也可以用 Tab 移入刻度列後按方向鍵切換。日刻度每欄 56 px，半天刻度每欄 68 px，日期顯示為星期、月份縮寫與日，例如 `Wed, Sep 30`。年度檢視每欄只顯示一個置中的年份。焦點移到時間軸時按左右方向鍵可橫移，再按 Tab 可逐一選取任務。
 
 **Show task list** 會依甘特圖的可用寬度調整。空間足夠時，勾選後會在左側顯示任務名稱、開始日與結束日。縮窄視窗或展開側欄後，若空間不足，任務表會自動收起。放寬後會沿用這次開啟甘特圖時的勾選狀態。
 
@@ -231,9 +231,13 @@ Firebase Web SDK 使用 13.5.1，專案要求 Node.js 24.12 以上的 24.x。Aut
 
 升級看板時，每張卡片都會新增一筆文件。新增空清單與調整欄位順序的交易只讀寫看板文件，開始拖曳的標記另計。新格式新增或編輯單卡只讀看板與該卡片。拖曳單卡會再讀取最多兩張相鄰卡片。若其他成員已移走該卡、刪除目的欄或移走全部定位用的鄰卡，會放棄本次移動並提示重試。
 
-獨立卡片看板刪除單卡只讀看板、該卡與該卡的留言串，共 3 份文件。交易會同步更新索引、刪除卡片及其留言，遇到同時新增的留言會重試。刪除整欄和批次移動仍需讀取全板卡片。
+獨立卡片看板刪除單卡只讀看板、該卡與該卡的留言串，共 3 份文件。交易會同步更新索引、刪除卡片及其留言，遇到同時新增的留言會重試。
 
-卡片沿用 0 至 399 的整數 `position`，同值依看板 `cardIds` 先後排序。拖曳時只改動被移動的卡片及看板索引，不需重新編號整欄或升級既有資料。規則和索引維持現況。
+獨立卡片看板的 **Move all cards** 只查詢來源欄，按原有順序接到目的欄末端。**Delete list** 另讀取該欄各卡的留言串，核對確認時的卡片 ID 後才一併刪除。若清單內容已變動，請重新檢查再確認。舊格式看板、使用非標準看板 ID 或尚未辨識升級的舊分頁沿用原交易。
+
+這兩項操作使用登入者的 Firebase ID token，透過 Firestore REST 在同一筆交易查詢並寫入，仍受既有規則限制。僅交易衝突會自動重試，最多嘗試四次。網路中斷時請先重新載入核對結果。毋須發布新規則、建立複合索引或搬移資料。
+
+卡片沿用 0 至 399 的整數 `position`，同值依看板 `cardIds` 先後排序。新增與刪除單卡使用陣列操作，只傳異動的 ID。拖曳時若索引順序不變就略過 `cardIds`，僅更新被移動的卡片並視需要清除拖曳標記。順序有變時仍需更新完整索引。規則與儲存格式維持現況。
 
 Realtime Database：
 
@@ -254,7 +258,7 @@ service firebase.storage {
 }
 ```
 
-不需要部署 `functions/`，該目錄保留歷史上線狀態同步程式。`firebase.json` 只設定 Firestore 規則與本機模擬器，不會啟用計費，也不會自動發布正式規則。Vercel 的環境變數與正式部署分支須在專案設定確認。
+前端不需要部署 `functions/`。2026-12-30 唯讀查詢正式專案，仍有第一代 `onUserStatusChanged`（us-central1、Node.js 16）顯示 `ACTIVE`。這是部署狀態，未確認近期有觸發。保留原始碼供比對，請勿隨前端重部署或直接刪除。`firebase.json` 只設定 Firestore 規則與本機模擬器。
 
 Vercel 若顯示 `Found invalid or discontinued Node.js Version: "16.x"`，表示在編譯前就被舊執行環境設定擋住。此版本的 `engines.node` 選用支援的 Node.js 24，部署時應包含此設定。Vercel 的 Settings → Build and Deployment → Node.js Version 也建議同步設定為 24.x。版本覆蓋行為見 [Vercel 官方文件](https://vercel.com/docs/functions/runtimes/node-js/node-js-versions)。
 
@@ -266,12 +270,20 @@ Vercel 若顯示 `Found invalid or discontinued Node.js Version: "16.x"`，表�
 
 ## 驗證
 
+### PR 自動檢查與相依更新
+
+[GitHub Actions](.github/workflows/verify.yml) 在目標為 `develop` 或 `main` 的 PR 執行前端檢查和分目錄稽核。前端通過後，依序跑規則、交易與 Chrome 測試。工作流程只讀取儲存庫，模擬器使用虛構專案，不需正式 Firebase 憑證。
+
+前端完整相依、正式相依與瀏覽器工具有通報時，稽核工作會失敗。Firebase 測試工具列出全部通報，高風險以上才失敗。歷史函式只產生稽核報告，不安裝或部署。這些檢查不會自行變更分支保護。
+
+[Dependabot](.github/dependabot.yml) 設定進入預設分支 `main` 後，每週為前端、瀏覽器、Firebase 工具與 GitHub Actions 分別向 `develop` 提出版本更新。npm 次版本與修補版依目錄分組，主版本個別審查。歷史函式不排程更新。
+
 ### Husky 提交與推送檢查
 
 使用 `npm ci --ignore-scripts` 後執行一次 `npm run prepare`，讓 Git 啟用本機 hooks。一般的 `npm ci` 會自動執行 prepare。
 
 - 提交前用暫存區內容跑 `npm run check`。ESLint 只要有一則警告或錯誤，或 TypeScript 檢查失敗，就會中止提交。
-- 推送前針對要推送的分支版本跑 `npm run check:push`，再檢查 ESLint 和型別，並執行 Vitest 與 Vite 正式建置。測試失敗、建置失敗或 Vite 報告警告都會中止推送。
+- 推送前針對要推送的分支版本跑 `npm run check:push`，再檢查 ESLint 和型別，並執行 Vitest、用量統計離線測試與 Vite 正式建置。測試失敗、建置失敗或 Vite 報告警告都會中止推送。
 
 Git hooks 在暫存目錄檢查已追蹤的檔案，沿用本機安裝的套件。手動執行上述 npm 指令會檢查目前工作目錄。Playwright 和 Firestore 模擬器另依下方步驟執行。
 
@@ -310,6 +322,21 @@ npm test
 安裝根目錄與 `tests/security` 的套件後，在根目錄執行 `npm run test:transactions`。規則、交易和瀏覽器三組測試共用本機 8088 埠，請依序執行。交易測試使用虛構的 `demo-goalkit-security`，直接呼叫前端看板程式與本機 Firestore 模擬器。
 
 測試涵蓋舊看板、10／100／399／400 張獨立卡片的看板，以及兩位成員同時移動與編輯造成的交易重試。每次嘗試分開統計文件讀取、寫入與刪除，另列交易外的拖曳標記。這些數字包含未提交的嘗試，不包含測試資料準備、重讀驗證、規則額外讀取或即時監聽。詳見[交易讀寫量](docs/technology-optimization-plan.md#交易讀寫量)。
+
+交易與整欄瀏覽器案例會把每次測試的統計附加至 `coverage/firestore-usage.jsonl`。在 GitHub Actions 中也會寫入工作摘要。可按操作、卡片數及時間比較讀寫與重試次數，檔案不包含卡片內容、帳號或憑證。
+
+### 查看正式專案用量
+
+使用 Node 24 和已安裝的 `tests/security` 工具，先確認 Firebase CLI 的預設登入帳號有指定專案的 `monitoring.timeSeries.list` 權限。在根目錄使用以下指令，將 `PROJECT_ID` 換成專案 ID。
+
+```sh
+npm run usage -- PROJECT_ID
+npm run usage -- PROJECT_ID --watch
+```
+
+單次查詢會顯示截至五分鐘前的 24 小時內，指定專案的文件讀取、寫入及刪除次數。時間採 UTC，沒有樣本時顯示「無資料」。`--watch` 每 15 分鐘查一次，將時間和彙總數字附加至本機的 `coverage/firestore-cloud-PROJECT_ID.jsonl`，按 Ctrl+C 停止。時間窗會重疊，請勿將多列直接加總。
+
+指令只讀取 [Cloud Monitoring 指標](https://firebase.google.com/docs/firestore/monitor-usage)，不讀文件內容、不啟用服務。統計無法直接換算每日剩餘免費額度。存取沿用鎖定版本 Firebase CLI 的內部登入模組，更新 CLI 時需另行驗證。GitHub Actions 僅跑離線測試，不查詢正式專案。
 
 ### 本機雙帳號瀏覽器測試
 

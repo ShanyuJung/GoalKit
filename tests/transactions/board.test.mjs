@@ -1,4 +1,5 @@
 import { afterAll, beforeAll, expect, test, vi } from "vitest";
+import recordUsage from "../recordUsage.cjs";
 import { deleteApp, initializeApp } from "firebase/app";
 import {
   connectFirestoreEmulator, doc, getDocFromServer, getFirestore, runTransaction,
@@ -82,30 +83,33 @@ async function seed(size) {
   return { ref, lists };
 }
 
-async function measure(label, action, reads, writes, markers = 0, deletes = 0) {
+async function measure(label, action, reads, writes, markers = 0, deletes = 0, size = "—") {
   metrics.attempts = [];
   metrics.markers = 0;
   await action();
+  recordUsage(label, size, metrics.attempts, metrics.markers);
   console.log(label, JSON.stringify({ ...metrics, retries: Math.max(0, metrics.attempts.length - 1) }));
   expect(metrics.markers).toBe(markers);
   expect(metrics.attempts).toEqual(reads ? [{ reads, writes, deletes }] : []);
 }
 
 test.each([10, 100, 399, 400])("independent cards: %i", async size => {
+  const atSize = (label, action, reads, writes, markers, deletes) =>
+    measure(label, action, reads, writes, markers, deletes, label === "delete" ? size + 1 : size);
   const { ref, lists } = await seed(size);
   const id = ref.id;
   const start = () => startBoardDrag(id, "c0", "LIST", "Owner");
-  await measure("cancel", () => start()(), 0, 0, 2);
-  await measure("edit", () => runTransaction(clients.owner, tx =>
+  await atSize("cancel", () => start()(), 0, 0, 2);
+  await atSize("edit", () => runTransaction(clients.owner, tx =>
     editBoardCard(tx, ref, "c0", card => ({ ...card, title: "Edited" }))), 2, 1);
-  await measure("list", () => updateProjectLists(id, {
+  await atSize("list", () => updateProjectLists(id, {
     type: "addList", list: { id: "d", title: "D", cards: [] },
   }), 1, 1);
   const reorder = prepareBoardDrag(lists, {
     type: "BOARD", draggableId: "b", source: { droppableId: "board", index: 1 },
     destination: { droppableId: "board", index: 0 },
   });
-  await measure("reorder", () => startBoardDrag(id, "b", "BOARD", "Owner")(reorder), 1, 1, 1);
+  await atSize("reorder", () => startBoardDrag(id, "b", "BOARD", "Owner")(reorder), 1, 1, 1);
 
   let visible = lists;
   for (const [from, sourceIndex, to, index, moveReads] of [
@@ -117,7 +121,7 @@ test.each([10, 100, 399, 400])("independent cards: %i", async size => {
       type: "LIST", draggableId: "c0", source: { droppableId: from, index: sourceIndex },
       destination: { droppableId: to, index },
     });
-    await measure(from + "->" + to, () => start()(move), moveReads, 2, 1);
+    await atSize(from + "->" + to, () => start()(move), moveReads, 2, 1);
     const moved = await getDocFromServer(doc(clients.member, ref.path, "cards", "c0"));
     expect(moved.data()).toMatchObject({ listId: to, title: "Edited" });
     visible = move(visible);
@@ -128,11 +132,11 @@ test.each([10, 100, 399, 400])("independent cards: %i", async size => {
   }
   const add = () => updateProjectLists(id, { type: "addCard", listID: "a", card: { id: "new", title: "New" } });
   if (size === 400) {
-    await measure("full", () => expect(add()).rejects.toThrow("already has 400"), 1, 0);
+    await atSize("full", () => expect(add()).rejects.toThrow("already has 400"), 1, 0);
   } else {
-    await measure("add", add, 2, 2);
-    await measure("delete", () => updateProjectLists(id, { type: "deleteCard", cardID: "new" }), 3, 1, 0, 1);
-    await measure("already removed", () => updateProjectLists(id, { type: "deleteCard", cardID: "new" }), 1, 0);
+    await atSize("add", add, 2, 2);
+    await atSize("delete", () => updateProjectLists(id, { type: "deleteCard", cardID: "new" }), 3, 1, 0, 1);
+    await atSize("already removed", () => updateProjectLists(id, { type: "deleteCard", cardID: "new" }), 1, 0);
   }
   const other = doc(clients.member, "projects", id);
   const { project } = await runTransaction(clients.member, tx => readBoard(tx, other));
@@ -158,6 +162,7 @@ test("deleting an indexed card retries when a member adds a comment before commi
   } finally {
     delete metrics.beforeCommit;
   }
+  recordUsage("delete with concurrent comment", 8, metrics.attempts);
   expect(metrics.attempts).toEqual([
     { reads: 3, writes: 1, deletes: 1 },
     { reads: 3, writes: 1, deletes: 2 },
@@ -185,6 +190,7 @@ test("a concurrent member edit forces a retry without losing the edit", async ()
     delete metrics.beforeCommit;
   }
   const attempt = { reads: 2, writes: 2, deletes: 0 };
+  recordUsage("move with concurrent edit", 3, metrics.attempts, metrics.markers);
   console.log("conflict", JSON.stringify({ ...metrics, retries: metrics.attempts.length - 1 }));
   expect(metrics.attempts).toEqual([attempt, attempt]);
   expect(metrics.markers).toBe(1);
@@ -202,7 +208,7 @@ test("legacy board: moving a card keeps the embedded format", async () => {
     type: "LIST", draggableId: card.id, source: { droppableId: "a", index: 0 },
     destination: { droppableId: "b", index: 0 },
   });
-  await measure("legacy", () => startBoardDrag(id, card.id, "LIST", "Owner")(move), 1, 1, 1);
+  await measure("legacy", () => startBoardDrag(id, card.id, "LIST", "Owner")(move), 1, 1, 1, 0, 1);
   const saved = (await getDocFromServer(doc(clients.member, ref.path))).data();
   expect(saved.cardIds).toBeUndefined();
   expect(saved.lists).toEqual([{ ...lists[0], cards: [] }, { ...lists[1], cards: [card] }]);
@@ -240,6 +246,7 @@ test("a concurrent list addition survives an owner layout retry", async () => {
     delete metrics.beforeCommit;
   }
   const attempt = { reads: 1, writes: 1, deletes: 0 };
+  recordUsage("concurrent lists", 9, metrics.attempts);
   expect(metrics.attempts).toEqual([attempt, attempt]);
   for (const client of [clients.owner, clients.member]) {
     const board = await getDocFromServer(doc(client, ref.path));
@@ -281,6 +288,17 @@ test("a stale drag cannot move a card twice or write to a deleted list", async (
   }
 });
 
+test("an unchanged card index needs no board write when there is no drag marker", async () => {
+  const { ref } = await seed(4);
+  await measure("same-index", () => runTransaction(clients.owner, async tx => {
+    const stored = await readProject(tx, ref);
+    await moveIndexedCard(tx, ref, stored, "c2", { sourceId: "a", targetId: "b", after: "c3" }, {});
+  }), 3, 1, 0, 0, 4);
+  const { project } = await runTransaction(clients.member, tx => readBoard(tx, doc(clients.member, ref.path)));
+  expect(project.cardIds).toEqual(["c0", "c1", "c2", "c3"]);
+  expect(project.lists[1].cards.map(card => card.id)).toEqual(["c2", "c3"]);
+});
+
 test("use the surviving neighbor when the next card changed lists", async () => {
   const { ref } = await seed(7);
   const other = doc(clients.member, ref.path);
@@ -290,7 +308,7 @@ test("use the surviving neighbor when the next card changed lists", async () => 
     await moveIndexedCard(tx, ref, stored, "c0", {
       sourceId: "a", targetId: "a", before: "c1", after: "c2",
     }, {});
-  }), 4, 2);
+  }), 4, 2, 0, 0, 7);
   const { project } = await runTransaction(clients.member, tx => readBoard(tx, other));
   expect(project.lists[0].cards.map(card => card.id)).toEqual(["c1", "c0", "c3", "c4", "c5"]);
 });

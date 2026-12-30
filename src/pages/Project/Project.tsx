@@ -211,7 +211,7 @@ const ProjectBoard = ({ currentUser, response, isShowSidebar, setIsShowSidebar }
   const saveBoardAction = async (action: BoardAction) => {
     if (!projectID) return false;
     try {
-      await updateProjectLists(projectID, action);
+      await updateProjectLists(projectID, action, project?.cardIds ? currentUser?.uid : undefined);
       return true;
     } catch (error) {
       const message = firestoreErrorMessage(error, error instanceof Error ? error.message : "Please try again.");
