@@ -41,7 +41,7 @@ RTDB 與 Storage 維持拒絕規則。沒有批次刪除、匯出或遷移雲端
 
 ## 本機驗證與發布驗收
 
-規則測試使用官方 Firestore Emulator、虛構 `demo-goalkit-security` 專案與 loopback 位址，不使用正式雲端資料。Java 21、Node 24 已在本機執行；CLI 間接依賴的 Node 支援警告存在，重現時建議 Node 22。
+規則測試使用官方 Firestore Emulator、虛構 `demo-goalkit-security` 專案與 loopback 位址，不使用正式雲端資料。Firebase CLI 16 請搭配 Java 25 與符合根目錄 `engines` 的 Node 24。
 
 執行指令見 README。驗證範圍包含：規則拒絕跨工作區存取、原 Dashboard 查詢、卡片與拖曳寫入、成員管理及移除撤權、聊天偽造作者／時間拒絕、私人資料與名片權限、歷史分頁、名片同步及聊天切換競態。本機建置與測試不會驗證線上正式資料或 Vercel 設定。
 

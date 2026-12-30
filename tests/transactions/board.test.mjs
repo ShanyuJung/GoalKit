@@ -2,7 +2,7 @@ import { afterAll, beforeAll, expect, test, vi } from "vitest";
 import { deleteApp, initializeApp } from "firebase/app";
 import {
   connectFirestoreEmulator, doc, getDocFromServer, getFirestore, runTransaction,
-  setDoc, updateDoc, writeBatch,
+  serverTimestamp, setDoc, updateDoc, writeBatch,
 } from "firebase/firestore";
 import { prepareBoardDrag } from "../../src/pages/Project/boardDrag";
 import { editBoardCard, moveIndexedCard, readBoard, readProject } from "../../src/pages/Project/projectCards";
@@ -94,7 +94,6 @@ async function measure(label, action, reads, writes, markers = 0, deletes = 0) {
 test.each([10, 100, 399, 400])("independent cards: %i", async size => {
   const { ref, lists } = await seed(size);
   const id = ref.id;
-  const reads = size + 1;
   const start = () => startBoardDrag(id, "c0", "LIST", "Owner");
   await measure("cancel", () => start()(), 0, 0, 2);
   await measure("edit", () => runTransaction(clients.owner, tx =>
@@ -132,7 +131,8 @@ test.each([10, 100, 399, 400])("independent cards: %i", async size => {
     await measure("full", () => expect(add()).rejects.toThrow("already has 400"), 1, 0);
   } else {
     await measure("add", add, 2, 2);
-    await measure("delete", () => updateProjectLists(id, { type: "deleteCard", cardID: "new" }), reads + 2, 1, 0, 1);
+    await measure("delete", () => updateProjectLists(id, { type: "deleteCard", cardID: "new" }), 3, 1, 0, 1);
+    await measure("already removed", () => updateProjectLists(id, { type: "deleteCard", cardID: "new" }), 1, 0);
   }
   const other = doc(clients.member, "projects", id);
   const { project } = await runTransaction(clients.member, tx => readBoard(tx, other));
@@ -143,6 +143,30 @@ test.each([10, 100, 399, 400])("independent cards: %i", async size => {
   ]);
   expect(project.draggingCards).toEqual([]);
   expect(project.draggingLists).toEqual([]);
+});
+
+test("deleting an indexed card retries when a member adds a comment before commit", async () => {
+  const { ref } = await seed(8);
+  const thread = doc(clients.member, ref.path, "threads", "c2");
+  metrics.attempts = [];
+  metrics.beforeCommit = () => setDoc(thread, {
+    listIndex: 0, cardIndex: 2, changed: "reply",
+    items: { reply: { author: "member", text: "Updated", time: serverTimestamp() } },
+  });
+  try {
+    await updateProjectLists(ref.id, { type: "deleteCard", cardID: "c2" });
+  } finally {
+    delete metrics.beforeCommit;
+  }
+  expect(metrics.attempts).toEqual([
+    { reads: 3, writes: 1, deletes: 1 },
+    { reads: 3, writes: 1, deletes: 2 },
+  ]);
+  expect((await getDocFromServer(thread)).exists()).toBe(false);
+  expect((await getDocFromServer(doc(clients.member, ref.path, "cards", "c2"))).exists()).toBe(false);
+  const { project } = await runTransaction(clients.member, tx => readBoard(tx, doc(clients.member, ref.path)));
+  expect(project.cardIds).toEqual(["c0", "c1", "c3", "c4", "c5", "c6", "c7"]);
+  expect(project.lists[0].cards.map(card => card.id)).toEqual(["c0", "c1", "c3", "c4", "c5", "c6"]);
 });
 
 test("a concurrent member edit forces a retry without losing the edit", async () => {
@@ -204,6 +228,25 @@ test("two members inserting at the same anchor preserve both cards and the origi
   expect(result.flat()).toHaveLength(5);
 });
 
+test("a concurrent list addition survives an owner layout retry", async () => {
+  const { ref } = await seed(9);
+  metrics.attempts = [];
+  metrics.beforeCommit = () => updateDoc(doc(clients.member, ref.path), {
+    boardLists: ["a:A", "b:B", "c:C", "d:D"],
+  });
+  try {
+    await updateProjectLists(ref.id, { type: "addList", list: { id: "e", title: "E", cards: [] } });
+  } finally {
+    delete metrics.beforeCommit;
+  }
+  const attempt = { reads: 1, writes: 1, deletes: 0 };
+  expect(metrics.attempts).toEqual([attempt, attempt]);
+  for (const client of [clients.owner, clients.member]) {
+    const board = await getDocFromServer(doc(client, ref.path));
+    expect(board.data().boardLists).toEqual(["a:A", "b:B", "c:C", "d:D", "e:E"]);
+  }
+});
+
 test("a stale drag cannot move a card twice or write to a deleted list", async () => {
   const { ref, lists } = await seed(6);
   const moveTo = (id, to) => prepareBoardDrag(lists, {
@@ -211,14 +254,31 @@ test("a stale drag cannot move a card twice or write to a deleted list", async (
     destination: { droppableId: to, index: 0 },
   });
   const drop = (id, to) => startBoardDrag(ref.id, id, "LIST", "Owner")(moveTo(id, to));
-  await drop("c0", "b");
-  await expect(drop("c0", "c")).rejects.toThrow("changed lists");
-  await updateDoc(doc(clients.member, ref.path), { boardLists: ["a:A", "b:B"] });
-  await expect(drop("c1", "c")).rejects.toThrow("no longer exists");
-  const { project } = await runTransaction(clients.owner, tx => readBoard(tx, ref));
-  expect(project.lists[1].cards.map(card => card.id)).toEqual(["c0", "c5"]);
-  expect(project.lists[0].cards[0].id).toBe("c1");
-  expect(project.draggingCards).toEqual([]);
+  const other = doc(clients.member, ref.path);
+  const conflict = async (id, edit, message) => {
+    metrics.attempts = [];
+    metrics.beforeCommit = edit;
+    try {
+      await expect(drop(id, "c")).rejects.toThrow(message);
+      expect(metrics.attempts).toHaveLength(2);
+    } finally {
+      delete metrics.beforeCommit;
+    }
+  };
+  await conflict("c0", () => {
+    const batch = writeBatch(clients.member);
+    batch.update(doc(other, "cards", "c0"), { listId: "b", position: 0 });
+    batch.update(other, { cardIds: ["c1", "c2", "c3", "c4", "c0", "c5"] });
+    return batch.commit();
+  }, "changed lists");
+  await conflict("c1", () => updateDoc(other, { boardLists: ["a:A", "b:B"] }), "no longer exists");
+  for (const client of [clients.owner, clients.member]) {
+    const { project } = await runTransaction(client, tx => readBoard(tx, doc(client, ref.path)));
+    expect(project.lists.map(list => list.cards.map(card => card.id))).toEqual([
+      ["c1", "c2", "c3", "c4"], ["c0", "c5"],
+    ]);
+    expect(project.draggingCards).toEqual([]);
+  }
 });
 
 test("use the surviving neighbor when the next card changed lists", async () => {

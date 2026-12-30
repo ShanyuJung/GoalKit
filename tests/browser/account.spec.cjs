@@ -220,7 +220,7 @@ test("chat handles empty rooms, sending, keyboard close and revoked access", asy
     await page.getByRole("button", { name: "Close chat" }).click();
     await expect(trigger).toBeFocused();
     await updateDoc(workspace, { members: [owner.uid] });
-    // Record idle behavior separately from the guaranteed cleanup on permission denial.
+    // The guest must lose access without sending a message or reloading the page.
     const denied = guest.getByRole("heading", { name: "Workspace access denied" });
     const idle = await denied.waitFor({ timeout: 2000 })
       .then(() => true, error => {
@@ -230,10 +230,8 @@ test("chat handles empty rooms, sending, keyboard close and revoked access", asy
     const stillVisible = await guest.getByText("The mobile preview is ready.", { exact: true }).isVisible();
     const observation = JSON.stringify({ deniedWithinTwoSeconds: idle, oldMessageVisible: stillVisible });
     await writeFile(testInfo.outputPath("revocation.json"), observation);
-    if (await other.isVisible()) {
-      await other.fill("This write must not reach the workspace.");
-      await other.press("Enter");
-    }
+    expect(stillVisible).toBe(false);
+    expect(idle).toBe(true);
     await expect(denied).toBeFocused();
     await expect(guest.getByRole("log")).toHaveCount(0);
     await expect(other).toHaveCount(0);
