@@ -1,0 +1,81 @@
+name: GoalKit checks
+
+on:
+  pull_request:
+    branches: [develop, main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: verify-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+env:
+  GOALKIT_SLOW_TESTS: "1"
+  HUSKY: "0"
+
+jobs:
+  frontend:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24.24.0
+      - run: npm ci --ignore-scripts --no-audit
+      - run: npm run check:push
+
+  audit:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24.24.0
+      - name: 前端完整相依
+        run: npm audit
+      - name: 前端正式相依
+        if: ${{ !cancelled() }}
+        run: npm audit --omit=dev
+      - name: 瀏覽器測試
+        if: ${{ !cancelled() }}
+        run: npm audit --prefix tests/browser
+      - name: Firebase 工具（高風險以上阻擋）
+        if: ${{ !cancelled() }}
+        run: npm audit --prefix tests/security --audit-level=high
+      - name: 歷史函式（只報告，不安裝或部署）
+        if: ${{ !cancelled() }}
+        run: npm audit --prefix functions --audit-level=none
+
+  integration:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    needs: frontend
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24.24.0
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "25"
+      - name: 安裝前端和測試工具
+        run: |
+          npm ci --ignore-scripts --no-audit
+          npm ci --ignore-scripts --no-audit --prefix tests/security
+          npm ci --ignore-scripts --no-audit --prefix tests/browser
+          google-chrome --version
+      # 三組測試共用本機 Firestore 8088，依序執行。
+      - run: npm test --prefix tests/security
+      - run: npm run test:transactions
+      - run: npm test --prefix tests/browser

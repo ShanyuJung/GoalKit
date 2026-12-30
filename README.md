@@ -254,7 +254,7 @@ service firebase.storage {
 }
 ```
 
-不需要部署 `functions/`，該目錄保留歷史上線狀態同步程式。`firebase.json` 只設定 Firestore 規則與本機模擬器，不會啟用計費，也不會自動發布正式規則。Vercel 的環境變數與正式部署分支須在專案設定確認。
+前端不需要部署 `functions/`。2026-12-30 唯讀查詢正式專案，仍有第一代 `onUserStatusChanged`（us-central1、Node.js 16）顯示 `ACTIVE`。這是部署狀態，未確認近期有觸發。保留原始碼供比對，請勿隨前端重部署或直接刪除。`firebase.json` 只設定 Firestore 規則與本機模擬器。
 
 Vercel 若顯示 `Found invalid or discontinued Node.js Version: "16.x"`，表示在編譯前就被舊執行環境設定擋住。此版本的 `engines.node` 選用支援的 Node.js 24，部署時應包含此設定。Vercel 的 Settings → Build and Deployment → Node.js Version 也建議同步設定為 24.x。版本覆蓋行為見 [Vercel 官方文件](https://vercel.com/docs/functions/runtimes/node-js/node-js-versions)。
 
@@ -265,6 +265,14 @@ Vercel 若顯示 `Found invalid or discontinued Node.js Version: "16.x"`，表�
 成員先登入新版本，在 **Profile** 複製 **Member ID**，交給工作區擁有者。擁有者在工作區的成員頁輸入該 ID 新增。原本以 email 搜尋的方式已移除，避免公開私人使用者資料。既有成員不必重新加入工作區。
 
 ## 驗證
+
+### PR 自動檢查與相依更新
+
+[GitHub Actions](.github/workflows/verify.yml) 在目標為 `develop` 或 `main` 的 PR 執行前端檢查和分目錄稽核。前端通過後，依序跑規則、交易與 Chrome 測試。工作流程只讀取儲存庫，模擬器使用虛構專案，不需正式 Firebase 憑證。
+
+前端完整相依、正式相依與瀏覽器工具有通報時，稽核工作會失敗。Firebase 測試工具列出全部通報，高風險以上才失敗。歷史函式只產生稽核報告，不安裝或部署。這些檢查不會自行變更分支保護。
+
+[Dependabot](.github/dependabot.yml) 設定進入預設分支 `main` 後，每週為前端、瀏覽器、Firebase 工具與 GitHub Actions 分別向 `develop` 提出版本更新。npm 次版本與修補版依目錄分組，主版本個別審查。歷史函式不排程更新。
 
 ### Husky 提交與推送檢查
 
