@@ -1,6 +1,6 @@
 import { ActionButton } from "../components/Controls";
 import styled from "styled-components";
-import React, { useContext, useEffect, useRef, useState } from "react";
+import React, { use, useEffect, useRef, useState } from "react";
 import { auth } from "../firebaseAuth";
 import {
   createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut,
@@ -36,7 +36,7 @@ interface AuthContextInterface {
   updateUserDisplayName(newName: string): Promise<void>;
 }
 const AuthContext = React.createContext<AuthContextInterface>({} as AuthContextInterface);
-export const useAuth = () => useContext(AuthContext);
+export const useAuth = () => use(AuthContext);
 const accountView = (user: User): MemberInterface => ({
   uid: user.uid, email: user.email || "",
   displayName: memberName(user.uid, user.displayName),
@@ -116,12 +116,12 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
     } catch { setProfileError(true); }
   };
   return (
-    <AuthContext.Provider value={{ currentUser, signup, login, logout, resetPassword, updateUserDisplayName }}>
+    <AuthContext value={{ currentUser, signup, login, logout, resetPassword, updateUserDisplayName }}>
       {profileError && <ProfileAlert>
         <span>Member profile could not be synchronized. Please try again.</span>
         <ActionButton onClick={retryProfile}>Retry</ActionButton>
       </ProfileAlert>}
       {!isLoading && children}
-    </AuthContext.Provider>
+    </AuthContext>
   );
 };

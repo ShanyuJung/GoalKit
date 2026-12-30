@@ -2,7 +2,7 @@ import { Navigate } from "react-router";
 import { useAuth } from "../../contexts/AuthContext";
 
 interface Props {
-  children: JSX.Element;
+  children: React.JSX.Element;
 }
 
 export const PrivateRoute = ({ children }: Props) => {

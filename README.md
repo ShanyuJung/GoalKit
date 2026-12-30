@@ -169,6 +169,14 @@ Spark 超過適用免費額度時可能無法使用服務，因此不代表能�
 
 工作區與看板遇到 Firestore 用量限制時會顯示 **Firestore has reached a usage limit**。遇到此提示，可到 Firebase Console 的 **Firestore Database → Usage** 查讀寫用量；權限不足或服務暫時無法使用會顯示不同提示。
 
+## React 相容性
+
+看板使用 `@hello-pangea/dnd` 18，保留滑鼠、鍵盤與觸控感測器。自訂樣式和瀏覽器驗收使用套件的 `data-rfd-*` 屬性。
+
+React 與 React DOM 從 18.3.1 升級到 19.3.1，前端測試使用 Testing Library React 16 與 DOM 10。styled-components 6 使用內建型別，入口透過 StyleSheetManager 過濾原生元素上的自訂樣式屬性。
+
+甘特圖改用支援 React 19 的 `@nikmaxott/gantt-task-react` 1.0.2，沿用 UTC 日期和行動版清單。建立工作區時用文字狀態取代 react-loading。保留 uuid 以相容不提供原生 randomUUID 的開發環境。
+
 ## 本機開發
 
 應用程式使用 Node.js 24.12 以上的 24.x 和 Vite 8.4.6。本機開發預設使用 3000 埠，`npm start` 也能啟動同一個開發伺服器。

@@ -94,7 +94,7 @@ export default function ChatRoom({ workspaceID, title, userID, members, chat }: 
   const historyRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const retryRef = useRef<HTMLButtonElement>(null);
-  const anchorRef = useRef<number>();
+  const anchorRef = useRef<number | undefined>(undefined);
   const [sending, setSending] = useState(false);
   const [failed, setFailed] = useState("");
   const newest = messages.at(-1)?.id;

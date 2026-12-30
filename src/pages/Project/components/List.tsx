@@ -7,7 +7,7 @@ import NewCard from "./NewCard";
 import DropdownButton from "../../../components/button/DropdownButton";
 import styled from "styled-components";
 import { showAlert } from "../../../utils/showAlert";
-import { Droppable, Draggable, type DraggableProvidedDragHandleProps } from "react-beautiful-dnd";
+import { Droppable, Draggable, type DraggableProvidedDragHandleProps } from "@hello-pangea/dnd";
 import trashIcon from "../../../assets/trash-svgrepo-com.svg?react";
 import moveIcon from "../../../assets/move-arrows-svgrepo-com.svg?react";
 import { CardInterface, ListInterface, MemberInterface } from "../../../types";
@@ -18,8 +18,8 @@ const Container = styled.div`
   border-radius: var(--panel-radius);
   margin: 0 8px;
   background: color-mix(in srgb, var(--panel) 94%, light-dark(var(--ink), black));
-  html[data-style="soft"] [data-rbd-draggable-id]:nth-child(3n+1) & { background: var(--lane-warm); }
-  html[data-style="soft"] [data-rbd-draggable-id]:nth-child(3n) & { background: var(--lane-cool); }
+  html[data-style="soft"] [data-rfd-draggable-id]:nth-child(3n+1) & { background: var(--lane-warm); }
+  html[data-style="soft"] [data-rfd-draggable-id]:nth-child(3n) & { background: var(--lane-cool); }
   padding: 12px;
   width: clamp(300px, 25vw, 388px);
   border: 1px solid var(--line);
@@ -56,7 +56,7 @@ const DragName = styled.div`
 const CardHandle = styled.div`
   border-radius: var(--card-radius);
   cursor: pointer;
-  &[data-rbd-drag-handle-draggable-id] { cursor: grab; }
+  &[data-rfd-drag-handle-draggable-id] { cursor: grab; }
   &:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
 `;
 
@@ -117,8 +117,8 @@ const Title = styled.div`
     margin-right: 10px;
   }
   html[data-style="pixel"] &::before { border-radius: 0; }
-  [data-rbd-draggable-id]:nth-child(3n+1) &::before { background: var(--apricot); }
-  [data-rbd-draggable-id]:nth-child(3n+2) &::before { background: var(--purple); }
+  [data-rfd-draggable-id]:nth-child(3n+1) &::before { background: var(--apricot); }
+  [data-rfd-draggable-id]:nth-child(3n+2) &::before { background: var(--purple); }
   font-weight: 600;
   font-size: 16px;
   overflow: hidden;
@@ -236,7 +236,7 @@ const MoveAllButton = styled.button`
 `;
 
 interface Props {
-  dragHandleProps?: DraggableProvidedDragHandleProps;
+  dragHandleProps?: DraggableProvidedDragHandleProps | null;
   title: string;
   cards: CardInterface[];
   id: string;

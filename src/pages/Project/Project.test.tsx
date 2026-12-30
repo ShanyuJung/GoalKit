@@ -18,7 +18,7 @@ vi.mock("../../utils/memberProfiles", () => ({ getMemberProfiles: vi.fn().mockRe
 vi.mock("./projectCards", () => ({ observeBoard: vi.fn(), upgradeBoardCards: vi.fn() }));
 vi.mock("./useBoardComments", () => ({ useBoardComments: () => ({}) }));
 vi.mock("./components/ProjectSidebar", () => ({ default: () => null }));
-vi.mock("react-beautiful-dnd", () => ({ DragDropContext: () => null, Droppable: () => null }));
+vi.mock("@hello-pangea/dnd", () => ({ DragDropContext: () => null, Droppable: () => null }));
 
 test("switching to an account outside the workspace clears the board and stops listening", async () => {
   const unsubscribe = vi.fn();

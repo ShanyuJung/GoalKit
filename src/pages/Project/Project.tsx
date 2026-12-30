@@ -40,7 +40,7 @@ import {
   Draggable,
   DropResult,
   DragStart,
-} from "react-beautiful-dnd";
+} from "@hello-pangea/dnd";
 import { v4 as uuidv4 } from "uuid";
 import {
   ListInterface,
@@ -164,7 +164,7 @@ const ProjectBoard = ({ currentUser, response, isShowSidebar, setIsShowSidebar }
   const [lists, setLists] = useState<ListInterface[]>([]);
   const [dropBuffer] = useState(createDropBuffer);
   const latestListsRef = useRef<ListInterface[]>([]);
-  const activeDragRef = useRef<{ id: string; visible: ListInterface[]; finish: FinishDrag; ending?: boolean }>();
+  const activeDragRef = useRef<{ id: string; visible: ListInterface[]; finish: FinishDrag; ending?: boolean } | undefined>(undefined);
   const [project, setProject] =
     useState<ProjectInterface | undefined>(undefined);
   const [roster, setRoster] = useState<{ workspace: WorkspaceInterface; profiles: MemberInterface[] }>();
@@ -172,7 +172,7 @@ const ProjectBoard = ({ currentUser, response, isShowSidebar, setIsShowSidebar }
   const [activeDragID, setActiveDragID] = useState<string>();
   const boardRootRef = useRef<HTMLDivElement>(null);
   const scrollerRef = useRef<HTMLDivElement>(null);
-  const dropFocusRef = useRef<{ id: string; destination: string }>();
+  const dropFocusRef = useRef<{ id: string; destination: string } | undefined>(undefined);
   const isDragInProgress = useCallback(() => Boolean(activeDragRef.current), []);
   const navigate = useNavigate();
   const { workspaceID, projectID, cardID } = useParams();
@@ -231,10 +231,10 @@ const ProjectBoard = ({ currentUser, response, isShowSidebar, setIsShowSidebar }
   };
 
   const findHandle = useCallback((id: string, column: string) => {
-    const handles = boardRootRef.current?.querySelectorAll<HTMLElement>("[data-rbd-drag-handle-draggable-id]");
+    const handles = boardRootRef.current?.querySelectorAll<HTMLElement>("[data-rfd-drag-handle-draggable-id]");
     return Array.from(handles ?? []).find(handle =>
-      handle.dataset.rbdDragHandleDraggableId === id &&
-      handle.closest("[data-rbd-draggable-id]")?.closest<HTMLElement>("[data-rbd-droppable-id]")?.dataset.rbdDroppableId === column
+      handle.dataset.rfdDragHandleDraggableId === id &&
+      handle.closest("[data-rfd-draggable-id]")?.closest<HTMLElement>("[data-rfd-droppable-id]")?.dataset.rfdDroppableId === column
     );
   }, []);
 
@@ -487,7 +487,7 @@ const ProjectBoard = ({ currentUser, response, isShowSidebar, setIsShowSidebar }
                 <ListNavigation lists={lists} scrollerRef={scrollerRef} dragging={!!activeDragID} />
               )}
             </SubNavbar>
-            <DragInProgressContext.Provider value={isDragInProgress}>
+            <DragInProgressContext value={isDragInProgress}>
               <DragDropContext
                 enableDefaultSensors={false}
                 sensors={boardDragSensors}
@@ -505,7 +505,7 @@ const ProjectBoard = ({ currentUser, response, isShowSidebar, setIsShowSidebar }
                   </ErrorText>
                 )}
               </DragDropContext>
-            </DragInProgressContext.Provider>
+            </DragInProgressContext>
           </BorderWrapper>
         </Container>
       </>
