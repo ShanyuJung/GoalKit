@@ -275,7 +275,7 @@ Vercel 若顯示 `Found invalid or discontinued Node.js Version: "16.x"`，表�
 使用 `npm ci --ignore-scripts` 後執行一次 `npm run prepare`，讓 Git 啟用本機 hooks。一般的 `npm ci` 會自動執行 prepare。
 
 - 提交前用暫存區內容跑 `npm run check`。ESLint 只要有一則警告或錯誤，或 TypeScript 檢查失敗，就會中止提交。
-- 推送前針對要推送的分支版本跑 `npm run check:push`，再檢查 ESLint 和型別，並執行 Vitest 與 Vite 正式建置。測試失敗、建置失敗或 Vite 報告警告都會中止推送。
+- 推送前針對要推送的分支版本跑 `npm run check:push`，再檢查 ESLint 和型別，並執行 Vitest、用量統計離線測試與 Vite 正式建置。測試失敗、建置失敗或 Vite 報告警告都會中止推送。
 
 Git hooks 在暫存目錄檢查已追蹤的檔案，沿用本機安裝的套件。手動執行上述 npm 指令會檢查目前工作目錄。Playwright 和 Firestore 模擬器另依下方步驟執行。
 
@@ -316,6 +316,19 @@ npm test
 測試涵蓋舊看板、10／100／399／400 張獨立卡片的看板，以及兩位成員同時移動與編輯造成的交易重試。每次嘗試分開統計文件讀取、寫入與刪除，另列交易外的拖曳標記。這些數字包含未提交的嘗試，不包含測試資料準備、重讀驗證、規則額外讀取或即時監聽。詳見[交易讀寫量](docs/technology-optimization-plan.md#交易讀寫量)。
 
 交易與整欄瀏覽器案例會把每次測試的統計附加至 `coverage/firestore-usage.jsonl`。在 GitHub Actions 中也會寫入工作摘要。可按操作、卡片數及時間比較讀寫與重試次數，檔案不包含卡片內容、帳號或憑證。
+
+### 查看正式專案用量
+
+使用 Node 24 和已安裝的 `tests/security` 工具，先確認 Firebase CLI 的預設登入帳號有指定專案的 `monitoring.timeSeries.list` 權限。在根目錄使用以下指令，將 `PROJECT_ID` 換成專案 ID。
+
+```sh
+npm run usage -- PROJECT_ID
+npm run usage -- PROJECT_ID --watch
+```
+
+單次查詢會顯示截至五分鐘前的 24 小時內，指定專案的文件讀取、寫入及刪除次數。時間採 UTC，沒有樣本時顯示「無資料」。`--watch` 每 15 分鐘查一次，將時間和彙總數字附加至本機的 `coverage/firestore-cloud-PROJECT_ID.jsonl`，按 Ctrl+C 停止。時間窗會重疊，請勿將多列直接加總。
+
+指令只讀取 [Cloud Monitoring 指標](https://firebase.google.com/docs/firestore/monitor-usage)，不讀文件內容、不啟用服務。統計無法直接換算每日剩餘免費額度。存取沿用鎖定版本 Firebase CLI 的內部登入模組，更新 CLI 時需另行驗證。GitHub Actions 僅跑離線測試，不查詢正式專案。
 
 ### 本機雙帳號瀏覽器測試
 

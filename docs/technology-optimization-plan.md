@@ -146,6 +146,8 @@
 
 [量測程式](../tests/recordUsage.cjs) 在本機留下 JSON Lines 紀錄，在 GitHub Actions 產生摘要。比較時須區分文件操作、標記與重試，不把傳輸量的降低當作文件讀取量的降低。
 
+正式用量可另用 [本機指令](../README.md#查看正式專案用量) 查詢最近 24 小時或持續觀察。只讀取 Google Cloud Monitoring 的專案彙總值，不會把正式資料帶入測試環境。執行監看時須保持終端機開啟。
+
 ### 整欄操作後續量測
 
 改用 [Firestore 交易查詢](https://firebase.google.com/docs/firestore/reference/rest/v1/projects.databases.documents/runQuery)，在同一筆交易取得看板索引和來源欄卡片，避免先在交易外查詢再寫入的時間差。[使用者身分驗證](https://firebase.google.com/docs/firestore/use-rest-api)沿用 Firebase Auth。查詢只取排序位置，移動只更新清單 ID、位置與索引，不改動目的欄原有卡片。整欄刪除只讀取該欄的留言串並檢查使用者確認時的卡片集合。
