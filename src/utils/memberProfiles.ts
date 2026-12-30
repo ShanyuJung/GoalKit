@@ -3,8 +3,8 @@ import { doc, getDoc, writeBatch } from "firebase/firestore";
 import { db } from "../firebase";
 import { MemberInterface } from "../types";
 
-export const memberName = (uid: string, name?: string | null) =>
-  name?.trim().slice(0, 80) || `Member ${uid.slice(0, 6)}`;
+import { memberName } from "./memberName";
+export { memberName };
 
 export const toMember = (uid: string, name?: string | null): MemberInterface => ({
   uid, displayName: memberName(uid, name), email: "",

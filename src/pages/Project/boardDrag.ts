@@ -1,8 +1,14 @@
-import type { DropResult } from "react-beautiful-dnd";
+import type { DropResult } from "@hello-pangea/dnd";
 import type { ListInterface } from "../../types";
 
 type Item = { id: string };
-type BoardMove = (lists: ListInterface[]) => ListInterface[] | null;
+export type CardDrop = {
+  sourceId: string;
+  targetId: string;
+  before?: string;
+  after?: string;
+};
+export type BoardMove = ((lists: ListInterface[]) => ListInterface[] | null) & { cardDrop?: CardDrop };
 
 const positionBetween = (visible: Item[], id: string, index: number) => {
   const otherItems = visible.filter(item => item.id !== id);
@@ -68,7 +74,7 @@ export const prepareBoardDrag = (visible: ListInterface[], result: DropResult): 
   if (!visibleTarget) return null;
   const position = positionBetween(visibleTarget.cards, draggableId, destination.index);
 
-  return latest => {
+  const move: BoardMove = latest => {
     const sourceList = latest.find(list => list.id === source.droppableId);
     const targetList = latest.find(list => list.id === destination.droppableId);
     const moved = sourceList?.cards.find(card => card.id === draggableId);
@@ -82,4 +88,10 @@ export const prepareBoardDrag = (visible: ListInterface[], result: DropResult): 
       return list;
     });
   };
+  const others = visibleTarget.cards.filter(card => card.id !== draggableId);
+  move.cardDrop = {
+    sourceId: source.droppableId, targetId: destination.droppableId,
+    before: others[destination.index - 1]?.id, after: others[destination.index]?.id,
+  };
+  return move;
 };

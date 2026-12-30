@@ -2,11 +2,11 @@ import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import { ActionButton, Checkbox } from "../../../components/Controls";
 import { SidebarIcon } from "../../../components/layout/sidebar/SidebarIcon";
 import styled from "styled-components";
-import { Gantt, type GanttProps, type Task, ViewMode } from "gantt-task-react";
+import { Gantt, type GanttProps, type Task, ViewMode } from "@nikmaxott/gantt-task-react";
 import { ListInterface } from "../../../types";
 import { isScheduleDate, localDate } from "../../../utils/scheduleDates";
 import { useCurrentTime } from "../../../utils/useCurrentTime";
-import "gantt-task-react/dist/index.css";
+import "@nikmaxott/gantt-task-react/style.css";
 
 const Container = styled.div`
   display: flex;
@@ -92,21 +92,21 @@ function durationLabel(milliseconds: number) {
 }
 
 const TaskHeader: GanttProps["TaskListHeader"] = ({ headerHeight, rowWidth }) => (
-  <TaskRow style={{ height: headerHeight, width: `calc(3 * ${rowWidth})` }}>
+  <thead><tr><th style={{ padding: 0 }}><TaskRow style={{ height: headerHeight, width: 3 * rowWidth }}>
     <strong>Name</strong><strong>From (UTC)</strong><strong>To (UTC)</strong>
-  </TaskRow>
+  </TaskRow></th></tr></thead>
 );
 
-const TaskTable: GanttProps["TaskListTable"] = ({ tasks, rowHeight }) => (
-  <>
+const TaskTable: GanttProps["TaskListBody"] = ({ tasks, rowHeight, horizontalContainerRef }) => (
+  <tbody ref={horizontalContainerRef}>
     {tasks.map(task => (
-      <TaskRow key={task.id} style={{ height: rowHeight }}>
+      <tr key={task.id}><td style={{ padding: 0 }}><TaskRow style={{ height: rowHeight }}>
         <span title={task.name}>{task.name}</span>
         <span>{localDate.format(task.start)}</span>
         <span>{localDate.format(task.end)}</span>
-      </TaskRow>
+      </TaskRow></td></tr>
     ))}
-  </>
+  </tbody>
 );
 
 const TaskTooltip: GanttProps["TooltipContent"] = ({ task }) => (
@@ -350,14 +350,14 @@ const GanttChart: React.FC<Props> = ({ lists }) => {
       <Gantt
         tasks={tasks}
         TaskListHeader={TaskHeader}
-        TaskListTable={TaskTable}
+        TaskListBody={TaskTable}
         TooltipContent={TaskTooltip}
         rowHeight={40}
         fontSize="13px"
         locale="en-GB"
         todayColor={samePeriod ? undefined : "transparent"}
         viewMode={scale.value}
-        listCellWidth={!compact && showTasks ? `${taskCellWidth}px` : ""}
+        listCellWidth={!compact && showTasks ? taskCellWidth : 0}
         onSelect={(task, active) => setSelected(active ? task.id : undefined)}
         columnWidth={scale.width}
       />

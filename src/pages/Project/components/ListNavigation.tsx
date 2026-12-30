@@ -75,7 +75,7 @@ function positions(scroller: HTMLElement) {
 
 interface Props {
   lists: ListInterface[];
-  scrollerRef: RefObject<HTMLDivElement>;
+  scrollerRef: RefObject<HTMLDivElement | null>;
   dragging: boolean;
 }
 

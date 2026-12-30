@@ -4,6 +4,7 @@ import {
 } from "firebase/firestore";
 import type { CardInterface, ListInterface, ProjectInterface } from "../../types";
 import { validateCardChanges } from "./cardFields";
+import type { CardDrop } from "./boardDrag";
 
 const boardCardLimit = 400;
 type StoredProject = ProjectInterface & { boardLists?: string[] };
@@ -34,7 +35,12 @@ const unpackCard = ({ todo, listId, position, ...card }: StoredCard): CardInterf
   }) }),
 });
 
-const restoreBoard = (project: StoredProject, cards: Map<string, StoredCard>): ProjectInterface => {
+type ListCache = Map<string, { input: StoredCard[]; list: ListInterface }>;
+
+const restoreBoard = (
+  project: StoredProject, cards: Map<string, StoredCard>,
+  cache?: ListCache, unpack = unpackCard,
+): ProjectInterface => {
   if (!project.cardIds) return project;
 
   const byList = new Map<string, StoredCard[]>();
@@ -46,13 +52,23 @@ const restoreBoard = (project: StoredProject, cards: Map<string, StoredCard>): P
     byList.set(card.listId, inList);
   }
 
+  const previousLists = cache && new Map(cache);
+  cache?.clear();
   const lists = (project.boardLists ?? []).map(entry => {
     const separator = entry.indexOf(":");
     const id = entry.slice(0, separator);
-    return {
-      id, title: decodeTitle(entry.slice(separator + 1)),
-      cards: (byList.get(id) ?? []).sort((a, b) => a.position - b.position).map(unpackCard),
-    };
+    const title = decodeTitle(entry.slice(separator + 1));
+    const items = byList.get(id) ?? [];
+    // Compare index order before sorting. Positions can repeat or have gaps.
+    const old = previousLists?.get(id);
+    if (old?.list.title === title && old.input.length === items.length &&
+        items.every((card, index) => old.input[index] === card)) {
+      cache?.set(id, old);
+      return old.list;
+    }
+    const list = { id, title, cards: [...items].sort((a, b) => a.position - b.position).map(unpack) };
+    cache?.set(id, { input: items, list });
+    return list;
   });
   return { ...project, lists };
 };
@@ -63,29 +79,81 @@ export const observeBoard = (
   let project: StoredProject | undefined;
   let cards: Map<string, StoredCard> | undefined;
   let stopCards: (() => void) | undefined;
+  let active = true;
+  const fail = (error: FirestoreError) => {
+    if (!active) return;
+    active = false;
+    stopCards?.();
+    stopBoard();
+    onError(error);
+  };
+  const cache: ListCache = new Map();
+  const decoded = new WeakMap<StoredCard, CardInterface>();
+  const unpack = (card: StoredCard) => {
+    const item = decoded.get(card) ?? unpackCard(card);
+    decoded.set(card, item);
+    return item;
+  };
+  const publish = () => {
+    if (!project || !cards) return;
+    onBoard(restoreBoard(project, cards, cache, unpack));
+  };
   const stopBoard = onSnapshot(ref, snapshot => {
+    if (!active) return;
     project = snapshot.data() as StoredProject | undefined;
     if (!project?.cardIds) {
+      stopCards?.();
+      stopCards = undefined;
+      cards = undefined;
+      cache.clear();
       onBoard(project);
       return;
     }
-    if (cards) onBoard(restoreBoard(project, cards));
+    publish();
     stopCards ??= onSnapshot(collection(ref, "cards"), snapshot => {
-      cards = new Map(snapshot.docs.map(card => [card.id, card.data() as StoredCard]));
-      if (project) onBoard(restoreBoard(project, cards));
-    }, onError);
-  }, onError);
+      if (!active || !project?.cardIds) return;
+      cards ??= new Map();
+      for (const { type, doc } of snapshot.docChanges()) {
+        if (type === "removed") cards.delete(doc.id);
+        else cards.set(doc.id, doc.data() as StoredCard);
+      }
+      publish();
+    }, fail);
+  }, fail);
 
   return () => {
+    if (!active) return;
+    active = false;
     stopBoard();
     stopCards?.();
   };
 };
 
-export async function readBoard(transaction: Transaction, ref: BoardRef) {
+// Only list creation and list reordering may use this path. Independent card
+// documents are not loaded, so never pass these empty lists to writeBoard.
+export async function updateBoardLayout(
+  transaction: Transaction, ref: BoardRef,
+  change: (lists: ListInterface[]) => ListInterface[] | null,
+  fields: DocumentData = {},
+) {
+  const stored = (await transaction.get(ref)).data() as StoredProject | undefined;
+  if (!stored) throw new Error("The board no longer exists.");
+  const { lists } = restoreBoard(stored, new Map());
+  const next = change(lists);
+  if (!next) throw new Error("The list changed while dragging.");
+  const layout = stored.cardIds ? { boardLists: encodeLists(next) } : { lists: next };
+  transaction.update(ref, { ...fields, ...layout });
+}
+
+export async function readProject(transaction: Transaction, ref: BoardRef) {
   const snapshot = await transaction.get(ref);
   const project = snapshot.data() as StoredProject | undefined;
   if (!project) throw new Error("The board no longer exists.");
+  return project;
+}
+
+export async function readBoard(transaction: Transaction, ref: BoardRef, stored?: StoredProject) {
+  const project = stored ?? await readProject(transaction, ref);
   const cards = new Map<string, StoredCard>();
   if (project.cardIds) {
     const snapshots = await Promise.all(project.cardIds.map(id => transaction.get(cardRef(ref, id))));
@@ -94,6 +162,55 @@ export async function readBoard(transaction: Transaction, ref: BoardRef) {
     }
   }
   return { project: restoreBoard(project, cards), stored: project, cards };
+}
+
+function requireDestination(project: StoredProject, id: string) {
+  if (!project.boardLists?.some(entry => entry.startsWith(id + ":"))) {
+    throw new Error("The destination list no longer exists.");
+  }
+}
+
+// Existing readers iterate cardIds, then perform a stable sort on position.
+// Equal positions therefore preserve the index order, even on older clients.
+export async function moveIndexedCard(
+  transaction: Transaction, ref: BoardRef, project: StoredProject, id: string,
+  drop: CardDrop, fields: DocumentData,
+) {
+  const { sourceId, targetId, before, after } = drop;
+  requireDestination(project, targetId);
+  const ids = project.cardIds ?? [];
+  if (!ids.includes(id)) throw new Error("Card no longer exists.");
+  const target = cardRef(ref, id);
+  const moved = (await transaction.get(target)).data() as StoredCard | undefined;
+  if (moved?.listId !== sourceId) throw new Error("The card changed lists while dragging.");
+  const next = ids.filter(key => key !== id);
+  let position = boardCardLimit - 1;
+  let index = before || after ? -1 : next.length;
+  for (const anchorId of [after, before]) {
+    if (!anchorId || !next.includes(anchorId)) continue;
+    const anchor = (await transaction.get(cardRef(ref, anchorId))).data() as StoredCard | undefined;
+    if (anchor?.listId !== targetId) continue;
+    position = anchor.position;
+    index = next.indexOf(anchorId) + (anchorId === after ? 0 : 1);
+    break;
+  }
+  if (index < 0) throw new Error("The destination changed while dragging.");
+  next.splice(index, 0, id);
+  transaction.update(target, { listId: targetId, position });
+  transaction.update(ref, { ...fields, cardIds: next });
+}
+
+export async function appendIndexedCard(
+  transaction: Transaction, ref: BoardRef, project: StoredProject, listId: string, card: CardInterface,
+) {
+  requireDestination(project, listId);
+  validateCardChanges({ title: card.title });
+  const ids = project.cardIds ?? [];
+  if (ids.length >= boardCardLimit) throw new Error("This board already has 400 cards.");
+  const target = cardRef(ref, card.id);
+  if (ids.includes(card.id) || (await transaction.get(target)).exists()) throw new Error("Card already exists.");
+  transaction.set(target, packCard(card, listId, boardCardLimit - 1));
+  transaction.update(ref, { cardIds: [...ids, card.id] });
 }
 
 export const editBoardCard = async (
@@ -136,8 +253,16 @@ export function writeBoard(
     } else {
       const previous = new Map(current.project.lists.flatMap(list => list.cards.map(card => [card.id, card])));
       const next = new Map<string, { card: CardInterface; listId: string; position: number }>();
+      const oldLists = new Map(current.project.lists.map(list => [list.id, list]));
       for (const list of lists) {
-        list.cards.forEach((card, position) => next.set(card.id, { card, listId: list.id, position }));
+        // Removing a card or editing a tag does not require renumbering survivors.
+        const survivors = new Set(list.cards.map(card => card.id));
+        const prior = oldLists.get(list.id)?.cards.filter(card => survivors.has(card.id)) ?? [];
+        const sameOrder = list.cards.every((card, index) => card.id === prior[index]?.id);
+        list.cards.forEach((card, index) => {
+          const position = sameOrder ? current.cards.get(card.id)?.position ?? index : index;
+          next.set(card.id, { card, listId: list.id, position });
+        });
       }
       if (next.size > boardCardLimit) throw new Error("This board already has 400 cards.");
 

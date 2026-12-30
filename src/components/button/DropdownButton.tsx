@@ -42,7 +42,7 @@ const DropdownMenuList = styled.div`
 `;
 
 interface Props {
-  logo: JSX.Element;
+  logo: React.JSX.Element;
   text: string;
   children: React.ReactNode;
   fontSize?: number;

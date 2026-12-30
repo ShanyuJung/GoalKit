@@ -4,7 +4,8 @@ const { initializeApp, deleteApp } = require("firebase/app");
 const { connectAuthEmulator, createUserWithEmailAndPassword, getAuth, updateProfile } = require("firebase/auth");
 const { connectFirestoreEmulator, doc, getDocFromServer, getFirestore, serverTimestamp, setDoc, updateDoc } = require("firebase/firestore");
 const { randomUUID } = require("node:crypto");
-const { readdir, stat } = require("node:fs/promises");
+const { readFile, readdir, stat } = require("node:fs/promises");
+const { gzipSync } = require("node:zlib");
 const path = require("node:path");
 
 const projectId = "demo-goalkit-browser";
@@ -208,11 +209,21 @@ test("the production build serves lazy public routes within the JavaScript size 
     const origin = `http://127.0.0.1:${server.httpServer.address().port}`;
     await page.goto(origin);
     await expect(page.getByRole("heading", { name: /Assign tasks.*See progress/ })).toBeVisible();
-    expect(loadedScripts.filter(file => /\/(?:Project|Chart|Login|Signup)-/.test(file))).toEqual([]);
+    await page.getByRole("combobox", { name: "Move Design the pricing page to" }).selectOption("2");
+    await page.getByRole("checkbox", { name: "Complete Design the pricing page" }).press("Space");
+    const demo = page.getByRole("figure", { name: "Example board" });
+    await expect(demo.locator('[aria-live="polite"]')).toHaveText("2 of 3 complete");
+    const home = new Set(loadedScripts.filter(file => file.startsWith("/assets/")));
+    expect(home.size).toBeGreaterThan(0);
+    let compressed = 0;
+    for (const file of home) compressed += gzipSync(await readFile(path.join(assetsDir, path.basename(file)))).length;
+    expect(compressed).toBeLessThan(298_711);
+    expect(loadedScripts.filter(file => /\/(?:firebase-firestore|Project|Chart|ProgressChart|GanttChart|Login|Signup)-/.test(file))).toEqual([]);
     await page.goto(`${origin}/login`);
     await expect(page.getByRole("button", { name: "Login", exact: true })).toBeVisible();
     await page.goto(`${origin}/signup`);
     await expect(page.getByRole("button", { name: "Signup", exact: true })).toBeVisible();
+    expect(loadedScripts.filter(file => file.includes("/firebase-firestore-"))).toEqual([]);
     expect(loadedScripts.some(file => file.includes("/Login-"))).toBe(true);
     expect(loadedScripts.some(file => file.includes("/Signup-"))).toBe(true);
     expect(problems).toEqual([]);
@@ -564,7 +575,7 @@ test("mobile chart navigation keeps the current board and chart in reach", async
     const closeFilter = page.getByRole("button", { name: "Close filter" });
     await size(closeFilter);
     await closeFilter.click();
-    await page.locator('[data-rbd-draggable-id="landing"]').press("Enter");
+    await page.locator('[data-rfd-draggable-id="landing"]').press("Enter");
     const dialog = page.locator("#overlays");
     const close = dialog.getByRole("button", { name: "Close card" });
     await expect(close).toBeVisible();
@@ -634,7 +645,7 @@ test("mobile card summary stays above empty and full comment threads", async ({ 
     });
     await updateDoc(board, { lists });
     await page.setViewportSize({ width: 320, height: 568 });
-    const open = page.locator('[data-rbd-draggable-id="landing"]');
+    const open = page.locator('[data-rfd-draggable-id="landing"]');
     const dialog = page.locator("#overlays");
     const close = dialog.getByRole("button", { name: "Close card" });
     for (const count of [0, 50]) {
@@ -724,7 +735,7 @@ test("card comments survive simultaneous posts, upgrade and reload, with author-
       await signIn(guest, user.email);
       await guest.goto(page.url());
       await page.reload();
-      const card = client => client.locator('[data-rbd-draggable-id="landing"]');
+      const card = client => client.locator('[data-rfd-draggable-id="landing"]');
       const box = client => client.getByRole("textbox", { name: "Add a comment" });
       const send = client => client.getByRole("button", { name: "Post comment" });
       const close = client => client.getByRole("button", { name: "Close card" });
@@ -798,7 +809,7 @@ test("card comments survive simultaneous posts, upgrade and reload, with author-
 test("card comments disappear on last deletion and legacy list removal", async ({ page }) => {
   await withLaunchBoard(page, async ({ board }) => {
     const thread = doc(board,"threads","landing");
-    const card = page.locator('[data-rbd-draggable-id="landing"]');
+    const card = page.locator('[data-rfd-draggable-id="landing"]');
     await card.click();
     const post = async () => {
       await page.getByLabel("Add a comment").fill("Release notes");
@@ -983,7 +994,7 @@ for (const timezoneId of ["Asia/Taipei", "America/Los_Angeles"]) {
         card.time = { start: Date.UTC(2026, 11, 31, 23), deadline: Date.UTC(2027, 0, 1) };
         await updateDoc(board, { lists: [{ ...lists[0], cards: [card] }] });
         await page.setViewportSize({ width: 390, height: 844 });
-        const item = page.locator('[data-rbd-draggable-id="landing"]');
+        const item = page.locator('[data-rfd-draggable-id="landing"]');
         await expect(item).toContainText(card.title);
         const range = /Dec 31, 2026.*Jan 1, 2027 UTC/;
         await expect(item).toContainText(range);
@@ -1169,7 +1180,7 @@ test("card details and scheduled tasks fit desktop, portrait and landscape scree
               await expect(page.locator("svg .calendar > text").first()).toBeInViewport({ ratio: 1 });
               return;
             }
-            await page.locator('[data-rbd-draggable-id="landing"]').press("Enter");
+            await page.locator('[data-rfd-draggable-id="landing"]').press("Enter");
             const close = page.getByRole("button", { name: "Close card" });
             await expect(close).toBeInViewport({ ratio: 1 });
             const dialog = page.locator("#overlays > div").filter({ has: close });
@@ -1198,7 +1209,7 @@ test("board filters distinguish no matches from an empty board", async ({ page }
     const columns = [{ ...lists[0], cards: [] }, { ...lists[2], cards: [card] }];
     await updateDoc(board, { lists: columns });
     await expect(page.getByRole("progressbar", { name: "Board completion" })).toHaveAttribute("aria-valuenow", "100");
-    const handle = page.locator('[data-rbd-drag-handle-draggable-id="copy"]');
+    const handle = page.locator('[data-rfd-drag-handle-draggable-id="copy"]');
     const active = page.getByRole("group", { name: "Active filters" });
     const clear = page.getByRole("button", { name: "Clear all filters" });
     await trigger.click();
@@ -1212,7 +1223,7 @@ test("board filters distinguish no matches from an empty board", async ({ page }
     await expect(active).toContainText("No matching cards");
     await expect(active).toContainText("0 / 1");
     await expect(page.getByText("Board · 1 / 1 complete")).toBeVisible();
-    await expect(page.locator('[data-rbd-draggable-id="copy"]')).toHaveCount(0);
+    await expect(page.locator('[data-rfd-draggable-id="copy"]')).toHaveCount(0);
     for (const [width, height] of [[1366, 768], [390, 844], [320, 568], [740, 360]]) {
       await page.setViewportSize({ width, height });
       await page.mouse.move(1, 1);
@@ -1239,7 +1250,7 @@ test("board filters distinguish no matches from an empty board", async ({ page }
     await clear.press("Enter");
     await expect(trigger).toBeFocused();
     await expect(handle).toHaveCount(1);
-    await expect(page.locator('[data-rbd-drag-handle-draggable-id="todo"]')).toHaveCount(1);
+    await expect(page.locator('[data-rfd-drag-handle-draggable-id="todo"]')).toHaveCount(1);
     await expect(active).toHaveCount(0);
     await page.setViewportSize({ width: 320, height: 568 });
     await trigger.click();
@@ -1264,7 +1275,7 @@ test("priority badges, editing and filters work in all three styles", async ({ p
     const high = page.getByText("High priority", { exact: true });
     const medium = page.getByText("Medium priority", { exact: true });
     const low = page.getByText("Low priority", { exact: true });
-    const landing = page.locator('[data-rbd-draggable-id="landing"]');
+    const landing = page.locator('[data-rfd-draggable-id="landing"]');
     const filter = page.getByRole("button", { name: "Filter Criteria" });
     const priority = page.getByRole("combobox", { name: "Priority" });
     for (const [style, width, height, colorScheme] of [
@@ -1284,7 +1295,7 @@ test("priority badges, editing and filters work in all three styles", async ({ p
       await expect(high).toBeVisible();
       await expect(medium).toHaveCount(0);
       await expect(low).toHaveCount(0);
-      await expect(landing).not.toHaveAttribute("data-rbd-drag-handle-draggable-id", "landing");
+      await expect(landing).not.toHaveAttribute("data-rfd-drag-handle-draggable-id", "landing");
       await expect(page.getByRole("progressbar", { name: "Board completion" })).toHaveAttribute("aria-valuenow", "33");
       await page.screenshot({ path: testInfo.outputPath(`priority-filter-${style}.png`) });
       await priority.selectOption("none");
@@ -1297,7 +1308,7 @@ test("priority badges, editing and filters work in all three styles", async ({ p
       await checkThemes(page, width, { clear, count: active.getByRole("status"),
         priority: active.getByRole("button", { name: /Remove priority/ }) });
       await clear.click();
-      await expect(landing).toHaveAttribute("data-rbd-drag-handle-draggable-id", "landing");
+      await expect(landing).toHaveAttribute("data-rfd-drag-handle-draggable-id", "landing");
       await landing.press("Enter");
       await expect(priority).toHaveValue("high");
       await priority.scrollIntoViewIfNeeded();
@@ -1328,7 +1339,7 @@ test("mobile list navigation follows scrolling, keyboard jumps and card drops", 
       { ...lists[2], cards: [lists[2].cards[1]] },
     ];
     await updateDoc(board, { lists: columns });
-    const column = id => page.locator(`[data-rbd-droppable-id="${id}"]`);
+    const column = id => page.locator(`[data-rfd-droppable-id="${id}"]`);
     await expect(column("ideas")).toBeVisible();
     const nav = page.getByRole("navigation", { name: "Board lists" });
     const jump = nav.getByRole("combobox", { name: "Jump to list" });
@@ -1365,7 +1376,7 @@ test("mobile list navigation follows scrolling, keyboard jumps and card drops", 
     await position(3);
     await jump.selectOption("todo");
     await position(1);
-    const card = page.locator('[data-rbd-drag-handle-draggable-id="email"]');
+    const card = page.locator('[data-rfd-drag-handle-draggable-id="email"]');
     await card.press("Space");
     await expect(jump).toBeDisabled();
     await page.keyboard.press("ArrowRight");
@@ -1418,7 +1429,7 @@ test("card metadata and progress fit narrow boards in all three styles", async (
     Object.assign(lists[0].cards[0], { title: longTitle, owner: owners });
     await updateDoc(board, { lists });
     await page.reload();
-    const landing = page.locator('[data-rbd-draggable-id="landing"]');
+    const landing = page.locator('[data-rfd-draggable-id="landing"]');
     await expect(landing.getByText("+1", { exact: true })).toBeVisible();
     await expect(page.getByText("Overdue", { exact: true })).toHaveCount(1);
     await expect(page.getByText("Due soon", { exact: true })).toHaveCount(1);
@@ -1440,7 +1451,7 @@ test("card metadata and progress fit narrow boards in all three styles", async (
         const avatar = await landing.locator("[aria-label]").first().boundingBox();
         expect(title.x + title.width).toBeLessThanOrEqual(avatar.x);
         await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
-        const cards = page.locator('[data-rbd-draggable-id] > div:not([data-rbd-droppable-id])');
+        const cards = page.locator('[data-rfd-draggable-id] > div:not([data-rfd-droppable-id])');
         await expect(cards).toHaveCount(6);
         expect(await cards.evaluateAll(items => items.every(el => el.scrollWidth <= el.clientWidth))).toBe(true);
         for (const colorScheme of ["light", "dark"]) {
@@ -1456,10 +1467,10 @@ test("card metadata and progress fit narrow boards in all three styles", async (
     await expect(listActions).toBeFocused();
     await page.setViewportSize({ width: 1440, height: 900 });
     // The keyboard sensor cancels an active drag on resize. Wait for the desktop columns first.
-    await expect(page.locator('[data-rbd-droppable-id="done"]')).toBeInViewport({ ratio: 1 });
-    const listHandle = page.locator('[data-rbd-drag-handle-draggable-id="todo"]');
+    await expect(page.locator('[data-rfd-droppable-id="done"]')).toBeInViewport({ ratio: 1 });
+    const listHandle = page.locator('[data-rfd-drag-handle-draggable-id="todo"]');
     await listHandle.press("Space");
-    await expect(page.locator('[data-rbd-draggable-id="todo"]')).toHaveAttribute("data-is-dragging", "true");
+    await expect(page.locator('[data-rfd-draggable-id="todo"]')).toHaveAttribute("data-is-dragging", "true");
     await page.keyboard.press("ArrowRight");
     await page.keyboard.press("Space");
     await expect.poll(async () => (await getDocFromServer(board)).data().lists.map(list => list.id))
@@ -1580,7 +1591,7 @@ for (const upgraded of [false, true]) test(`two members can edit and move a card
     }
     const storedCard = async id => (await getDocFromServer(doc(board, "cards", id))).data();
     if (upgraded) expect((await storedCard("moving")).priority).toBe("medium");
-    await editorPage.locator('[data-rbd-draggable-id="moving"]').press("Enter");
+    await editorPage.locator('[data-rfd-draggable-id="moving"]').press("Enter");
     const cardPriority = editorPage.getByRole("combobox", { name: "Priority" });
     await expect(cardPriority).toHaveValue(upgraded ? "medium" : "none");
     await cardPriority.selectOption("high");
@@ -1633,13 +1644,13 @@ for (const upgraded of [false, true]) test(`two members can edit and move a card
       await title.click();
     }
 
-    const handle = moverPage.locator('[data-rbd-drag-handle-draggable-id="moving"]');
+    const handle = moverPage.locator('[data-rfd-drag-handle-draggable-id="moving"]');
     await moverPage.bringToFront();
     await handle.press("Space");
     await expect.poll(async () => (await getDocFromServer(board)).data().draggingCards).toEqual([
       { cardID: "moving", displayName: "Mover" },
     ]);
-    const cardIndicator = page => page.locator('[data-rbd-draggable-id="moving"]').getByText("Mover", { exact: true });
+    const cardIndicator = page => page.locator('[data-rfd-draggable-id="moving"]').getByText("Mover", { exact: true });
     await expect(cardIndicator(editorPage)).toBeVisible();
 
     await title.fill("Edited while dragging");
@@ -1651,9 +1662,9 @@ for (const upgraded of [false, true]) test(`two members can edit and move a card
 
     await moverPage.bringToFront();
     await moverPage.keyboard.press("ArrowRight");
-    await expect(moverPage.locator('[data-rbd-droppable-id="done"]')).toHaveCSS("outline-style", "dashed");
+    await expect(moverPage.locator('[data-rfd-droppable-id="done"]')).toHaveCSS("outline-style", "dashed");
     // The dragged card must paint above cards in a later sibling list.
-    const cardLayer = id => moverPage.locator(`[data-rbd-droppable-id="${id}"] [data-rbd-draggable-id]`)
+    const cardLayer = id => moverPage.locator(`[data-rfd-droppable-id="${id}"] [data-rfd-draggable-id]`)
       .first().evaluate(el => Number(getComputedStyle(el.parentElement).zIndex));
     await expect.poll(async () => (await cardLayer("todo")) > (await cardLayer("done"))).toBe(true);
     await moverPage.keyboard.press("Space");
@@ -1668,12 +1679,12 @@ for (const upgraded of [false, true]) test(`two members can edit and move a card
     }
     await expect.poll(() => moverPage.evaluate(() => {
       const active = document.activeElement;
-      return active?.getAttribute("data-rbd-drag-handle-draggable-id") ?? active?.tagName;
+      return active?.getAttribute("data-rfd-drag-handle-draggable-id") ?? active?.tagName;
     })).toBe("moving");
 
     await Promise.all([editorPage.goto(boardPath), moverPage.reload()]);
     for (const page of [editorPage, moverPage]) {
-      const done = page.locator('[data-rbd-droppable-id="done"]');
+      const done = page.locator('[data-rfd-droppable-id="done"]');
       await expect(done.getByText("Edited while dragging", { exact: true })).toBeVisible();
       await expect(done.getByText("High priority")).toBeVisible();
       await expect(done.getByText("Existing card", { exact: true })).toBeVisible();
@@ -1702,7 +1713,7 @@ for (const upgraded of [false, true]) test(`two members can edit and move a card
     const panelBox = await panel.boundingBox();
     expect(Math.abs(panelBox.x - triggerBox.x)).toBeLessThan(4);
     expect(panelBox.y).toBeGreaterThanOrEqual(triggerBox.y + triggerBox.height);
-    const filteredList = editorPage.locator('[data-rbd-droppable-id="done"]');
+    const filteredList = editorPage.locator('[data-rfd-droppable-id="done"]');
     const keyword = editorPage.getByText("Key word", { exact: true }).locator("..").locator("input");
     const priority = panel.getByRole("combobox", { name: "Priority" });
     await priority.selectOption("high");
@@ -1719,7 +1730,7 @@ for (const upgraded of [false, true]) test(`two members can edit and move a card
     await expect(keyword).toHaveCount(0);
     await editorPage.getByRole("button", { name: "Clear all filters" }).click();
     await expect(keyword).toHaveCount(0);
-    await expect(editorPage.locator('[data-rbd-drag-handle-draggable-id="moving"]')).toHaveCount(1);
+    await expect(editorPage.locator('[data-rfd-drag-handle-draggable-id="moving"]')).toHaveCount(1);
     await expect(filteredList.getByText("2", { exact: true })).toBeVisible();
     await expect(editorPage.getByText("Existing card", { exact: true })).toBeVisible();
 
@@ -1742,7 +1753,7 @@ for (const upgraded of [false, true]) test(`two members can edit and move a card
       }
       await route.continue();
     });
-    const done = moverPage.locator('[data-rbd-droppable-id="done"]');
+    const done = moverPage.locator('[data-rfd-droppable-id="done"]');
     const cardInput = done.getByPlaceholder("+ Add new card");
     await cardInput.fill("Generated ID card");
     const inputBox = await cardInput.boundingBox();
@@ -1762,7 +1773,7 @@ for (const upgraded of [false, true]) test(`two members can edit and move a card
       return lists[1].cards.find(card => card.title === "Generated ID card")?.id;
     }).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i);
 
-    const toDo = moverPage.locator('[data-rbd-droppable-id="todo"]');
+    const toDo = moverPage.locator('[data-rfd-droppable-id="todo"]');
     const mouseCard = await done.getByText("Generated ID card", { exact: true }).boundingBox();
     const targetList = await toDo.boundingBox();
     const startX = mouseCard.x + mouseCard.width / 2;
@@ -1792,7 +1803,7 @@ for (const upgraded of [false, true]) test(`two members can edit and move a card
       await moverPage.mouse.up();
       expect(selected).toBe("");
       save.resolve();
-      await expect(editorPage.locator('[data-rbd-droppable-id="todo"]')
+      await expect(editorPage.locator('[data-rfd-droppable-id="todo"]')
         .getByText("Generated ID card", { exact: true })).toBeVisible();
       // The other card becomes draggable again when the save has finished.
       await expect(handle).toBeVisible();
@@ -1804,7 +1815,7 @@ for (const upgraded of [false, true]) test(`two members can edit and move a card
     }
 
     // Re-enabling this handle requires the server's drag marker removal.
-    await expect(toDo.locator("[data-rbd-drag-handle-draggable-id]")
+    await expect(toDo.locator("[data-rfd-drag-handle-draggable-id]")
       .filter({ hasText: "Generated ID card" })).toBeVisible();
     await moverPage.getByRole("link", { name: "Progress Chart" }).click();
     await expect(moverPage.locator('nav [aria-current="page"]')).toHaveText("Progress Chart");
@@ -1986,7 +1997,7 @@ test.describe("touch menus and failed card moves", () => {
       await expect(jump).toHaveValue("active");
       await page.getByRole("button", { name: "Previous list" }).tap();
       await expect(jump).toHaveValue("todo");
-      const handle = page.locator('[data-rbd-draggable-id="landing"]');
+      const handle = page.locator('[data-rfd-draggable-id="landing"]');
       const box = await handle.boundingBox();
       const y = box.y + box.height / 2;
       await touch("touchStart", 180, y);
@@ -1994,11 +2005,11 @@ test.describe("touch menus and failed card moves", () => {
       await touch("touchMove", 378, y);
       await expect(jump).toHaveValue("active");
       await touch("touchMove", 190, y);
-      const target = page.locator('[data-rbd-droppable-id="active"]');
+      const target = page.locator('[data-rfd-droppable-id="active"]');
       await expect(target).toHaveAttribute("data-drop-target", "true");
       await touch("touchEnd");
       await expect(jump).toBeEnabled();
-      await expect(target.locator('[data-rbd-draggable-id="landing"]')).toHaveCount(1);
+      await expect(target.locator('[data-rfd-draggable-id="landing"]')).toHaveCount(1);
       await expect(jump).toHaveValue("active");
       await expect.poll(async () => (await getDocFromServer(board)).data().lists[1].cards.some(c => c.id === "landing")).toBe(true);
       await session.detach();
@@ -2013,7 +2024,7 @@ test.describe("touch menus and failed card moves", () => {
         await expect(page.getByRole("button", { name: "Board actions" })).toHaveCount(0);
       }
       await page.setViewportSize({ width: 390, height: 740 });
-      await page.locator('[data-rbd-draggable-id="landing"]').tap();
+      await page.locator('[data-rfd-draggable-id="landing"]').tap();
       const actions = page.getByRole("button", { name: "Card actions" });
       await actions.tap();
       await expect(page.getByRole("button", { name: "Delete Card" })).toBeInViewport();
@@ -2026,12 +2037,12 @@ test.describe("touch menus and failed card moves", () => {
       await page.keyboard.press("Escape");
       await expect(menu).toBeFocused();
       await page.setViewportSize({ width: 1440, height: 900 });
-      await expect(page.locator('[data-rbd-droppable-id="done"]')).toBeInViewport({ ratio: 1 });
-      const card = page.locator('[data-rbd-drag-handle-draggable-id="landing"]');
+      await expect(page.locator('[data-rfd-droppable-id="done"]')).toBeInViewport({ ratio: 1 });
+      const card = page.locator('[data-rfd-drag-handle-draggable-id="landing"]');
       await card.press("Space");
       await expect.poll(async () => (await getDocFromServer(board)).data().draggingCards?.length).toBe(1);
       await page.keyboard.press("ArrowRight");
-      await expect(page.locator('[data-rbd-droppable-id="active"]')).toHaveCSS("outline-style", "dashed");
+      await expect(page.locator('[data-rfd-droppable-id="active"]')).toHaveCSS("outline-style", "dashed");
       // Reject only the transaction commit. Marker cleanup must still reach the emulator.
       await page.route("http://127.0.0.1:8088/**/documents:commit*", route => route.fulfill({
         status: 403, headers: {
@@ -2046,8 +2057,8 @@ test.describe("touch menus and failed card moves", () => {
       await alert.getByRole("button", { name: "OK" }).click();
       const checkOrder = async () => {
         for (const list of lists) {
-          const cards = page.locator(`[data-rbd-droppable-id="${list.id}"] [data-rbd-draggable-id]`);
-          await expect.poll(() => cards.evaluateAll(nodes => nodes.map(n => n.dataset.rbdDraggableId)))
+          const cards = page.locator(`[data-rfd-droppable-id="${list.id}"] [data-rfd-draggable-id]`);
+          await expect.poll(() => cards.evaluateAll(nodes => nodes.map(n => n.dataset.rfdDraggableId)))
             .toEqual(list.cards.map(({ id }) => id));
         }
       };
@@ -2073,8 +2084,8 @@ test("style changes preserve a filtered scrolled board and draft without new Fir
     const keyword = page.getByText("Key word", { exact: true }).locator("..").locator("input");
     await keyword.fill("draft review");
     await keyword.press("Escape");
-    const card = page.locator('[data-rbd-draggable-id="draft6"]');
-    await expect(page.locator('[data-rbd-draggable-id="landing"]')).toHaveCount(0);
+    const card = page.locator('[data-rfd-draggable-id="draft6"]');
+    await expect(page.locator('[data-rfd-draggable-id="landing"]')).toHaveCount(0);
     await expect(card).toBeVisible();
     await card.evaluate(el => el.scrollIntoView({ block: "center", inline: "center", behavior: "instant" }));
     const offset = () => card.evaluate(el => {
@@ -2110,7 +2121,7 @@ test("style changes preserve a filtered scrolled board and draft without new Fir
       await expect(trigger).toBeFocused();
       await expect(draft).toHaveValue("Local only");
       await expect(page.locator("html")).toHaveAttribute("data-style", name.toLowerCase());
-      await expect(page.locator('[data-rbd-draggable-id="landing"]')).toHaveCount(0);
+      await expect(page.locator('[data-rfd-draggable-id="landing"]')).toHaveCount(0);
       expect(await offset()).toEqual(position);
     }
     page.off("request", monitor);
