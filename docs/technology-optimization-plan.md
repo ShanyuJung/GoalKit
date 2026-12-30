@@ -52,6 +52,10 @@
 - 中風險涉及 glob、minimatch、uuid、OpenTelemetry 及其上游套件。CLI 16.0.1 試裝時剩 7 項中風險，但實測無法以 Java 21 啟動。下次先準備 Java 25，再驗證 CLI 16 及新模擬器，重新檢查稽核及三組測試。避免使用 `npm audit fix --force` 回退 CLI 或強制覆寫版本。
 - 另選 6 個純函式測試檔（看板操作、欄位、拖曳、進度、排程及個人任務），37 項在 Node 和 jsdom 都通過，單次分別為 0.664 和 2.08 秒。此比較沒有涵蓋混合環境的完整測試啟動成本，暫時保留原環境。
 
+### 第一階段後續驗證
+
+- [x] 改用 Java 25、Firebase CLI 16.0.1 與 Firestore Emulator 1.23.0。`npm audit --prefix tests/security` 由 14 項降至 7 項中風險，高風險及嚴重通報均為 0。剩餘通報涉及 glob、minimatch、archiver、archiver-utils、zip-stream、exegesis 與 firebase-tools，追蹤上游修正，不強制降版。Windows 關閉模擬器時若連線重設，仍須確認本機埠已拒絕連線。
+
 ### 交易讀寫量
 
 - [x] [模擬器測試](../tests/transactions/board.test.mjs) 透過前端 SDK 執行 [拖曳](../src/pages/Project/saveBoardDrag.ts) 與 [清單操作](../src/pages/Project/updateProjectLists.ts)，每次交易嘗試分開記錄。執行方式見 [README](../README.md#本機看板交易量測)。
