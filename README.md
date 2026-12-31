@@ -198,7 +198,7 @@ REACT_APP_FIREBASE_PROJECT_ID=your-project-id
 REACT_APP_FIREBASE_APP_ID=your-app-id
 ```
 
-`vite.config.mjs` 保留專案原本的 Firebase 環境變數前綴，所以現有 Vercel 設定可沿用。`src/firebaseAuth.ts` 仍保留舊設定欄位，應用程式目前使用 Authentication 與 Firestore。這些 Web 設定會被打包到瀏覽器，服務帳戶私鑰應保留在伺服器。正式環境需啟用 Email／Password 登入，並將正式與測試網站網域加入 Authentication 的授權網域。
+`vite.config.mjs` 只將 `REACT_APP_FIREBASE_` 前綴的自訂環境變數提供給前端。現行應用程式使用 Authentication 與 Firestore，無須設定舊版上線同步使用的 RTDB 網址。這些 Web 設定會被打包到瀏覽器，服務帳戶私鑰應保留在伺服器。正式環境需啟用 Email／Password 登入，並將正式與測試網站網域加入 Authentication 的授權網域。
 
 路由套件使用 React Router 7.18.8。既有工作區、看板、卡片和圖表網址可直接開啟，載入深層頁面時會先顯示載入狀態。
 
