@@ -210,9 +210,14 @@ test("the production build serves lazy public routes within the JavaScript size 
     const origin = `http://127.0.0.1:${server.httpServer.address().port}`;
     await page.goto(origin);
     await expect(page.getByRole("heading", { name: /Assign tasks.*See progress/ })).toBeVisible();
-    await page.getByRole("combobox", { name: "Move Design the pricing page to" }).selectOption("2");
-    await page.getByRole("checkbox", { name: "Complete Design the pricing page" }).press("Space");
     const demo = page.getByRole("figure", { name: "Example board" });
+    const move = demo.getByRole("combobox", { name: "Move Design the pricing page to" });
+    await move.selectOption("2");
+    await expect(move).toHaveValue("2");
+    await expect(move).toBeFocused();
+    await page.keyboard.press("Shift+Tab");
+    await expect(demo.getByRole("checkbox", { name: "Complete Design the pricing page" })).toBeFocused();
+    await page.keyboard.press("Space");
     await expect(demo.locator('[aria-live="polite"]')).toHaveText("2 of 3 complete");
     const home = new Set(loadedScripts.filter(file => file.startsWith("/assets/")));
     expect(home.size).toBeGreaterThan(0);
