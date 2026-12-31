@@ -1,8 +1,9 @@
-const functions = require("firebase-functions");
-const admin = require("firebase-admin");
+const functions = require("firebase-functions/v1");
+const { initializeApp } = require("firebase-admin/app");
+const { getFirestore } = require("firebase-admin/firestore");
 
-admin.initializeApp();
-const firestore = admin.firestore();
+initializeApp();
+const firestore = getFirestore();
 
 exports.onUserStatusChanged = functions.database
   .ref("/status/{uid}")
@@ -11,7 +12,6 @@ exports.onUserStatusChanged = functions.database
     const userStatusFirestoreRef = firestore.doc(`users/${context.params.uid}`);
     const statusSnapshot = await change.after.ref.once("value");
     const status = statusSnapshot.val();
-    functions.logger.log(status, eventStatus);
     if (status.last_changed > eventStatus.last_changed) {
       return null;
     }
