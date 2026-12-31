@@ -47,9 +47,9 @@ jobs:
       - name: 瀏覽器測試
         if: ${{ !cancelled() }}
         run: npm audit --prefix tests/browser
-      - name: Firebase 工具（高風險以上阻擋）
+      - name: Firebase 測試工具
         if: ${{ !cancelled() }}
-        run: npm audit --prefix tests/security --audit-level=high
+        run: npm audit --prefix tests/security
       - name: 歷史函式（只報告，不安裝或部署）
         if: ${{ !cancelled() }}
         run: npm audit --prefix functions --audit-level=none

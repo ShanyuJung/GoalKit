@@ -7,5 +7,10 @@
     "@firebase/rules-unit-testing": "6.0.0",
     "firebase": "13.5.1",
     "firebase-tools": "16.0.1"
+  },
+  "overrides": {
+    "firebase-tools": {
+      "glob": "15.0.20"
+    }
   }
 }

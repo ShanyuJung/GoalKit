@@ -274,7 +274,9 @@ Vercel 若顯示 `Found invalid or discontinued Node.js Version: "16.x"`，表�
 
 [GitHub Actions](.github/workflows/verify.yml) 在目標為 `develop` 或 `main` 的 PR 執行前端檢查和分目錄稽核。前端通過後，依序跑規則、交易與 Chrome 測試。工作流程只讀取儲存庫，模擬器使用虛構專案，不需正式 Firebase 憑證。
 
-前端完整相依、正式相依與瀏覽器工具有通報時，稽核工作會失敗。Firebase 測試工具列出全部通報，高風險以上才失敗。歷史函式只產生稽核報告，不安裝或部署。這些檢查不會自行變更分支保護。
+前端完整相依、正式相依、瀏覽器工具與 Firebase 測試工具有通報時，稽核工作會失敗。歷史函式只產生稽核報告，不安裝或部署。這些檢查不會自行變更分支保護。
+
+`tests/security` 僅在 Firebase CLI 的相依套件中將 `glob` 固定為 15.0.20，涵蓋 CLI 本身、archiver-utils 與 exegesis。這項暫時設定跨越上游指定的主要版本。升級 CLI 時，先試著移除這項設定並更新鎖定檔，確認 `npm audit --prefix tests/security` 無通報、規則與交易及瀏覽器測試都通過後再移除。
 
 [Dependabot](.github/dependabot.yml) 設定進入預設分支 `main` 後，每週為前端、瀏覽器、Firebase 工具與 GitHub Actions 分別向 `develop` 提出版本更新。npm 次版本與修補版依目錄分組，主版本個別審查。歷史函式不排程更新。
 
