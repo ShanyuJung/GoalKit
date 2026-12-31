@@ -50,9 +50,13 @@ jobs:
       - name: Firebase 測試工具
         if: ${{ !cancelled() }}
         run: npm audit --prefix tests/security
-      - name: 歷史函式（只報告，不安裝或部署）
+      - name: 舊版函式相依
         if: ${{ !cancelled() }}
-        run: npm audit --prefix functions --audit-level=none
+        run: npm audit --prefix functions
+      - name: 離線驗證第一代函式
+        run: |
+          npm ci --prefix functions --ignore-scripts --no-audit
+          npm test --prefix functions
 
   integration:
     runs-on: ubuntu-24.04

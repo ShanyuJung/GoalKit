@@ -14,7 +14,7 @@
 | 閒置聊天室 | 首次開啟後監聽工作區文件，撤權時清除訊息。雙帳號測試從只記錄結果改為要求閒置時也能通過 |
 | 看板交易 | 刪除單卡固定讀取 3 份文件。補測同時新增清單、移動同一卡片、刪除目的欄、刪卡時新增留言與排序邊界 |
 | PR 驗收與套件更新 | 加入 GitHub Actions 與 Dependabot 設定，見 [README](../README.md#pr-自動檢查與相依更新)。自動更新設定須進入預設分支才會生效 |
-| 另案追蹤 | CLI 仍有 7 項中風險通報。2026-12-30 核對正式 Firebase 專案，舊函式 `onUserStatusChanged` 仍為 `ACTIVE`，暫不移除 `functions/` |
+| Firebase 相依修補 | 本機稽核 `tests/security` 與 `functions/` 均為 0 項。線上舊函式仍需獨立追蹤，維持 Spark，未部署或刪除函式 |
 
 ## 執行順序
 
@@ -65,6 +65,14 @@
 - 另選 6 個純函式測試檔（看板操作、欄位、拖曳、進度、排程及個人任務），37 項在 Node 和 jsdom 都通過，單次分別為 0.664 和 2.08 秒。此比較沒有涵蓋混合環境的完整測試啟動成本，暫時保留原環境。
 
 ### 第一階段後續驗證
+
+2026-12-31 以 `013017c` 重新稽核後，測試工具有 3 項中風險通報，舊版函式有 28 項通報（嚴重 3、高 15、中 6、低 4）。以下修補只適用於儲存庫。
+
+- [x] Firebase CLI 16.0.1 仍要求 glob 14，另兩個相依套件要求 glob 10。暫時只在 CLI 的相依範圍使用 glob 15.0.20，連帶更新受影響的 minimatch。驗證同步與非同步檔案查找、排除條件及模擬器啟動，稽核降至 0 項。上游支援修補版後按 [README](../README.md#pr-自動檢查與相依更新) 移除覆寫。
+- [x] 移除未使用的 firebase-functions-test，以 Node.js 24、firebase-admin 14.7.0、firebase-functions 7.4.1 離線驗證第一代函式。完整與正式相依稽核均降至 0 項。兩組稽核皆移除舊門檻，舊函式納入每週相依更新。
+- [ ] 另案評估正式環境舊函式的退役可行性。2026-12-30 查詢時仍為 `ACTIVE`。本機修補不會變更其 Node.js 16 執行環境或線上相依套件。
+
+#### 先前的工具與交易驗證
 
 - [x] 改用 Java 25、Firebase CLI 16.0.1 與 Firestore Emulator 1.23.0。`npm audit --prefix tests/security` 由 14 項降至 7 項中風險，高風險及嚴重通報均為 0。剩餘通報涉及 glob、minimatch、archiver、archiver-utils、zip-stream、exegesis 與 firebase-tools，追蹤上游修正，不強制降版。Windows 關閉模擬器時若連線重設，仍須確認本機埠已拒絕連線。
 

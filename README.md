@@ -258,7 +258,15 @@ service firebase.storage {
 }
 ```
 
-前端不需要部署 `functions/`。2026-12-30 唯讀查詢正式專案，仍有第一代 `onUserStatusChanged`（us-central1、Node.js 16）顯示 `ACTIVE`。這是部署狀態，未確認近期有觸發。保留原始碼供比對，請勿隨前端重部署或直接刪除。`firebase.json` 只設定 Firestore 規則與本機模擬器。
+前端不需要部署 `functions/`。2026-12-30 唯讀查詢正式專案時，第一代 `onUserStatusChanged`（us-central1、Node.js 16）顯示 `ACTIVE`，未確認近期有觸發。線上版本未隨儲存庫更新。維持 Spark，不重部署或刪除線上函式。`firebase.json` 只設定 Firestore 規則與本機模擬器。
+
+儲存庫保留第一代 RTDB 觸發器供離線驗證，使用 Node.js 24、Firebase Admin 14 和 Functions 7。原始版本可從 `013017c` 的 `functions/` 比對。已移除舊版部署、Shell、模擬器及線上日誌指令。下列測試以虛構專案與讀寫替身確認觸發路徑、狀態合併與過期事件處理，無須雲端憑證。
+
+```sh
+npm ci --prefix functions --ignore-scripts
+npm audit --prefix functions
+npm test --prefix functions
+```
 
 Vercel 若顯示 `Found invalid or discontinued Node.js Version: "16.x"`，表示在編譯前就被舊執行環境設定擋住。此版本的 `engines.node` 選用支援的 Node.js 24，部署時應包含此設定。Vercel 的 Settings → Build and Deployment → Node.js Version 也建議同步設定為 24.x。版本覆蓋行為見 [Vercel 官方文件](https://vercel.com/docs/functions/runtimes/node-js/node-js-versions)。
 
@@ -274,11 +282,11 @@ Vercel 若顯示 `Found invalid or discontinued Node.js Version: "16.x"`，表�
 
 [GitHub Actions](.github/workflows/verify.yml) 在目標為 `develop` 或 `main` 的 PR 執行前端檢查和分目錄稽核。前端通過後，依序跑規則、交易與 Chrome 測試。工作流程只讀取儲存庫，模擬器使用虛構專案，不需正式 Firebase 憑證。
 
-前端完整相依、正式相依、瀏覽器工具與 Firebase 測試工具有通報時，稽核工作會失敗。歷史函式只產生稽核報告，不安裝或部署。這些檢查不會自行變更分支保護。
+前端完整相依、正式相依、瀏覽器工具、Firebase 測試工具與舊版函式有通報時，稽核工作會失敗。稽核通過後會安裝舊版函式的相依套件並執行離線測試，不部署函式。這些檢查不會自行變更分支保護。
 
 `tests/security` 僅在 Firebase CLI 的相依套件中將 `glob` 固定為 15.0.20，涵蓋 CLI 本身、archiver-utils 與 exegesis。這項暫時設定跨越上游指定的主要版本。升級 CLI 時，先試著移除這項設定並更新鎖定檔，確認 `npm audit --prefix tests/security` 無通報、規則與交易及瀏覽器測試都通過後再移除。
 
-[Dependabot](.github/dependabot.yml) 設定進入預設分支 `main` 後，每週為前端、瀏覽器、Firebase 工具與 GitHub Actions 分別向 `develop` 提出版本更新。npm 次版本與修補版依目錄分組，主版本個別審查。歷史函式不排程更新。
+[Dependabot](.github/dependabot.yml) 設定進入預設分支 `main` 後，每週為前端、瀏覽器、Firebase 工具、舊版函式與 GitHub Actions 分別向 `develop` 提出版本更新。npm 次版本與修補版依目錄分組，主版本個別審查。
 
 ### Husky 提交與推送檢查
 
