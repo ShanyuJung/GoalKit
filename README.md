@@ -293,6 +293,8 @@ Git hooks 在暫存目錄檢查已追蹤的檔案，沿用本機安裝的套件�
 
 根目錄的開發工具使用 ESLint 10、TypeScript ESLint 8 與 @eslint-react，規則設定集中在 `eslint.config.mjs`。執行 `npm run lint` 檢查 TypeScript 和 React 原始碼。前端已移除未使用的 Immer 9，執行 `npm ls immer` 仍會看到 Recharts 間接使用的 Immer 11。
 
+`npm run typecheck` 與 `npm run build` 使用 TypeScript 7.1 的 `tsc`。目前的 [typescript-eslint 仍需要 TypeScript 6 或更早版本的 API](https://typescript-eslint.io/users/dependency-versions/#typescript-7)，因此依照[微軟的並行安裝方式](https://devblogs.microsoft.com/typescript/announcing-typescript-7-0/#running-side-by-side-with-typescript-6-0)，將 TypeScript 7 安裝為 `@typescript/native`，並以 `typescript` 名稱安裝 `@typescript/typescript6` 相容套件。執行 `npm ci` 即可安裝兩者。用 `npm exec -- tsc --version` 查看實際編譯器版本。
+
 ```sh
 npm run lint
 npm test
