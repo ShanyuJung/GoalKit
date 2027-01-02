@@ -1,5 +1,3 @@
-import { Timestamp } from "firebase/firestore";
-
 export interface ProjectInterface {
   id: string;
   title: string;
@@ -44,7 +42,5 @@ export interface MemberInterface {
   uid: string;
   email: string;
   displayName: string;
-  last_changed?: Timestamp;
-  state?: string;
   photoURL?: string;
 }

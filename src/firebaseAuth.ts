@@ -9,7 +9,6 @@ export const firebaseConfig = {
   messagingSenderId: import.meta.env.REACT_APP_FIREBASE_MESSAGING_SENDER_ID,
   appId: import.meta.env.REACT_APP_FIREBASE_APP_ID,
   measurementID: import.meta.env.REACT_APP_FIREBASE_MEASUREMENT_ID,
-  databaseURL: import.meta.env.REACT_APP_DATABASE_URL,
 };
 
 // Initialize Firebase
