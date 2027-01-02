@@ -16,7 +16,7 @@
     "react-router": "^7.18.8",
     "recharts": "^3.11.3",
     "styled-components": "^6.7.0",
-    "sweetalert2": "^11.26.40",
+    "sweetalert2": "^11.26.42",
     "uuid": "^11.1.1"
   },
   "scripts": {
