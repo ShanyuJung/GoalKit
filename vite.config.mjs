@@ -4,7 +4,7 @@ import { defineConfig } from "vitest/config";
 
 export default defineConfig({
   plugins: [react(), svgr()],
-  envPrefix: ["REACT_APP_FIREBASE_", "REACT_APP_DATABASE_URL"],
+  envPrefix: "REACT_APP_FIREBASE_",
   server: { port: 3000 },
   build: {
     rolldownOptions: {
